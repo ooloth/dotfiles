@@ -44,7 +44,9 @@ Read the following files from the dotfiles repo:
 
 - `<dotfiles-path>/tools/agents/config/standards/README.md` — tier definitions
   (Must/Should/Consider)
-- One file per theme in THEMES: `<dotfiles-path>/tools/agents/config/standards/<theme>.md`
+- One file per theme in THEMES: `<dotfiles-path>/tools/agents/config/standards/<theme>.md`, plus
+  every standards file it names as covering part of the same gap, such as `dependencies.md` for
+  `security.md`
 
 For any theme without a matching file, stop and output:
 
@@ -79,7 +81,8 @@ Question: Does this codebase uphold its [THEMES] standards?
    each theme cares about as the primary driver — do not limit yourself to
    the ## In scope section. Treat ## In scope as supplementary guidance that
    highlights non-obvious file types or patterns you might otherwise miss.
-   Honour ## Out of scope as a firm exclusion. For themes that apply broadly
+   Honour ## Out of scope as a firm exclusion from that file's own claims. For
+   themes that apply broadly
    to all source files, prioritise files most likely to have the highest
    concentration of relevant code rather than attempting to read everything.
    Use up to 50 sub-subagents to explore the codebase in parallel if needed

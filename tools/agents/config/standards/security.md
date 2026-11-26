@@ -15,6 +15,21 @@ check that is slow or awkward is the one someone turns off. At its maximum:
   and secret handling without remembering a step, and a reviewer can see in the code where untrusted
   input enters and where each permission is checked.
 
+Several claims turn on facts about the code, such as who wrote a piece of text, whether a request is
+authenticated by a cookie, or what a refusal's record holds. Only code a reviewer can trace shows
+such a fact, such as a check, a binding or a called function's implementation, and a comment or
+docstring that says the same does not, because nothing keeps it true. Traceable code includes the
+callers and called code anywhere in the repository, so a fact counts as not shown only where none of
+that code shows it. A call shows where it sends and what it passes through its arguments, and shows
+what else it does only through the called code. Code from outside the repository, such as a web
+framework or an agent framework, counts as doing what its interface promises, such as binding a tool
+argument or returning a handler's answer to the request that sent it. When traceable code does not
+show a fact a claim turns on, the fact counts as the less safe case, and a fact no claim turns on
+needs no showing. A fact set by configuration the repository does not hold, such as the connection
+string a deployment supplies through the environment, is outside that rule: the review reports it as
+not checked and asks where it is set, and configuration the repository does hold, such as a
+deployment manifest, shows it like code.
+
 ## Must
 
 **Inputs are validated at system boundaries.**
@@ -31,7 +46,8 @@ A compressed input's limit applies to what it expands to as well as to what arri
 Input never reaches an interpreter as code, and never chooses a file or address the system was not
 meant to open. Each interpreter it reaches gets it through a form that keeps data apart from code,
 such as a database query that takes values as parameters, a command run from a list of arguments
-rather than a shell string, HTML output that is escaped, a URL whose parameters are encoded, and a
+rather than a shell string, in which no input can be read as an option, such as by placing it after
+`--`, HTML output that is escaped, a URL whose parameters are encoded, and a
 deserialiser that cannot construct arbitrary objects. A path built from input resolves inside the
 directory meant for it before it is opened, and a URL the server fetches on a caller's behalf, or
 because a model chose it, reaches only the hosts it is meant to reach. Escaping is a property of the
@@ -51,7 +67,7 @@ The rule is that each action either stays within the author's permissions or wai
 wrote none of the text to approve it, such as a member of staff approving in a queue that excludes
 the conversation's participants. A role name does not show the approver wrote none of the text,
 since staff may also have written part of the conversation. The paragraphs that follow define those
-permissions, say what counts as evidence for them, and give one stricter and one looser case.
+permissions, name the facts the grade turns on, and give one stricter and one looser case.
 
 An author's permissions are what they could do themselves, under their own name and on their own
 resources, such as cancelling only their own order. An identifier carried with the text, such as an
@@ -74,18 +90,11 @@ their own name, such as through a contact form. An automated digest of public po
 so it waits for approval each time.
 
 The grade turns on facts about the code: who wrote the text, what each tool can read, take and do,
-where the model's output goes, and who approves. Only code a reviewer can trace shows such a fact,
-such as a check, a binding or a tool's implementation, and a comment or docstring that says the same
-does not, because nothing keeps it true. Traceable code includes the callers and called code
-anywhere in the repository, so a fact counts as not shown only where none of that code shows it. A
-call shows where it sends and what it passes through its arguments, and shows what else it does only
-through the called code. Code from outside the repository, such as the agent framework or the web
-framework, counts as doing what its interface promises, such as binding a tool argument or returning
-a handler's answer to the request that sent it. When traceable code does not show a fact the grade
-turns on, the fact counts as the less safe case. An author not shown to be authenticated is a member
-of the public, data not shown to be visible to the author is private, a tool not shown to be limited
-can read private data, take free text and have effects beyond what it is given, and output whose
-readers are not shown is the system's own words. A fact the grade does not turn on needs no showing.
+where the model's output goes, and who approves. The paragraph before the Musts says which code
+shows such a fact. Where none does, an author not shown to be authenticated is a member of the
+public, data not shown to be visible to the author is private, a tool not shown to be limited can
+read private data, take free text and have effects beyond what it is given, and output whose readers
+are not shown is the system's own words.
 
 One case is stricter: once a session can read private data, each send waits for approval, even one
 the author could make themselves, because the send could carry data the author never had. The read
@@ -110,7 +119,10 @@ reach, as the Must on injection requires.
 
 **Secrets are not hardcoded, logged or shipped to anyone else.**
 Credentials, API keys, tokens and passwords reach the system when it runs, from a secret store or
-from the environment it is started with. No secret, whether the system's own or one a caller
+from the environment it is started with. A credential the system keeps in order to use it later,
+such as a customer's key for another service or a password it signs in with on someone's behalf, is
+held in a secret store or encrypted under a key held in one, never as plain text in a database or a
+file. No secret, whether the system's own or one a caller
 sends, appears in source code, in the logs, error messages and stack traces the system writes, or
 in anything handed to someone else, such as a browser bundle, a mobile app or a container image
 layer. This includes local development: a file of real values inside the project's directory, such
@@ -128,25 +140,35 @@ one whose permission service times out, refuses.
 
 **Errors don't leak sensitive information.**
 Messages returned to callers don't include sensitive details, such as stack traces, internal paths,
-database schemas, user data, or whether an account exists. A sign-in or password reset gives the
-same answer for an unknown account as for a wrong password, and does the same work for both, so
-neither the message nor the time it takes shows whether an account exists.
+database schemas, user data, or whether an account exists where the caller could not otherwise learn
+it. Where accounts are not public, a sign-in gives the same answer for an unknown account as for a
+wrong password, and a password reset gives the same answer whether or not the account exists. Each
+takes the same time in both cases, so neither the message nor its timing shows whether an account
+exists.
 
 **Passwords, tokens and encryption use primitives built for the purpose.**
-A stored password, or any other secret short enough to guess, is hashed with a function designed to
-be slow and salted per value, never with a general-purpose hash or reversible encryption. A long
-random token can be stored under a fast hash, because nobody can guess it to test against the hash.
-A token, one-time code, session identifier or key comes from the platform's cryptographically
-secure random source rather than a general-purpose one. A secret is compared in time that does not
-depend on where the inputs differ. Encryption and signing come from a maintained library's
-high-level interface rather than being assembled from lower-level pieces.
+A password the system stores only to check what a caller presents, or any other such secret short
+enough to guess, is hashed with a function designed to be slow and salted per value, never with a
+general-purpose hash or reversible encryption. A secret the system has to present elsewhere is
+outside that sentence, and the Must on secrets says how it is kept. A long random token can be
+stored under a fast hash, because nobody can guess it to test against the hash. Whatever makes a
+token, one-time code, session identifier or key unguessable, whether the value itself or the key it
+is signed with or derived from, comes from the platform's cryptographically secure random source
+rather than a general-purpose one. A key derived from a password is outside that sentence. A secret
+is compared in time that does not depend on where the inputs differ. Encryption and signing come
+from a maintained library's high-level interface rather than being assembled from lower-level
+pieces.
 
 **Connections verify the identity of the server they reach.**
 A client connecting over TLS checks the server's certificate and host name, so nobody between them
 can read or change what passes. Verification is not turned off, in code or by an environment
 setting, to get past a certificate error: a development server with its own certificate is trusted
 by adding that certificate, which keeps verification on. Credentials travel only over connections
-verified this way.
+verified this way, over a connection another protocol verifies, such as SSH with a known host key,
+or over one that never leaves the machine, such as a Unix socket or the loopback interface. A
+private network, a cluster's internal addresses and a cloud platform's own network all count as
+leaving the machine. The one exception is the platform's instance metadata address, which the
+platform itself answers.
 
 **A state-changing request authenticated by a browser cookie is shown to come from the site's own
 pages.**
@@ -164,27 +186,37 @@ travel nowhere else.**
 A URL is copied into places its sender does not control, such as an HTTP library's debug logs and
 error messages, a proxy, browser history and the receiving service's access logs. A token, key or
 password in a URL reaches all of them, and redaction inside the process reaches none of the copies
-outside it. Two cases can travel nowhere else. One is a provider that accepts the secret only in the
-query string, which a comment where the URL is built says, citing the provider's documentation. The
-other is a link whose token is itself the credential, such as a password-reset link or a share link,
-because the link is what a person clicks or passes on. A reset link's token stops working after its
-first use, and a share link's can be revoked. An API that takes a secret only in its URL breaks
-this for every caller.
+outside it. Three cases can travel nowhere else. One is a provider that accepts the secret only in
+the URL, in its path or its query string, which a comment where the URL is built says, citing the
+provider's documentation. Another is a short-lived, single-use code that a sign-in protocol returns
+in a redirect, such as an OAuth authorization code. The third is a link whose token is itself the
+credential, such as a password-reset link, a share link or a signed storage URL, because the link is
+what a person or program follows or passes on. A link that signs someone in or resets a password
+stops working after its first use, and soon after it is sent when nobody uses it. Any other such
+link can be revoked, or stops working once the time its holder needs to use it has passed, such as
+minutes for a download the page starts at once, and its code sets that time rather than taking the
+longest the platform allows. An API this system offers that takes a secret only in its URL, other
+than through such a redirect or link, breaks this for every caller. Where one of these cases puts a
+secret in a URL, the logs and error messages the system writes still leave it out, as the Must on
+secrets requires, such as by raising its own error in place of the HTTP library's error that quotes
+the URL.
 
 ## Should
 
 **A command gets a secret from a store when it runs, not as a literal or an exported variable.**
 A secret typed into a command is kept by shell history, terminal scrollback and anything that
 records the session, and from there it reaches backups and whoever searches them. A variable
-exported in a shell, or set for a whole job, or for a CI step that runs more than the command that
-needs it, reaches every process started under it, including ones that print their environment in an
-error report. Reading the secret from a secret store inside the command hands it to that one
-process. Where the tool can read the secret from its environment, a file or standard input, the
-command passes it that way, as in `TOKEN="$(<store> read <name>)" tool`, because an argument is
-visible to other users on the machine in the process list while the command runs. Where the tool
-takes the secret only as an argument, as in `tool --token "$(<store> read <name>)"`, and also writes
-its own arguments to a log file, such as a cloud provider's command-line tool that records every
-command it runs, the command turns that file logging off.
+exported in a shell, or set in CI configuration for a whole job or for a step that starts a program
+that does not need it, reaches every process started under it, including ones that print their
+environment in an error report. Reading the secret from a secret store inside the command hands it
+to that one process. Where the tool can read the secret from its environment, a file or standard
+input, the command passes it that way, because an argument is visible to other users on the machine
+in the process list while the command runs. A read that fails stops the command rather than running
+the tool with an empty value, as in `value="$(<store> read <name>)" && TOKEN="$value" tool`, because
+a tool that treats an empty value as unset can fall back to another credential. Where the tool takes
+the secret only as an argument, as in `tool --token "$(<store> read <name>)"`, and also writes its
+own arguments to a log file, such as a cloud provider's command-line tool that records every command
+it runs, the command turns that file logging off.
 
 **Session cookies are hidden from page scripts, sent only over HTTPS and replaced at sign-in.**
 A cookie that carries a session, or a credential that restores one such as a remember-me token, is
@@ -206,22 +238,31 @@ holds, has only the permissions its work needs, so a leak or a bug in it can do 
 Broader access, such as admin where read-only suffices or write where read suffices, gives a leak or
 a bug more to damage.
 
+**A new route or operation requires sign-in and a permission check unless it opts out.**
+The check is part of how routes or operations are registered, so one whose author forgot it is
+refused rather than open, and a route meant to be public says so where it is registered. A marker
+each handler has to carry, such as a login-required decorator, counts as the handler calling the
+check itself, and a design where each handler does that passes every other claim until one handler
+forgets.
+
 **Refused sign-ins and denied permissions are recorded.**
 Each rejected password or one-time code, each refused key or token that never expires, such as an
-API key, and each denied permission check leaves a record of the account it named where there is
-one, the source and the time, in an access-controlled audit store the system's operators read. An
-attacker who is refused every time is still trying, and without the record the only sign of the
-attempt is the one that succeeds. The record holds no credential the caller sent. A token that
-expires, such as a session cookie, a short-lived access token or a share link, needs no record when
-it is refused as unknown or expired, because ordinary expiry produces the same refusal.
+API key, each token refused for a reason other than being unknown or expired, such as a bad
+signature, and each request refused for lack of permission leaves a record of the account it named
+where there is one, the source and the time, in an access-controlled audit store the system's
+operators read. An attacker who is refused every time is still trying, and without the record the
+only sign of the attempt is the one that succeeds. The record holds no credential the caller sent. A
+token that expires, such as a session cookie, a short-lived access token or a share link, needs no
+record when it is refused as unknown or expired, because ordinary expiry produces the same refusal.
+A permission check that only decides what to show, such as whether to draw a delete button, refuses
+nothing.
 
 **Changes to production are traceable to who made them and when.**
 Each change to production, such as a deploy, a configuration change, a permission grant or a manual
 action in a cloud console, leaves a record naming the person, or the service identity for an
-automated change, and the time. The
-platform's audit log is turned on and kept long enough to cover the gap between a change and the
-failure it causes. When a system breaks with no deploy to blame, this record is how a manual change
-is found.
+automated change, and the time. The platform's audit log is turned on and kept long enough to cover
+the gap between a change and the failure it causes. When a system breaks with no deploy to blame,
+this record is how a manual change is found.
 
 ## Consider
 
@@ -232,11 +273,12 @@ takes. Where it can be revoked only by revoking every credential of its kind, su
 the key that signs them all, the fix logs out everyone, and where it cannot be revoked at all, the
 gap lasts until it expires.
 
-**Public endpoints are rate-limited.**
-An endpoint that accepts unauthenticated or high-volume requests has an explicit rate limit, so one
-caller cannot use up the capacity others need. A limit in the application covers abuse that passes
-an upstream control, such as requests spread across many sources that each stay under a network
-limit.
+**Endpoints that accept unauthenticated, high-volume or costly requests are rate-limited.**
+An endpoint that accepts unauthenticated or high-volume requests, or one where a single request
+costs far more than a typical one, such as a full export or a large report, has an explicit rate
+limit, so one caller cannot use up the capacity others need. A limit in the application covers abuse
+that passes an upstream control, such as requests spread across many sources that each stay under a
+network limit.
 
 ## In scope
 

@@ -541,7 +541,7 @@ Instructions:
 2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/, style guides) — CLAUDE.md is already loaded. Use them to inform your review.
 3. Run the diff command from Context to read what changed, then read surrounding context.
 4. If database models or migrations changed, read them in full.
-5. If the change touches a model call that reads text from outside the system, a session or cookie, an outbound connection, or a script, CI job or setup doc that handles a secret, check it against the `security.md` claims for that surface as well as the data it stores.
+5. Check every surface the change touches that `security.md` lists under In scope, such as a script, CI job or setup doc that handles a secret, or an agent session and its tool permissions, against the `security.md` claims for that surface, and not only the data the change stores.
 
 For each issue: file:line | what's wrong | tier (Must/Should/Consider, from the claim it breaks) | specific fix
 Only report actual violations, not theoretical what-ifs.
@@ -1178,7 +1178,9 @@ come back clean.]
 
 - The table is a scannable index only — one row per finding, action phrased as an imperative.
 - Severity column values: `must`, `should`, `consider`, `?` (open question). Order rows by severity.
-  A finding an agent graded against a standards claim takes that claim's tier as its severity.
+  A finding an agent graded against a standards claim takes that claim's tier as its severity. A
+  finding no claim covers, such as a broken project invariant or a defect no standard names, takes
+  the severity of the harm it causes, and its detail says that no claim covers it.
 - Each detail section is 1–3 sentences of integrated prose — no labeled sub-fields. It must answer
   two questions: (1) why does this matter, and (2) what did you actually look at to verify it. These
   are not optional; a finding with no impact explanation or no verification basis should not be

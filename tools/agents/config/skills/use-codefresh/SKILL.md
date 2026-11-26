@@ -107,9 +107,10 @@ reading the token out of `~/.cfconfig`, so ask the user's approval before trying
 
 ```bash
 TOK=$(grep -E "^\s+token:" ~/.cfconfig | head -1 | sed -E "s/.*token: *'?([^']*)'?/\1/")
-curl -s -H "Authorization: $TOK" "https://g.codefresh.io/api/workflow?limit=100&page=1"  # recent builds
-curl -s -H "Authorization: $TOK" "https://g.codefresh.io/api/builds/<build-id>"           # one build
-curl -s -H "Authorization: $TOK" "https://g.codefresh.io/api/progress/<progress-id>"      # log location
+cf_auth_header() { printf 'Authorization: %s\n' "$TOK"; }  # printf is a builtin, so the token stays out of ps
+cf_auth_header | curl -s -H @- "https://g.codefresh.io/api/workflow?limit=100&page=1"  # recent builds
+cf_auth_header | curl -s -H @- "https://g.codefresh.io/api/builds/<build-id>"           # one build
+cf_auth_header | curl -s -H @- "https://g.codefresh.io/api/progress/<progress-id>"      # log location
 ```
 
 The build document's `progress` field is the progress id. The progress document's `location.url` is

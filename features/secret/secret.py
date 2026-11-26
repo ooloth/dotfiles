@@ -245,7 +245,8 @@ def report(result: Result) -> int:
         case Stored(name=name, account=account, length=length):
             print(
                 f"✅ Stored {length} characters as {name} (account {account})."
-                f' Use it as "$(secret get {name})".',
+                f' Read it with "$(secret get {name})", set for one command'
+                " or on standard input where the tool reads one.",
                 file=sys.stderr,
             )
             return 0

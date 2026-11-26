@@ -47,7 +47,8 @@ Do NOT invoke any Skill tools yourself. Instead, launch 7 Agent subagents in a *
    Each subagent's prompt must include:
    - The full content of the relevant reference files
    - The tier definitions from README.md
-   - This shared task: "Read the files yourself and do not spawn subagents of your own. Identify
+   - This shared task: "Read the files yourself, change nothing, and do not spawn subagents of your
+     own. Identify
      violations of Must standards, deviations from Should standards, and unresolved Consider
      tradeoffs. Focus especially on patterns you would not want a future agent to spread. Return
      findings as a structured list with severity (Must/Should/Consider), location, and
@@ -68,9 +69,8 @@ Do NOT invoke any Skill tools yourself. Instead, launch 7 Agent subagents in a *
    **Subagent 3 — Security & Privacy** (subagent_type: general-purpose, model: opus, description:
    "review security and privacy"). Not Explore, which reads excerpts to locate code rather than
    audit it, and a security gap it skims past ships silently.
-   Inline: `~/.agents/standards/security.md`, `~/.agents/standards/privacy.md`,
-   `~/.agents/standards/dependencies.md`, which holds the dependency claims `security.md` leaves
-   to it
+   Inline: `~/.agents/standards/security.md`, `~/.agents/standards/privacy.md`. Subagent 7 holds
+   `dependencies.md`, which covers the dependency claims `security.md` leaves to it
 
    **Subagent 4 — Data** (subagent_type: Explore, description: "review data integrity")
    Inline: `~/.agents/standards/data-integrity.md`

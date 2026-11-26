@@ -7,14 +7,20 @@ it holds a literal value in one of the shapes that README lists, such as after `
 `JIRA_API_TOKEN=`. It is a safety net for those shapes, not a guarantee for every secret.
 
 **Should: a command that needs a secret reads it from the login Keychain, and the secret is stored
-there first.** Store it once with `secret add <name>`, which asks for the value without showing
-it, so it never reaches shell history, the clipboard or a command you typed. Pass it to that one
-command as a variable set for the command alone, `TOKEN="$(secret get <name>)" tool`, where the tool
-reads one from its environment, and otherwise as an argument, `--token "$(secret get <name>)"`. An
-argument is visible to other users on the machine in the process list while the command runs, as
-the security standard's Should on commands says. A tool that keeps its own credential after a
-one-time login, such as `codefresh auth create-context` writing `~/.cfconfig`, is the exception
-for later runs, but the one-time login still reads the secret this way. Setup docs in this repo
-give the `secret add` step, never an instruction to paste a value into a command. This is this
-repo's choice for the commands its shells and scripts run. Another project may keep its secrets in
-another store, such as 1Password, for reasons its own records give.
+there first.** Store it once with `secret add <name>`, which asks for the value without showing it,
+so it never reaches shell history, the clipboard or a command you typed. Hand it to that one command
+without putting it in the command's arguments where the tool allows: as a variable set for the
+command alone, `t="$(secret get <name>)" && TOKEN="$t" tool`, on standard input, or in a file. Pass
+it as an argument, `--token "$(secret get <name>)"`, only where the tool takes it no other way. The
+Should on commands in `tools/agents/config/standards/security.md` gives the reasons, including why a
+failed read stops the command. `gcloud` writes each command's arguments, values included, to a file
+under `~/.config/gcloud/logs/`, so a secret passed to it as an argument is passed with
+`CLOUDSDK_CORE_DISABLE_FILE_LOGGING=true` set for that command. Read 2026-11-25 in the SDK's
+`LogCommand` (`lib/googlecloudsdk/calliope/base.py`, version 594.0.1) and its file handler
+(`lib/googlecloudsdk/core/log.py`); Google's [properties
+page](https://cloud.google.com/sdk/docs/properties) gives the variable's naming. A tool that keeps
+its own credential after a one-time login, such as `codefresh auth create-context` writing
+`~/.cfconfig`, is the exception for later runs, but the one-time login still reads the secret this
+way. Setup docs in this repo give the `secret add` step, never an instruction to paste a value into
+a command. This is this repo's choice for the commands its shells and scripts run. Another project
+may keep its secrets in another store, such as 1Password, for reasons its own records give.

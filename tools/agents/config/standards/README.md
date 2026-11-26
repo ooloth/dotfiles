@@ -125,9 +125,10 @@ extra file costs one read, and a skipped one means missed guidance.
   resource limits in deployment config
 - **`rust.md`** — .rs files; loaded alongside language-agnostic files
 - **`security.md`** — HTTP handlers, auth and permission checks, sessions and cookies, file I/O,
-  URLs the system fetches, secret handling, password storage, token generation, encryption,
-  outbound connections, input parsing, model calls that read untrusted text, audit logging of
-  production changes
+  URLs the system fetches, secret handling in code, shell commands, scripts, CI jobs and setup
+  docs, password storage, token generation, encryption, outbound connections, input parsing, model
+  calls and agent sessions that read untrusted text, agent tool permissions, rate limits, audit
+  logging and access configuration for production
 - **`terraform.md`** — .tf and .tfvars files, CI/CD that runs plan or apply
 - **`testing.md`** — test files and test directories
 - **`type-design.md`** — type definitions, function signatures, domain models, API boundary types

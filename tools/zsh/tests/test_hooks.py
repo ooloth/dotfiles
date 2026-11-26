@@ -211,6 +211,7 @@ class SecretsStayOutOfHistory(unittest.TestCase):
                 self.assertEqual(status, 2)
                 self.assertIn("secret add", warning)
                 self.assertIn("secret get", warning)
+                self.assertIn("standard input", warning)
 
     def test_a_reference_after_any_marker_is_saved_without_a_warning(self) -> None:
         lines = secret_lines(REFERENCES, QUOTES)
