@@ -26,10 +26,16 @@ A call such as a network request, a database query, a subprocess or a wait for a
 lock another process holds gives up after an explicit limit, so an unanswered
 call does not block forever. The limit is chosen for the call rather than left
 at the runtime's default, which is often no limit at all. The limit bounds the
-whole call, from sending the request to reading the last of the answer, not only
-each wait for the next piece of it, so a dependency that answers a little at a
-time cannot hold the call open indefinitely. A connection meant to stay open,
-such as a stream, has a limit on how long it may stay silent instead.
+whole call, from the moment the caller starts waiting, for a connection
+included, to reading the last of the answer, not only each wait for the next
+piece of it, so a dependency that answers a little at a time cannot hold the
+call open indefinitely. Giving up also stops what the call started, such as a
+subprocess's own children, so that work cannot carry on after the caller has
+moved on. A connection with no expected end, such as a subscription, has a
+limit on how long it may stay silent instead. A wait meant to last until a
+person acts, such as a program given the terminal, or for the life of the
+process, such as a server waiting for its next connection, is outside this
+claim where the code says that it is one.
 
 **A timeout is measured by the clock, not by counting.**
 A deadline compares elapsed time with a limit. A loop that stops after a fixed
@@ -51,14 +57,22 @@ record or a rejected credential. Retrying a permanent failure wastes resources
 and delays the error the caller needs.
 
 **A retried or redelivered operation has the same effect however many times it runs.**
-A retry after a timeout cannot tell whether the first attempt took effect, and
-a queue may deliver the same message twice. So an operation that changes
-state, such as a charge, a sent message or an inserted row, is safe to repeat.
-Ways to make it so include a key the receiver uses to drop duplicates, a write
-that applies only if the state is still what was read, and a check for an
-earlier attempt's effect before acting. An attempt that failed before it could
-reach the receiver, such as a refused connection, is safe to retry without any
-of these.
+A retry after a timeout cannot tell by itself whether the first attempt took
+effect, and a queue may deliver the same message twice. So an operation that
+changes state, such as a charge, a sent message or an inserted row, and that
+may be retried or redelivered is safe to repeat, and a repeat reports the first
+attempt's success rather than a conflict. Ways to make it so include a key that
+stays the same across attempts, which the receiver uses to drop duplicates; a
+write that applies only if the state is still what the first attempt read; and
+a record of the operation stored in the same transaction as its effect, so the
+store refuses a second one. A check for an earlier attempt's effect made before
+acting is not enough on its own, because the first attempt may still be
+running. An attempt known to have had no effect, such as a refused connection,
+a request refused for its rate or a transaction the store rolled back, is safe
+to retry without any of these. Where the receiver offers no way to drop
+duplicates, such as a plain mail relay, an attempt whose effect is unknown is
+retried only where the code states that a repeat is accepted, and otherwise
+the code states that the operation may be lost.
 
 **A failure path is reachable from the entry point.**
 A guard counts as protection only if something that runs can reach it. One that
@@ -76,7 +90,8 @@ stops. That outcome is chosen rather than inherited from wherever the error
 happens to land. A handler that catches an error, logs it and returns a default
 has decided the operation is recoverable, and code that lets an error escape to
 the top has decided it is not. A command or job fails fast only when something
-actually exits non-zero, and a service only when the caller gets an error. An
+actually exits non-zero, and a service only when it refuses to start or the
+caller gets an error. An
 error swallowed three frames down leaves the process reporting success, whatever
 it logged along the way.
 
@@ -99,7 +114,7 @@ layers that each try three times send a failing dependency 27 calls for one
 request. So the bound holds for the chain as a whole, not for each layer.
 
 **Failures are isolated.**
-A failure in one dependency does not fail work that does not use it, including
+A failure in one dependency does not fail work that does not need it, including
 the parts of a response that do not depend on it. Partial success is a valid
 outcome when operations are independent. This covers what dependencies share,
 such as a connection pool or a worker pool, so a slow dependency cannot use up
@@ -110,9 +125,11 @@ take down the process serving both.
 **Recovery from data loss is designed, not assumed.**
 Each store of state has a recovery point, which is how much recent work is lost
 when its storage is gone, and a recovery time, and both are chosen and written
-down. Continuous replication keeps the recovery point near zero when a machine
-fails, but it copies a mistaken delete or a corrupting write at once, so
-recovering from those needs copies taken at intervals and kept for a while.
+in the operator document. Continuous replication keeps the recovery point near
+zero when a machine fails, but replication that applies each write as it
+arrives copies a mistaken delete or a corrupting write too, so recovering from
+those needs earlier states kept for a while, such as copies taken at intervals,
+retained object versions or a log that can be replayed to a chosen moment.
 Recovery also stays independent of the platform hosting the data. Otherwise a
 migration away from that platform takes the recovery path with it. A restore
 brings data back but does nothing about the time the system was unreachable:
@@ -125,32 +142,43 @@ checked. Until then nothing shows that it holds what it should.
 **Resources are released on every path, after use.**
 Resources the code acquires, such as connections, file handles and locks, are
 released once the work that needed them is done, whether that work succeeded or
-failed. A long-running process that leaks them eventually runs out and then
-fails every request that needs one, whatever the resource is. Work cancelled
+failed. A long-running process that leaks them eventually runs out, and a
+leaked lock blocks its next user at once, so every request that needs one hangs
+or fails. Work cancelled
 partway is one of those paths, and `async-coordination.md` makes releasing what
 it holds a Must.
 
-**A process asked to stop finishes or hands back the work it holds.**
+**A long-running process asked to stop finishes or hands back the work it holds.**
 A stop signal, such as the one a deploy or a restart sends, makes a process
-stop accepting new work once it no longer receives any, finish what it has
-within the platform's grace period and return the rest to where it came from,
-such as a queue. A process that exits at once drops the requests in flight and
-can leave a write half done, and deploys and restarts make that routine rather
-than rare.
+that serves callers or takes work from a queue stop accepting new work once it
+no longer receives any, finish what it has within the platform's grace period
+and return the rest to where it came from, such as a queue. Work it leaves
+unacknowledged, which the queue then delivers again, counts as returned. Work
+that cannot finish within the grace period is then cancelled, and the Must in
+`async-coordination.md` that cancellation is respected decides how it stops. A
+process that exits at once drops the requests in flight and can leave a write
+half done, and deploys and restarts make that routine rather than rare.
 
-**Work taken from a queue is acknowledged only once its effect is stored.**
+**Work taken from a queue is acknowledged only once it is done or set aside.**
 A message or job is marked complete after the work it asks for is done, not
 when it is received, so a crash in between leaves it to be delivered again
-rather than lost. Work delivered again can run twice, which the Must on
-retried or redelivered operations covers. A message that fails on every
-attempt is covered by the Consider on setting it aside.
+rather than lost. Work that can outlast the queue's redelivery deadline extends
+that deadline while it runs, or the queue delivers it again while the first
+copy is still running. Work delivered again can run twice, at once or one after
+the other, which the Must on retried or redelivered operations covers. A
+message moved where it can be replayed, as the Consider on setting it aside
+describes, counts as done.
 
 **A scheduled job runs one copy at a time, or is safe to run alongside itself.**
-A run that takes longer than its interval overlaps the next one, and two runs
-over the same data can each pick up the same item or overwrite each other's
-output. Either the job is written so that copies running together are safe, or
-something keeps a second copy from starting while one runs, such as a lock the
-job takes or a platform setting that skips a start. Where overlapping runs race
+Unless the scheduler skips a start while a run is active, a run that takes
+longer than its interval overlaps the next one, and two runs over the same data
+can each pick up the same item or overwrite each other's output. Either the job
+is written so that copies running together are safe, or something keeps a
+second copy from starting while one runs, such as a lock the job takes or a
+scheduler that skips a start. A lock that keeps a second copy out is freed when
+its holder dies, such as one the operating system or a database connection
+holds for the process, and each run has a deadline, so a killed or hung copy
+cannot block every later run. Where overlapping runs race
 on the same records, the Must in `data-integrity.md` that concurrent writes are
 safe decides.
 
@@ -169,13 +197,24 @@ when a liveness check fails, so a hang counts as a failure instead of looking
 like a quiet process. Restarting hides a fault as well as recovering from it, so
 repeated restarts raise an alert.
 
+**A long-running process re-establishes a connection it lost, without a person.**
+A connection, subscription or session a running process holds can end while the
+process stays up, such as when a database restarts or a broker moves a consumer
+elsewhere. The process connects again, with a delay that grows to a cap, and
+keeps trying for as long as it runs, so it serves again once the dependency is
+back. A process left holding a dead connection serves nothing until someone
+restarts it, and its health check keeps it out of traffic without restarting
+it.
+
 **Each service has a health check that tests what it depends on.**
-The check answers whether the service can do its job, by reaching what it needs,
-such as its database, its queue and the services it calls. A check that only
-confirms the process is running reports healthy while every request fails. Where
-the platform separates liveness from readiness, a dependency outage makes the
-service unready, not dead, so traffic stops without the platform restarting it
-in a loop.
+The check answers whether the service can do its job, by reaching what all of
+its work needs, such as its database and its queue. A check that only confirms
+the process is running reports healthy while every request fails. Where the
+platform separates liveness from readiness, an outage of a dependency all its
+work needs makes the service unready, not dead, so traffic stops without the
+platform restarting it in a loop. An outage of a dependency only some of its
+work needs shows in the check's answer and leaves the service ready, as the
+Should that failures are isolated requires.
 
 **Stored data that grows has a bound.**
 Stored data, such as logs, tables, object storage, disks and queues, grows for
@@ -209,13 +248,16 @@ A service that accepts everything sent to it during a spike makes every caller
 wait, and callers that time out and retry add load on top. Work that waits in an
 unbounded queue past its caller's deadline is then done for nobody. Refusing the
 excess at once with an error that says to retry later, or holding it in a
-bounded queue, keeps the work the service does accept within its deadlines. An
-unbounded queue inside one process is ruled out by `correctness.md`; this claim
-covers how much a service accepts from outside.
+queue short enough that work in it still finishes within its callers'
+deadlines, keeps the work the service does accept within its deadlines. The
+Must in `correctness.md` rules out an unbounded queue inside one process, and
+the Should in `async-coordination.md` bounds each pool's concurrency; this
+claim covers how much a service accepts from outside.
 
 **Each workload declares the CPU and memory it may use.**
-Declared limits, such as a container's CPU and memory limits, keep one workload
-from starving its neighbours and let the scheduler place it. Without them, a
+Declared amounts, such as a container's CPU and memory requests and limits,
+let the scheduler place the workload by what it reserves and keep it from
+starving its neighbours. Without them, a
 memory leak takes down whatever shares its machine, and the failure shows up in
 a component that did nothing wrong.
 
@@ -231,14 +273,18 @@ never did.
 - Source files that wait on something outside the process, such as a network
   request, a database query, a subprocess or a lock another process holds
 - Queue consumers, scheduled jobs and the code that handles a stop signal
+- Code and configuration that accept work from outside, such as request
+  handlers and their limits on concurrency and queue length
+- Code that acquires and releases resources, such as connections, file handles
+  and locks
 - Entry points and the call graph reachable from them, for the two claims about
   failure paths
 - Sites that raise, exit, or return early on failure, wherever they sit
 - Deployment and infrastructure config, such as restart policies, health and
   liveness checks, stop grace periods, resource limits, queue settings and
   retention rules
-- Stores of state, their backups and replicas, and the operator document's
-  recovery and expiry sections
+- Stores of state, their backups and replicas, and what the operator document
+  says about recovery and expiry
 - Certificates, domains and credentials, and how each one renews
 
 ## Out of scope

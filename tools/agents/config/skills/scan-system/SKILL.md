@@ -133,9 +133,9 @@ every claim in them that bears on the component:
 - **The system as a whole:** `deployment.md`, `dependencies.md`, `security.md`, `observability.md`,
   `developer-experience.md`, and `terraform.md` where Terraform is used
 - **Service:** `reliability.md`, `security.md`, `config.md`, `instrumentation.md`,
-  `observability.md`, `performance.md`, `deployment.md`
+  `observability.md`, `performance.md`, `async-coordination.md`
 - **Scheduled job or worker:** `reliability.md`, `security.md`, `observability.md`,
-  `instrumentation.md`, `performance.md`, `deployment.md`
+  `instrumentation.md`, `performance.md`, `data-integrity.md`, `async-coordination.md`
 - **Datastore:** `reliability.md`, `security.md`, `privacy.md`, `data-integrity.md`
 - **Queue:** `reliability.md`, `async-coordination.md`
 - **Static site or frontend:** `security.md`, `observability.md`, `performance.md`
@@ -262,7 +262,9 @@ For each: what it does, where it runs, and a link to it in the platform's consol
 
 ## Data
 
-Each datastore: what it holds, where it lives, how it is backed up, and whether it can be rebuilt.
+Each datastore: what it holds, where it lives, how it is backed up, whether it can be rebuilt, how
+much recent work a loss of its storage would destroy and how long a restore takes, and when a
+restore from its backup was last checked.
 
 ## External dependencies
 
