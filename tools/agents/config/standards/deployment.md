@@ -149,10 +149,10 @@ migrations could run against each other. A deploy that starts while another of t
 running waits for it. A waiting deploy is dropped only when a newer one queued behind it contains
 its change. A change that relies on an earlier one having served, such as the contract step of
 expand, migrate, contract, merges only once that earlier change is serving, because a dropped deploy
-never serves. A rollback is exempt from the order but not from running alone. It is one action that
-stops the deploy in progress where that is safe, and otherwise waits for it, and that holds every
-queued deploy still containing the change it reverses until that change is reverted or fixed on the
-main branch.
+never serves. A rollback is exempt from the order but not from running alone. It is one action,
+such as a single pipeline command, that stops the deploy in progress where that is safe, and
+otherwise waits for it, and that holds every queued deploy still containing the change it reverses
+until that change is reverted or fixed on the main branch.
 
 **A deploy refuses no request and drops no work in flight.**
 Old instances keep serving until new ones pass their readiness check, so some instance is always

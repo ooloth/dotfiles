@@ -52,6 +52,7 @@ options are available but don't intrude on the common path.
 - Public type definitions
 - REST/RPC route handlers and SDK surface files
 - Interface declarations
+- Config keys that systems outside the team's reach read
 
 ## Out of scope
 
