@@ -543,7 +543,7 @@ Instructions:
 4. If database models or migrations changed, read them in full.
 5. Check every surface the change touches that `security.md` lists under In scope, such as a script, CI job or setup doc that handles a secret, or an agent session and its tool permissions, against the `security.md` claims for that surface, and not only the data the change stores.
 
-For each issue: file:line | what's wrong | tier (Must/Should/Consider, from the claim it breaks) | specific fix
+For each issue: file:line | what's wrong | tier (Must/Should/Consider, from the claim it breaks, or 'no claim' with the harm it causes) | specific fix
 Only report actual violations, not theoretical what-ifs.
 If no concerns found, report "No data safety concerns identified."
 ```

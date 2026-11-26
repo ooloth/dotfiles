@@ -46,7 +46,7 @@ Read the following files from the dotfiles repo:
   (Must/Should/Consider)
 - One file per theme in THEMES: `<dotfiles-path>/tools/agents/config/standards/<theme>.md`, plus
   every standards file it names as covering part of the same gap, such as `dependencies.md` for
-  `security.md`
+  `security.md`, and a finding graded against such a file takes the theme that loaded it
 
 For any theme without a matching file, stop and output:
 

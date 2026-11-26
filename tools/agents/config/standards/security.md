@@ -45,14 +45,14 @@ A compressed input's limit applies to what it expands to as well as to what arri
 **Injection is not possible.**
 Input never reaches an interpreter as code, and never chooses a file or address the system was not
 meant to open. Each interpreter it reaches gets it through a form that keeps data apart from code,
-such as a database query that takes values as parameters, a command run from a list of arguments
-rather than a shell string, in which no input can be read as an option, such as by placing it after
-`--`, HTML output that is escaped, a URL whose parameters are encoded, and a
-deserialiser that cannot construct arbitrary objects. A path built from input resolves inside the
-directory meant for it before it is opened, and a URL the server fetches on a caller's behalf, or
-because a model chose it, reaches only the hosts it is meant to reach. Escaping is a property of the
-rendering approach rather than a step someone remembers, so the only way to skip it is an explicit
-opt-out that shows in the code.
+such as a database query that takes values as parameters, a command run from a list of arguments in
+which no input can be read as an option, such as by placing it after `--`, rather than a shell
+string, HTML output that is escaped, a URL whose parameters are encoded, and a deserialiser that
+cannot construct arbitrary objects. A path built from input resolves inside the directory meant for
+it before it is opened, and a URL the server fetches on a caller's behalf, or because a model chose
+it, reaches only the hosts it is meant to reach. Escaping is a property of the rendering approach
+rather than a step someone remembers, so the only way to skip it is an explicit opt-out that shows
+in the code.
 
 **Text from an untrusted source cannot direct an action the text's author is not allowed to take.**
 A model that reads text, such as a web page, an issue comment or an email, can follow instructions
@@ -214,7 +214,8 @@ input, the command passes it that way, because an argument is visible to other u
 in the process list while the command runs. A read that fails stops the command rather than running
 the tool with an empty value, as in `value="$(<store> read <name>)" && TOKEN="$value" tool`, because
 a tool that treats an empty value as unset can fall back to another credential. Where the tool takes
-the secret only as an argument, as in `tool --token "$(<store> read <name>)"`, and also writes its
+the secret only as an argument, as in `value="$(<store> read <name>)" && tool --token "$value"`, and
+also writes its
 own arguments to a log file, such as a cloud provider's command-line tool that records every command
 it runs, the command turns that file logging off.
 
@@ -288,6 +289,8 @@ network limit.
 - Secret handling, password storage, token generation and encryption
 - Outbound connections
 - Model calls that read text from outside the system while holding tools or private data
+- Agent sessions and their tool permissions
+- Rate limits on endpoints
 - Audit logging and production access configuration for the cloud project or account
 - Shell commands, scripts and CI job configuration that handle secrets
 - Setup docs that say where secrets go

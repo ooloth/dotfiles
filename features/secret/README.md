@@ -38,9 +38,9 @@ It stops the accidents that copy a secret somewhere it stays:
 - **Exported variables.** `export JIRA_API_TOKEN=…` hands the value to every process the shell
   starts, agents included, and to anything that prints the environment. `"$(secret get <name>)"`
   gives it to one command only. Where the tool reads the secret from its environment or standard
-  input, handing it over that way, as in `t="$(secret get <name>)" && TOKEN="$t" tool`, also keeps
-  it out of the command's arguments, which other users on the machine can see in the process list.
-  A process running as you can still read a command's environment, such as with `ps -E`.
+  input, handing it over that way, as in `( t="$(secret get <name>)" && TOKEN="$t" tool )`, also
+  keeps it out of the command's arguments, which other users on the machine can see in the process
+  list. A process running as you can still read a command's environment, such as with `ps -E`.
 - **Tracked files.** This repo is public, and setup docs give the `secret add` step rather than a
   value to paste.
 - **The screen.** `secret add` hides the value as you type or paste it.
