@@ -132,10 +132,11 @@ it holds a Must.
 
 **A process asked to stop finishes or hands back the work it holds.**
 A stop signal, such as the one a deploy or a restart sends, makes a process
-stop accepting new work, finish what it has within the platform's grace period
-and return the rest to where it came from, such as a queue. A process that
-exits at once drops the requests in flight and can leave a write half done,
-and deploys and restarts make that routine rather than rare.
+stop accepting new work once it no longer receives any, finish what it has
+within the platform's grace period and return the rest to where it came from,
+such as a queue. A process that exits at once drops the requests in flight and
+can leave a write half done, and deploys and restarts make that routine rather
+than rare.
 
 **Work taken from a queue is acknowledged only once its effect is stored.**
 A message or job is marked complete after the work it asks for is done, not

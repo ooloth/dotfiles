@@ -18,8 +18,10 @@ properties `decision-making.md` defines. At its maximum:
 **Every deployment can be undone, by a rollback or by a compensating path identified before it
 ships.**
 A change that a plain rollback cannot undo, such as one with a migration that drops data, a renamed
-config key or a dropped field, names the steps that reverse its effect before it ships. Whether a
-rollback works is established by examining what the change alters, and is not assumed either way.
+config key or a dropped field, names before it ships the steps that reverse or compensate for its
+effect, and what those steps cannot bring back. Data deleted because `privacy.md` requires it is not
+kept so that a deploy can be undone. A change that alters stored data, a schema, a config key or an
+interface records whether a plain rollback undoes it.
 
 ## Should
 
@@ -71,12 +73,15 @@ rather than its files, such as a commit-message linter or a guard against commit
 branch, has no counterpart in the check command and falls outside this rule.
 
 **The artifact that reaches production is the one that passed the checks.**
-The build runs once for each change, and every environment deploys that output, named by a
-reference that cannot move, such as an image digest or a version number that is never reused. A
-rebuild for each environment, or a deploy by a tag that can be pointed elsewhere, such as `latest`,
-ships something no check has seen, because dependencies resolve again and base images update
-between builds. What differs between environments is configuration supplied when the artifact
-starts.
+The build runs once, from a commit the checks passed on, and the deploy starts only after those
+checks pass. Every environment deploys that output, named by a reference that cannot move, such as
+an image digest or a version number that is never reused. A rebuild for each environment can ship
+something no check has seen, because it can resolve different dependencies or a newer base image. A
+deploy by a tag that can be moved, such as `latest`, can ship another build. What differs between
+environments is configuration supplied when the artifact starts or is served. Where a framework
+bakes values in at build time, such as a frontend bundle's public environment values, or a platform
+builds from source, the change names that exception, and the lockfile, base image and toolchain are
+pinned so each build resolves the same inputs.
 
 **Each deployed version works alongside the version before it.**
 During a rollout, and after a rollback, old and new code run against the same
@@ -92,23 +97,29 @@ version that shipped or a caller that uses it, and is removed with the last of t
 Compatibility code for something never released keeps a second path alive that nothing
 exercises.
 
-**A new restriction that no query can check in advance ships in report-only mode before it is
-enforced.**
+**A new restriction on existing callers or data that no query can check in advance ships in
+report-only mode before it is enforced.**
 When the requests or records a new check would reject can't be listed by a query, such as old
 clients, links already shared, or data whose problem shows only when it is read, the check first
-ships in report-only mode. It logs each case it would reject and lets it through. Enforcement waits
-until the logs have covered enough traffic to show each kind of case, and each kind is either fixed
-or rejected on purpose. Enforcement can then proceed one kind at a time. Where a query can list
-every violator, as with a constraint on stored rows, "Migrations handle existing data" in
-`data-integrity.md` applies instead. The report-only logging is removed once enforcement ships.
+ships in report-only mode. It logs each case it would reject and lets it through. A check that a
+Must in `security.md` or `data-integrity.md` already requires, such as validation at a system
+boundary or a permission check, is enforced from its first deploy, because letting a case through
+breaks that Must. Enforcement waits until the logs have covered enough traffic to show each kind of
+case, and each kind is either fixed or rejected on purpose. Enforcement can then proceed one kind at
+a time. Where a query can list every violator, as with a constraint on stored rows, "Migrations
+handle existing data" in `data-integrity.md` applies instead. The report-only logging is removed
+once enforcement ships.
 
-**A change that breaks existing consumers ships only after every consumer has moved off what it
-breaks.**
-A removed endpoint, a renamed config key or a dropped CLI flag fails whoever still uses it. The
-consumers the team can change move first, and the breaking change ships once none of them relies on
-the old form, so producer and consumer are never incompatible in production. Where a consumer
-deploys separately from the producer, the Should on parts that deploy separately sets the order. A
-consumer outside the team's reach falls under `api-design.md`'s Must on breaking changes.
+**A change that breaks consumers the team can change ships only after each of them has moved off
+what it breaks.**
+For example, a removed endpoint, a renamed config key or a dropped CLI flag fails whoever still uses
+it. A consumer that ships in the same artifact as the producer changes in the same change, because
+no version runs one without the other. Any other consumer the team can change moves first, and the
+breaking change ships once none of them relies on the old form. Where a consumer deploys separately
+from the producer, the Should on parts that deploy separately sets the order. A consumer outside the
+team's reach falls under the claim on breaking changes in `api-design.md`, or in `cli-design.md` for
+a command-line interface. A config key that systems outside the team's reach read is part of the
+public interface, so `api-design.md`'s claim applies to it.
 
 **Parts that deploy separately work in either order, or ship in a set order.**
 When one change touches two parts that deploy on their own, such as a frontend and an API with
@@ -130,19 +141,29 @@ differently from the last person. A step that cannot be automated, such as a
 change at a third-party provider, has its required order written down beside
 the pipeline.
 
-**Deploys to one environment run one at a time, in the order their changes merged.**
-Two deploys that run at once can finish in either order, so an older version can replace a newer
-one with nothing to show it happened, and their migrations can run against each other. A deploy
-that starts while another to the same environment is running waits for it, and a waiting deploy of
-an older change is dropped once a newer one is queued behind it. A rollback is the deliberate
-exception, and it runs as its own action.
+**Deploys of one part to one environment run one at a time, in the order their changes merged.**
+Two deploys of the same part that run at once can finish in either order, so an older version can
+replace a newer one with nothing to show it happened, and their migrations can run against each
+other. Parts that deploy separately can run side by side, unless they share a database whose
+migrations could run against each other. A deploy that starts while another of the same part is
+running waits for it. A waiting deploy is dropped only when a newer one queued behind it contains
+its change. A change that relies on an earlier one having served, such as the contract step of
+expand, migrate, contract, merges only once that earlier change is serving, because a dropped deploy
+never serves. A rollback is exempt from the order but not from running alone. It is one action that
+stops the deploy in progress where that is safe, and otherwise waits for it, and that holds every
+queued deploy still containing the change it reverses until that change is reverted or fixed on the
+main branch.
 
-**A deploy drops no work in flight.**
-A new instance receives traffic only once its readiness check passes, and the platform's wait
-before it forces an old instance to exit is longer than that instance needs to finish or hand back
-what it holds, as `reliability.md`'s Should on stopping describes. A platform that kills the old
-instance at once fails every request in progress at every deploy, so frequent deploys show up as a
-steady error rate.
+**A deploy refuses no request and drops no work in flight.**
+Old instances keep serving until new ones pass their readiness check, so some instance is always
+ready to take a request. An old instance stops receiving new requests before it stops accepting
+them. Where the platform removes it from routing and sends the stop signal at the same moment, the
+instance keeps accepting for a short delay after the signal. The platform's wait before it forces an
+old instance to exit is longer than that instance needs to finish or hand back what it holds, as
+`reliability.md`'s Should on stopping describes. A platform that kills the old instance at once
+fails every request in progress at every deploy, so frequent deploys show up as a steady error rate.
+An application that cannot run two copies at once, such as one that writes to a single SQLite file,
+names the gap in service and how long it lasts.
 
 **A manual step's gate names a state the system is known to enter, and the command that reads it.**
 A runbook step that waits on a condition, such as a controller having seen a commit or a resource
@@ -200,12 +221,15 @@ not enough, because it reports spend only once billing has recorded it, and a
 runaway process can spend faster than billing reports. Where nothing deployed
 can scale or incur usage charges, this does not apply.
 
-**A migration holds no lock that blocks the application for longer than a request can wait.**
-Some schema changes rewrite or scan a whole table while holding a lock, such as adding a column
-whose default is computed for every row or building an index without the database's concurrent
-option, and every request the lock blocks waits until it finishes. Where that would take longer than
-a request's timeout, the change runs in a form that takes only brief locks. What a migration does to
-rows that already exist falls under "Migrations handle existing data" in `data-integrity.md`.
+**A migration blocks no request for longer than the application's normal variation in latency.**
+A lock blocks requests both while it is held and while the migration waits to take it. A statement
+waiting for a lock behind a long transaction queues every later query on that table, even when it
+would hold the lock only for a moment. Some schema changes rewrite or scan a whole table while
+holding a lock, such as adding a column whose default is computed for every row or building an
+index without the database's concurrent option. These run in a form that takes only brief locks. A
+migration that takes a lock stops waiting for it after a short limit, such as a lock timeout, and
+retries. What a migration does to the values in existing rows falls under "Migrations handle
+existing data" in `data-integrity.md`.
 
 **The deploy artifact and the local development workflow are separate decisions.**
 How something is packaged for production does not dictate how it is run while
