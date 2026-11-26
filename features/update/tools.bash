@@ -73,6 +73,7 @@ main() {
       printf "  - %s\n" "$label" >&2
     done
     printf "\n" >&2
+    return 1
   fi
 }
 

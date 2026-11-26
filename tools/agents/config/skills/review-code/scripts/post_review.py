@@ -318,8 +318,24 @@ def post(repo: str, pr: int, payload: dict[str, Any]) -> str:
         text=True,
     )
     if result.returncode != 0:
-        raise SystemExit(f"GitHub rejected the review; nothing was posted.\n{result.stderr}")
+        raise SystemExit(posting_failure(repo, pr, result.stderr))
     return json.loads(result.stdout).get("html_url", "")
+
+
+# gh ends an HTTP error with the status, such as "gh: Unprocessable Entity (HTTP 422)"
+REFUSED = re.compile(r"\(HTTP 4\d\d\)")
+
+
+def posting_failure(repo: str, pr: int, stderr: str) -> str:
+    """Say whether the review exists. A 4xx answer is GitHub refusing it. Any other failure, such as
+    a 5xx or a dropped connection, can come after GitHub saved the review, so it may exist."""
+    if REFUSED.search(stderr):
+        return f"GitHub refused the review, so nothing was posted.\n{stderr}"
+    return (
+        "The review may have been posted: GitHub's answer was not a refusal, or never arrived. "
+        f"Before posting again, read the PR's reviews with "
+        f"`gh pr view {pr} -R {repo} --json reviews`.\n{stderr}"
+    )
 
 
 def main() -> None:

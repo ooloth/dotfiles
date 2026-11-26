@@ -30,12 +30,12 @@ TRICKY_BODY = (
 FAKE_GH = """#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_CALLS"
 if [ "$1" = pr ] && [ "$2" = view ]; then
-  if [ -n "$GH_VIEW_FAIL" ]; then echo "HTTP 404: Not Found" >&2; exit 1; fi
+  if [ -n "$GH_VIEW_FAIL" ]; then echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi
   printf '%s\\n' "$GH_PR_VIEW"; exit 0
 fi
 if [ "$1" = repo ] && [ "$2" = view ]; then printf '%s\\n' "$GH_PERMISSION"; exit 0; fi
 cat > "$GH_STDIN"
-if [ -n "$GH_FAIL" ]; then echo "HTTP 422: Unprocessable Entity" >&2; exit 1; fi
+if [ -n "$GH_FAIL" ]; then echo "$GH_FAIL" >&2; exit 1; fi
 echo '{"html_url": "https://github.com/octo/widgets/pull/7#pullrequestreview-1"}'
 """
 
@@ -72,8 +72,9 @@ class Harness:
         path.write_text(review if isinstance(review, str) else json.dumps(review))
         return path
 
-    def run(self, *args: str, fail_gh: bool = False) -> subprocess.CompletedProcess[str]:
-        env = {**self.env, **({"GH_FAIL": "1"} if fail_gh else {})}
+    def run(self, *args: str, fail_gh: str | None = None) -> subprocess.CompletedProcess[str]:
+        """`fail_gh` is the error the fake `gh` prints when posting the review fails."""
+        env = {**self.env, **({"GH_FAIL": fail_gh} if fail_gh else {})}
         return subprocess.run(
             [sys.executable, str(SCRIPT), *args],
             check=False,
@@ -158,10 +159,33 @@ def test_posts_the_payload_to_the_named_repo_and_prints_the_review_url(
     assert "pullrequestreview-1" in result.stdout
 
 
-def test_github_rejection_exits_non_zero_with_its_error(h: Harness) -> None:
-    result = h.run("7", str(h.write_review(review())), "--repo", REPO, fail_gh=True)
+# gh's own wording for an HTTP error, as `gh api` prints it
+REFUSED = "gh: Unprocessable Entity (HTTP 422)"
+
+
+def test_a_refused_review_exits_non_zero_and_says_nothing_was_posted(h: Harness) -> None:
+    result = h.run("7", str(h.write_review(review())), "--repo", REPO, fail_gh=REFUSED)
     assert result.returncode != 0
     assert "HTTP 422" in result.stderr
+    assert "nothing was posted" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        "gh: Bad Gateway (HTTP 502)",
+        'Post "https://api.github.com/repos/octo/widgets/pulls/7/reviews": EOF',
+    ],
+)
+def test_a_failure_that_is_not_a_refusal_says_the_review_may_have_been_posted(
+    h: Harness, error: str
+) -> None:
+    result = h.run("7", str(h.write_review(review())), "--repo", REPO, fail_gh=error)
+    assert result.returncode != 0
+    assert "may have been posted" in result.stderr
+    assert f"gh pr view 7 -R {REPO} --json reviews" in result.stderr
+    assert "nothing was posted" not in result.stderr
+    assert error in result.stderr
 
 
 def test_missing_repo_is_a_usage_error(h: Harness) -> None:

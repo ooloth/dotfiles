@@ -2,13 +2,16 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Tests for how `u` checks update prerequisites before updating anything.
+"""Tests for how `u` checks update prerequisites before updating anything, and how it reports a
+failed update.
 
 Run with: uv run features/update/tests/test_preflight.py
 
 Each test builds a throwaway HOME holding a repo at ~/Repos/ooloth/dotfiles, the install path
-in utils.bash. The repo links in the real features/update scripts and the bash utils, and adds fake
-tools whose preflight.bash passes, fails or hangs and whose update.bash leaves a marker file. A
+in utils.bash. The repo links in the real tools.bash, preflight.bash and bash utils, and adds fake
+tools whose preflight.bash passes, fails or hangs and whose update.bash leaves a marker file or
+fails. The other scripts `u` always runs, such as mode.bash and the final check, are stubs that
+pass. A
 `curl` stub on PATH stands in for the network check. Everything runs under macOS's own bash 3.2.
 """
 
@@ -33,6 +36,18 @@ LINKED = [
 ]
 
 PASS = "#!/usr/bin/env bash\nexit 0\n"
+
+# The scripts a full `u` runs before and after the other tools' updates, as
+# features/update/tools.bash lists them
+ALWAYS_RUN = [
+    "features/update/mode.bash",
+    "features/update/symlinks.bash",
+    "tools/uv/update.bash",
+    "tools/node/update.bash",
+    "tools/claude/update.bash",
+    "tools/homebrew/update.bash",
+    "features/check/dotfiles.bash",
+]
 HANG = "#!/usr/bin/env bash\nsleep 30\n"
 
 
@@ -81,6 +96,10 @@ class FakeHome:
         curl.chmod(0o755)
         self.markers = root / "updated"
         self.markers.mkdir()
+        for path in ALWAYS_RUN:
+            stub = self.repo / path
+            stub.parent.mkdir(parents=True, exist_ok=True)
+            stub.write_text(PASS)
 
     def slow_polls(self) -> None:
         # Stands in for a busy machine: each 0.1 s poll takes 0.6 s, while a hung check's
@@ -91,10 +110,11 @@ class FakeHome:
         sleep.write_text('#!/bin/sh\n[ "$1" = 0.1 ] && exec /bin/sleep 0.6\nexec /bin/sleep "$@"\n')
         sleep.chmod(0o755)
 
-    def tool(self, name: str, preflight: str | None) -> None:
+    def tool(self, name: str, preflight: str | None, *, update_fails: bool = False) -> None:
         folder = self.repo / "tools" / name
         folder.mkdir(parents=True)
-        (folder / "update.bash").write_text(f"#!/usr/bin/env bash\ntouch '{self.markers / name}'\n")
+        update = f"#!/usr/bin/env bash\ntouch '{self.markers / name}'\n"
+        (folder / "update.bash").write_text(update + ("exit 1\n" if update_fails else ""))
         if preflight is not None:
             (folder / "preflight.bash").write_text(preflight)
 
@@ -207,6 +227,23 @@ class PreflightTest(unittest.TestCase):
         home.tool("checked", PASS)
         run = home.preflight()
         self.assertEqual((run.status, run.output), (0, ""))
+
+    def test_a_failed_update_fails_u_after_the_other_updates_run(self) -> None:
+        home = FakeHome(self.root)
+        home.tool("broken", PASS, update_fails=True)
+        home.tool("other", PASS)
+        run = home.u()
+        self.assertNotEqual(run.status, 0, run.output)
+        self.assertEqual(run.updated, {"broken", "other"})
+        self.assertIn("broken", run.output)
+
+    def test_u_succeeds_when_every_update_passes(self) -> None:
+        home = FakeHome(self.root)
+        home.tool("first", PASS)
+        home.tool("second", None)
+        run = home.u()
+        self.assertEqual(run.status, 0, run.output)
+        self.assertNotIn("Some updates failed", run.output)
 
     def test_updates_run_when_every_check_passes(self) -> None:
         home = FakeHome(self.root)
