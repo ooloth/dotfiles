@@ -91,7 +91,8 @@ is only possible if the system was deterministic to begin with.
 
 **Existing callers and data are unaffected.**
 Changes don't break existing call sites or corrupt existing data unless the breakage is intentional,
-documented, and coordinated.
+documented, and coordinated. For a caller that is deployed, coordinated means the order
+`deployment.md` sets for breaking consumers.
 
 **Mistakes the toolchain could catch are caught by the toolchain.**
 Where a mistake can be surfaced by a toolchain check, such as a type or a lint rule, it is — rather

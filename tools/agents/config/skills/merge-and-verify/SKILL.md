@@ -170,6 +170,9 @@ built from the merge commit or from a later trunk commit that contains it, as Gi
 the two says. A run's status, a pipeline's "success" or a health badge never counts. Name the
 artifact you read.
 
+A run cancelled because a newer trunk commit's run replaced it is not a failed stage. The watch
+follows the newer run, which serves the merge once what it deploys contains it.
+
 A change an infrastructure tool applies builds no artifact. There, serving means that in every
 stack the merge touches, the apply run on the merge commit, or on a later trunk commit that
 contains it, finished, and the resources it changed match the plan read before merging, as direct
@@ -269,9 +272,11 @@ Start only once the user names a duration, and run the first check right away. T
 from when the change started serving.
 
 Each check reads production's warnings and errors since the deploy, and compares them with the same
-window one day earlier, so both cover the same hours of the day. It also reads any report-only logs
-the PR added, the ones that record what a new restriction would reject. Find where the logs live
-from the repo's docs, the same way the rollout watch finds its stages. Save each command's raw
+window one day earlier, so both cover the same hours of the day, and with an equal window just
+before the deploy, so a change from the previous version shows even when the day before also held a
+deploy. It also reads any report-only logs the PR added, the ones that record what a new restriction
+would reject. Find where the logs live from the repo's docs, the same way the rollout watch finds
+its stages. Save each command's raw
 output in a new subfolder of the evidence folder, and report only what changed since the last check,
 as a finished message. Each report states the time window its check searched, so a gap left by logs
 that arrive late can be seen.

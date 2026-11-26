@@ -28,6 +28,10 @@ the first that fails. Measured on 2026-10-20: formatting 0.1 s, docs 0.1 s, type
 110 s. `check` from the repo root runs it. `.github/workflows/check.yml` runs the same five
 scripts as five steps of one job, in the same order, on every push and pull request.
 
+This is this repo's documented exception to the deployment standard's Should that CI calls the same
+command a developer runs. The five steps in `check.yml` repeat `check.bash`'s list, so a change to
+one changes the other.
+
 Every test sits in a `tests/` folder beside the code it tests (decision 001), including the docs
 checker's own tests in `scripts/checks/tests/`.
 

@@ -63,14 +63,15 @@ to the same command instead of keeping its own copy of the list.
 
 **A pre-commit hook that checks or fixes the repo's files runs a check the task runner's check
 command also runs.**
-It uses the same installed tool version and the same include and exclude rules as that command. The
-hook runs in two places. At commit time it checks the staged files among those the command covers.
-Where the check command runs the hooks itself, it checks every file. A hook that checks something
-the command doesn't runs only for developers who installed hooks, so CI never sees it. A hook that
-formats with its own pinned version writes changes the command then rejects. A hook that covers a
-different set of files lets through files the command fails on. A hook that checks the commit itself
-rather than its files, such as a commit-message linter or a guard against committing to the main
-branch, has no counterpart in the check command and falls outside this rule.
+It uses the same installed tool version and the same include and exclude rules as that command. At
+commit time it checks the staged files among those the command covers, and where the check command
+runs the hooks itself, it checks every file. A hook that checks something the command doesn't runs
+only for developers who installed hooks, so CI never sees it unless CI runs the hooks too. A hook
+that formats with its own pinned version writes changes the command then rejects. A hook that covers
+fewer files than the command lets through files the command fails on, and one that covers more
+changes files the command never checks. A hook that checks the commit itself rather than its files,
+such as a commit-message linter or a guard against committing to the main branch, has no
+counterpart in the check command and falls outside this rule.
 
 **The artifact that reaches production is the one that passed the checks.**
 The build runs once, from a commit the checks passed on, and the deploy starts only after those
@@ -81,7 +82,9 @@ deploy by a tag that can be moved, such as `latest`, can ship another build. Wha
 environments is configuration supplied when the artifact starts or is served. Where a framework
 bakes values in at build time, such as a frontend bundle's public environment values, or a platform
 builds from source, the change names that exception, and the lockfile, base image and toolchain are
-pinned so each build resolves the same inputs.
+pinned so each build resolves the same inputs. Cleanup that bounds stored artifacts, such as a
+registry's retention rule, keeps the artifact that is serving and the ones a rollback may return to,
+because a rollback or a scale-up that cannot pull its artifact fails when it is needed.
 
 **Each deployed version works alongside the version before it.**
 During a rollout, and after a rollback, old and new code run against the same
@@ -154,6 +157,13 @@ such as a single pipeline command, that stops the deploy in progress where that 
 otherwise waits for it, and that holds every queued deploy still containing the change it reverses
 until that change is reverted or fixed on the main branch.
 
+**A deploy that fails or stops making progress ends in a known state and reaches a person.**
+Each deploy has a deadline. One that fails or passes its deadline stops, or, while a migration is
+running, lets the migration finish or fail first. It then leaves the version that was serving in
+place or rolls back to it, releases the deploys queued behind it and raises an alert. A
+hung deploy holds up every deploy behind it, the fix included, while production's signals still look
+healthy because the old version is still serving.
+
 **A deploy refuses no request and drops no work in flight.**
 Old instances keep serving until new ones pass their readiness check, so some instance is always
 ready to take a request. An old instance stops receiving new requests before it stops accepting
@@ -175,7 +185,7 @@ that changes, the command that reads it, and the value expected, and that value 
 has seen the system produce.
 
 **A deploy is checked against production signals and a regression is reversed in one step.**
-After a release, signals such as error rates, latency and the system's health checks are compared
+After a release, error rates, latency and the system's health checks are compared
 against the previous version, and those signals can tell which version produced them. A regression
 reaches someone, or something, that can act within minutes, and reversing it is a single action.
 Where nothing serves production traffic, such as a published library or CLI, this does not apply.
@@ -228,8 +238,9 @@ would hold the lock only for a moment. Some schema changes rewrite or scan a who
 holding a lock, such as adding a column whose default is computed for every row or building an
 index without the database's concurrent option. These run in a form that takes only brief locks. A
 migration that takes a lock stops waiting for it after a short limit, such as a lock timeout, and
-retries. What a migration does to the values in existing rows falls under "Migrations handle
-existing data" in `data-integrity.md`.
+retries. A backfill updates rows in batches, each in its own short transaction, so no transaction
+holds locks on most of a table. What a migration does to the values in existing rows falls under
+"Migrations handle existing data" in `data-integrity.md`.
 
 **The deploy artifact and the local development workflow are separate decisions.**
 How something is packaged for production does not dictate how it is run while
@@ -264,12 +275,13 @@ person. Below that volume, automatic rollback fires on noise or never fires.
 
 **The time from merge to serving in production is known, and spent on work rather than waiting.**
 A fix that rolls forward reaches users no sooner than the pipeline delivers it. Steps that wait
-rather than work, such as a queue for a shared runner, a fixed delay, or stages that could run side
-by side but run in turn, lengthen every deploy, the urgent one included. A pipeline whose time is
-recorded shows when it has grown.
+rather than work, such as a queue for a shared runner, a fixed delay that observes nothing, or
+stages that could run side by side but run in turn, lengthen every deploy, the urgent one included.
+A wait that observes the release, such as a canary's bake time, or that lets traffic drain from an
+old instance, is part of the work. A pipeline whose time is recorded shows when it has grown.
 
 **Deployed resources carry labels that make cost and ownership attributable.**
-Each resource names the system it belongs to and its environment, so a bill can
+Each resource names the system it belongs to, its environment and its owner, so a bill can
 be split by system and an unknown resource can be traced to an owner.
 `terraform.md` states this for resources Terraform manages. It holds equally
 for resources created any other way.
@@ -282,6 +294,8 @@ for resources created any other way.
 - Deployment scripts, Dockerfiles, and infrastructure-as-code manifests
 - How a change is divided into PRs, in any repo that ships through them
 - Pre-commit hook config and the task runner's check command
+- Runbooks and the manual steps a deploy needs
+- Change descriptions that record a measured outcome's signal, baseline, range and result
 
 ## Out of scope
 

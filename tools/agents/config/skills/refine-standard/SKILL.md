@@ -57,7 +57,10 @@ refined them (`git log --format='%h %s' -- tools/agents/config/standards/<file>`
    on Opus that reads its own inputs and spawns no subagents:
    - **Descriptions:** the main session writes, for each claim that changed or was added, a new
      problem it should catch, plus a clean sample with no problem, each under an opaque ID such as
-     `s3`, unique for the whole run. Each describes a concrete situation, such as what the code or
+     `s3`, unique for the whole run. The clean sample places the situations of every changed claim
+     in one system whose parts interact, such as several deployables sharing one pipeline, so that
+     two claims that cannot both hold, or a claim that flags sound practice, shows up as a finding
+     in it. Each describes a concrete situation, such as what the code or
      doc does, never in the words of the claim. For a claim about docs, the problem can sit in a doc
      section, such as a README's rollback steps, as the replay of `documentation.md` used. The key
      maps each ID to the claims that should catch it and their tier, listing every claim step 4

@@ -138,8 +138,8 @@ them. Splitting by environment or by lifecycle bounds the damage and shortens
 plan times.
 
 **Resources carry labels that make cost and ownership attributable.**
-An owner, environment, and cost-centre label turns an unexplained line item
-into a question with an addressee.
+A label naming the system, its environment and its owner turns an unexplained
+line item into a question with an addressee.
 
 ## In scope
 

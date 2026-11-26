@@ -22,8 +22,9 @@ tests) — that belongs to `/design`, which runs after the user approves the app
 
 1. Read `~/.agents/standards/README.md` and `~/.agents/standards/decision-making.md`. Both always
    apply: recommending an approach is a decision. When the change runs in a deployed environment,
-   or sets out to move a measurable outcome, also read `~/.agents/standards/deployment.md`, because
-   how a change is measured and rolled out shapes the PRs the approach divides it into.
+   sets out to move a measurable outcome, or will be divided into PRs, also read
+   `~/.agents/standards/deployment.md`, because how a change is measured and rolled out shapes the
+   PRs the approach divides it into.
 2. List `~/.agents/standards/` and load any other file whose theme matches the task.
 3. Load additional standards files only when the investigation shows they matter.
 4. If the task scope is still unclear, prefer asking a clarifying question over loading every file.
