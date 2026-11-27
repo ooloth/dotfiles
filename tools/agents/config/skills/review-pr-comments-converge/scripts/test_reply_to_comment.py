@@ -3,7 +3,8 @@
 The script runs as a subprocess with a fake `gh` first on PATH, so no test can reach GitHub. The
 fake logs every call, answers a reply POST the way GitHub does, and serves two review threads to
 the thread lookup: PRRT_100 holding comment 100, and PRRT_123 holding comment 123. A call
-whose arguments contain GH_FAIL_MATCH fails with gh's 404 message, and every other call is answered.
+whose arguments contain GH_FAIL_MATCH fails with GH_FAIL_MESSAGE, or gh's 404 message without one,
+and every other call is answered.
 
 Run:
   uv run --with pytest pytest \
@@ -30,7 +31,7 @@ with open(os.environ["FAKE_LOG"], "a") as log:
 
 fail = os.environ.get("GH_FAIL_MATCH")
 if fail and fail in " ".join(args):
-    print("gh: Not Found (HTTP 404)", file=sys.stderr)
+    print(os.environ.get("GH_FAIL_MESSAGE", "gh: Not Found (HTTP 404)"), file=sys.stderr)
     sys.exit(1)
 
 if args[1] == "graphql":
@@ -227,6 +228,27 @@ def test_a_failed_post_says_nothing_was_posted_and_why(
     assert "could not post the reply; nothing was posted" in result.stderr
     assert "HTTP 404" in result.stderr
     assert "Traceback" not in result.stderr
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        "gh: Bad Gateway (HTTP 502)",
+        'Post "https://api.github.com/repos/octo/widgets/pulls/5/comments/123/replies": EOF',
+    ],
+)
+def test_a_post_that_fails_without_a_refusal_says_the_reply_may_be_live(
+    setup: Callable[..., dict[str, str]], error: str
+) -> None:
+    env = setup(GH_FAIL_MATCH="POST", GH_FAIL_MESSAGE=error)
+    result = reply(env, "5", "123", "Fixed", "--resolve", "--repo", "octo/widgets")
+    assert result.returncode == 1
+    assert "the reply may have been posted" in result.stderr
+    assert "gh api --paginate repos/octo/widgets/pulls/5/comments" in result.stderr
+    assert "nothing was posted" not in result.stderr
+    assert error in result.stderr
+    [lookup] = graphql(env)
+    assert "resolveReviewThread" not in " ".join(lookup)
 
 
 def test_a_failed_resolve_says_the_reply_is_live(setup: Callable[..., dict[str, str]]) -> None:

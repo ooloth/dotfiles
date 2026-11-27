@@ -131,7 +131,8 @@ Read the standards files listed for your component's kind in `~/.agents/standard
 every claim in them that bears on the component:
 
 - **The system as a whole:** `deployment.md`, `dependencies.md`, `security.md`, `observability.md`,
-  `developer-experience.md`, and `terraform.md` where Terraform is used
+  `developer-experience.md`, `reliability.md` for what expires, and `terraform.md` where Terraform
+  is used
 - **Service:** `reliability.md`, `security.md`, `config.md`, `instrumentation.md`,
   `observability.md`, `performance.md`, `async-coordination.md`, `deployment.md`
 - **Scheduled job or worker:** `reliability.md`, `security.md`, `observability.md`,

@@ -28,8 +28,10 @@ Arguments:
 """
 
 import json
+import re
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 USAGE = (
@@ -63,12 +65,37 @@ mutation($threadId: ID!) {
 """
 
 
-def run(cmd: list[str], failure: str) -> str:
-    """Run gh and return its output, or exit with `failure` and gh's own reason when it fails."""
+def run(cmd: list[str], failure: str | Callable[[str], str]) -> str:
+    """Run gh and return its output, or exit with `failure` and gh's own reason when it fails.
+
+    `failure` is a message, or a function that builds one from gh's reason."""
     result = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if result.returncode != 0:
-        raise SystemExit(f"error: {failure}: {(result.stderr or result.stdout).strip()}")
+        reason = (result.stderr or result.stdout).strip()
+        message = failure(reason) if callable(failure) else f"{failure}: {reason}"
+        raise SystemExit(f"error: {message}")
     return result.stdout.strip()
+
+
+# gh ends an HTTP error with the status, such as "gh: Unprocessable Entity (HTTP 422)"
+REFUSED = re.compile(r"\(HTTP 4\d\d\)")
+
+
+def post_failure(nwo: str, pr_number: int, comment_id: int) -> Callable[[str], str]:
+    """Say whether the reply exists. A 4xx answer is GitHub refusing it. Any other failure, such as
+    a 5xx or a dropped connection, can come after GitHub saved the reply, so it may exist."""
+
+    def message(reason: str) -> str:
+        if REFUSED.search(reason):
+            return f"could not post the reply; nothing was posted: {reason}"
+        return (
+            "the reply may have been posted: GitHub's answer was not a refusal, or never arrived. "
+            "Before posting again, look for it with "
+            f"`gh api --paginate repos/{nwo}/pulls/{pr_number}/comments "
+            f"-q '.[] | select(.in_reply_to_id == {comment_id}) | {{id, body}}'`: {reason}"
+        )
+
+    return message
 
 
 def take_option(args: list[str], flag: str) -> tuple[list[str], str | None]:
@@ -187,7 +214,7 @@ def main() -> None:
             "-f",
             f"body={body}",
         ],
-        failure="could not post the reply; nothing was posted",
+        failure=post_failure(nwo, pr_number, comment_id),
     )
     print(f"Replied to comment {comment_id}.")
 

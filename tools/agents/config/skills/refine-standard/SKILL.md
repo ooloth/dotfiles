@@ -80,9 +80,10 @@ refined them (`git log --format='%h %s' -- tools/agents/config/standards/<file>`
      rewrite still fails, and a dropped one is reported in step 8. The main session then puts the
      round's samples and every sample carried from earlier rounds into one new folder for the
      review.
-   - **Review:** another agent sees only the worktree's standards README, the changed file and the
-     samples folder. It reports each finding with the claim's heading and tier, lists any imperative
-     left in the file, and names the claims whose wording left it unsure.
+   - **Review:** another agent sees only the worktree's standards README, the changed file, each
+     other standards file a changed claim names as deciding a gap, and the samples folder. It
+     reports each finding with the claim's heading and tier, lists any imperative left in the file,
+     and names the claims whose wording left it unsure.
 
    The main session grades the review against the key. A round passes when each planted problem is
    caught at the highest tier among the claims its key entry lists, the clean sample has no
