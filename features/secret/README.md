@@ -6,8 +6,8 @@ there:
 
 ```sh
 secret add codefresh   # once: asks for the value without showing it
-docker run --rm -it -v ~/.cfconfig:/root/.cfconfig codefresh/cli \
-  auth create-context --api-key "$(secret get codefresh)"
+( t="$(secret get codefresh)" && CF_ARG_API_KEY="$t" docker run --rm -it -e CF_ARG_API_KEY \
+  -v ~/.cfconfig:/root/.cfconfig codefresh/cli auth create-context )
 ```
 
 The `codefresh` on `PATH` mounts `~/.cfconfig` read-only, so a login that writes it runs the image
@@ -54,7 +54,13 @@ command that merely contains that text. The rules match the command's text, so t
 spelled another way, such as with `'get'` in quotes, still runs. Claude Code's permissions docs say
 the same: a Bash rule isn't a security boundary. For a step that needs your approval on every read,
 use 1Password, which asks for Touch ID, at the cost of that prompt each time. The value also
-passes through `security add-generic-password`'s arguments while `secret add` runs.
+passes through `security add-generic-password`'s arguments while `secret add` runs. That is this
+repo's documented exception to the security standard's Should on passing a secret to a command. On
+a single-user Mac no other account can read the process list. Both alternatives add a failure
+nobody would notice: sending the value through `security -i` can report success for a write that
+failed, and writing it through the Keychain API from Python makes the item trust the Python
+interpreter instead of `security`, so every later `secret get` would ask for a password. It is
+worth revisiting if this Mac gains a second user account.
 
 `warn_secret_in_history` in `tools/zsh/config/hooks.zsh` keeps a line out of `~/.zsh_history`
 and points here when it holds a literal value after one of these:

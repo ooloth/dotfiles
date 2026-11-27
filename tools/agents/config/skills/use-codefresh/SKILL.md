@@ -123,6 +123,6 @@ edits `~/.cfconfig` directly. The user runs this, not you: Claude Code's setting
 command containing `secret get`.
 
 ```sh
-docker run --rm -it -v ~/.cfconfig:/root/.cfconfig codefresh/cli \
-  auth create-context --api-key "$(secret get codefresh)"
+( t="$(secret get codefresh)" && CF_ARG_API_KEY="$t" docker run --rm -it -e CF_ARG_API_KEY \
+  -v ~/.cfconfig:/root/.cfconfig codefresh/cli auth create-context )
 ```

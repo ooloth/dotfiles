@@ -1,6 +1,6 @@
 # Secrets
 
-How commands in this repo's shells and scripts get the secrets they need, so no secret reaches
+How commands typed in this repo's interactive shells get the secrets they need, so no secret reaches
 shell history, the clipboard or a tracked file. `features/secret/README.md` explains the commands.
 `warn_secret_in_history` in `tools/zsh/config/hooks.zsh` keeps a line out of `~/.zsh_history` when
 it holds a literal value in one of the shapes that README lists, such as after `--api-key` or in
@@ -13,16 +13,15 @@ without putting it in the command's arguments where the tool allows: as a variab
 command alone, `( t="$(secret get <name>)" && TOKEN="$t" tool )`, on standard input, or in a file.
 Pass it as an argument, `( t="$(secret get <name>)" && tool --token "$t" )`, only where the tool
 takes it no other way. The parentheses keep `t` in a subshell, so the secret is gone when the
-command ends. The
-Should on commands in `tools/agents/config/standards/security.md` gives the reasons, including why a
-failed read stops the command. `gcloud` writes each command's arguments, values included, to a file
-under `~/.config/gcloud/logs/`, so a secret passed to it as an argument is passed with
-`CLOUDSDK_CORE_DISABLE_FILE_LOGGING=true` set for that command. Read 2026-11-25 in the SDK's
-`LogCommand` (`lib/googlecloudsdk/calliope/base.py`, version 594.0.1) and its file handler
+command ends. The Should on commands in `tools/agents/config/standards/security.md` gives the
+reasons, including why a failed read stops the command. `gcloud` writes each command's arguments,
+values included, to a file under `~/.config/gcloud/logs/`, so a secret passed to it as an argument
+is passed with `CLOUDSDK_CORE_DISABLE_FILE_LOGGING=true` set for that command. Read 2026-11-25 in
+the SDK's `LogCommand` (`lib/googlecloudsdk/calliope/base.py`, version 594.0.1) and its file handler
 (`lib/googlecloudsdk/core/log.py`); Google's [properties
 page](https://cloud.google.com/sdk/docs/properties) gives the variable's naming. A tool that keeps
 its own credential after a one-time login, such as `codefresh auth create-context` writing
 `~/.cfconfig`, is the exception for later runs, but the one-time login still reads the secret this
 way. Setup docs in this repo give the `secret add` step, never an instruction to paste a value into
-a command. This is this repo's choice for the commands its shells and scripts run. Another project
-may keep its secrets in another store, such as 1Password, for reasons its own records give.
+a command. This is this repo's choice for the commands typed in its interactive shells. Another
+project may keep its secrets in another store, such as 1Password, for reasons its own records give.

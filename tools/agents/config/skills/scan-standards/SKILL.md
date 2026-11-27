@@ -92,6 +92,9 @@ Do NOT invoke any Skill tools yourself. Instead, launch 7 Agent subagents in a *
    `~/.agents/standards/config.md`, `~/.agents/standards/agent-harness.md`,
    `~/.agents/standards/decision-making.md`, `~/.agents/standards/developer-experience.md`
 
+   `prioritization.md` is not assigned: it grades rankings of work, which a codebase does not hold,
+   so it runs only as a named theme.
+
    Note: include language-specific files in the relevant agents when applicable:
    `~/.agents/standards/bash.md` → Types & Correctness (if bash scripts);
    `~/.agents/standards/python.md` → Types & Correctness (if Python);
