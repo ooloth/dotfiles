@@ -133,9 +133,10 @@ every claim in them that bears on the component:
 - **The system as a whole:** `deployment.md`, `dependencies.md`, `security.md`, `observability.md`,
   `developer-experience.md`, and `terraform.md` where Terraform is used
 - **Service:** `reliability.md`, `security.md`, `config.md`, `instrumentation.md`,
-  `observability.md`, `performance.md`, `async-coordination.md`
+  `observability.md`, `performance.md`, `async-coordination.md`, `deployment.md`
 - **Scheduled job or worker:** `reliability.md`, `security.md`, `observability.md`,
-  `instrumentation.md`, `performance.md`, `data-integrity.md`, `async-coordination.md`
+  `instrumentation.md`, `performance.md`, `data-integrity.md`, `async-coordination.md`,
+  `deployment.md`
 - **Datastore:** `reliability.md`, `security.md`, `privacy.md`, `data-integrity.md`
 - **Queue:** `reliability.md`, `async-coordination.md`
 - **Static site or frontend:** `security.md`, `observability.md`, `performance.md`
