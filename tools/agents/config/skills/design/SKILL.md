@@ -22,7 +22,9 @@ commands, commits, or ticket creation. Read-only exploration is allowed.
    ambiguous.
 2. Load `~/.agents/standards/type-design.md`, `~/.agents/standards/correctness.md`,
    `~/.agents/standards/testing.md` and `~/.agents/standards/decision-making.md`. The last applies
-   because Phase 2 chooses between options. When the slice sets out to move a measurable outcome,
+   because Phase 2 chooses between options. When the slice adds a path, a store or a dependency,
+   also load `~/.agents/standards/performance.md` for its Must on what a design records about
+   cost. When the slice sets out to move a measurable outcome,
    also load `~/.agents/standards/deployment.md` for its Shoulds on measured changes. Also load any
    language-specific reference file that applies to this codebase
    (`~/.agents/standards/rust.md`, `~/.agents/standards/python.md`, etc.).
@@ -186,8 +188,8 @@ Destination 3 belongs in the artifact only when a constraint from Phase 3 actual
 Most slices have none, and inventing one to fill the section is worse than leaving it out. It
 covers correctness alone: log formats and levels, span and metric naming, latency, cost, capacity,
 and dashboard layout are outside this plan even when the same instrumentation would carry them.
-Those are implementation concerns, governed by `~/.agents/standards/instrumentation.md` and
-`~/.agents/standards/performance.md`.
+A path's cost goes in the opening paragraph, as item 1 of Phase 7 says, and the rest is governed by
+`~/.agents/standards/instrumentation.md` and `~/.agents/standards/performance.md`.
 
 A constraint in category 1, 2 or 3 is asserted **and** tested, never asserted instead of tested. A
 test covers the inputs its author imagined; an assertion covers the inputs production supplies.
@@ -348,7 +350,9 @@ Present the design, written the same way in the terminal and in the ticket comme
 sees how the change fits together to solve the problem:
 
 1. `# Design`, then one paragraph saying how the pieces of the change work together, and what is
-   carried by structure, by runtime checks and by tests.
+   carried by structure, by runtime checks and by tests. When the slice adds a path, a store or a
+   dependency, the paragraph ends with what each path will cost, as `performance.md`'s Must "A
+   design records what each path it adds will cost" asks.
 2. In the terminal only, `## What the design must deliver 🎯`: the approach's property table (`P1`,
    `P2`, …), plus a row for each property Phase 2 derived, numbered after the approach's. On the
    ticket, the approach comment above already holds the approach's rows. Every property the design

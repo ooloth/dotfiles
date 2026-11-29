@@ -139,7 +139,7 @@ every claim in them that bears on the component:
   `instrumentation.md`, `performance.md`, `data-integrity.md`, `async-coordination.md`,
   `deployment.md`
 - **Datastore:** `reliability.md`, `security.md`, `privacy.md`, `data-integrity.md`
-- **Queue:** `reliability.md`, `async-coordination.md`
+- **Queue:** `reliability.md`, `async-coordination.md`, `performance.md`
 - **Static site or frontend:** `security.md`, `observability.md`, `performance.md`
 - **Domain and edge:** `reliability.md`
 - **External dependency:** `reliability.md`

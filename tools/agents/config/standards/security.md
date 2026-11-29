@@ -38,8 +38,9 @@ environment variable or another service's response, is validated before use. Val
 the boundary, not deep in business logic. Validation includes size. An input an outsider can make
 large, such as a request body or the response from a URL a caller chose, has a size limit, set by
 the code or by the framework's default, that applies before the system reads it whole. An input
-whose processing cost grows faster than its length is capped before that processing, or handled by
-a method whose worst case is bounded ("Algorithmic complexity is justified" in `performance.md`).
+whose processing cost grows faster than its length is capped, before that processing, at a size
+whose worst case is affordable, or handled by a method whose proven worst case is affordable at any
+size the input can reach ("Algorithmic complexity is justified" in `performance.md`).
 A compressed input's limit applies to what it expands to as well as to what arrives.
 
 **Injection is not possible.**
