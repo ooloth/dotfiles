@@ -1,6 +1,7 @@
 # Bash
 
-Bash-specific standards for shell scripts. Read alongside the general reference files.
+Bash scripts, and code that builds a command line, meet these standards in addition to the
+language-agnostic files.
 
 Which bash version a repo targets, and whether a given job belongs in bash at all, are decisions
 each repo records for itself. These standards hold whatever it decides.

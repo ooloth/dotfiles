@@ -320,7 +320,8 @@ missing it when asked. Every agent rereads the diff and its context, so each one
 later review.
 
 Give an added agent the same shape as the standing agents: the intent block, the file list, the
-provenance requirement, and one question to answer. Record the question and why the standing
+provenance requirement, the claim-and-tier field Agents 3 to 11 put on each issue line when it
+checks standards files, and one question to answer. Record the question and why the standing
 agents did not cover it — Step 4 reports it.
 
 Each standing agent's heading below names its model and why. These choices are a guess until
@@ -465,7 +466,7 @@ Instructions:
 3. Run the diff command from Context to read what changed.
 4. Read related unchanged files to understand existing structural patterns and conventions.
 
-For each issue: file:line | what's wrong | tier (Must/Should/Consider, from the claim it breaks) | specific alternative
+For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | specific alternative
 If structure is sound, report "Structure and internal organisation look solid."
 ```
 
@@ -493,7 +494,7 @@ Instructions:
 3. Run the diff command from Context to read what changed.
 4. Find all documentation that could be affected: .md files, help text, docstrings, CLI --help output, code comments in changed files.
 
-For each issue: file:line | what's wrong | tier (Must/Should/Consider, from the claim it breaks) | specific fix
+For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | specific fix
 If the public surface is well-designed and documented, report "Public surface is well-designed and documented."
 ```
 
@@ -520,8 +521,8 @@ Instructions:
 3. Run the diff command from Context to read what changed. For files under 500 lines, read the full file. For larger files, read each changed section plus ~30 lines of context.
 4. Read 2-3 similar unchanged files to understand existing patterns for error handling and validation.
 
-For each issue: file:line | what's wrong | tier (Must/Should/Consider, from the claim it breaks) | concrete impact | specific fix
-Skip theoretical what-ifs — report actual problems in the code.
+For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | concrete impact | specific fix
+Skip theoretical what-ifs — report actual problems in the code. A defect that only a rare or crafted input reaches is an actual problem.
 ```
 
 ---
@@ -548,8 +549,8 @@ Instructions:
 4. If database models or migrations changed, read them in full.
 5. Check every surface the change touches that `security.md` lists under In scope, such as a script, CI job or setup doc that handles a secret, or an agent session and its tool permissions, against the `security.md` claims for that surface, and not only the data the change stores.
 
-For each issue: file:line | what's wrong | tier (Must/Should/Consider, from the claim it breaks, or 'no claim' with the harm it causes) | specific fix
-Only report actual violations, not theoretical what-ifs.
+For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | specific fix
+Only report actual violations, not theoretical what-ifs. A flaw that only a rare or crafted input reaches is an actual violation.
 If no concerns found, report "No data safety concerns identified."
 ```
 
@@ -583,8 +584,8 @@ Observability:
 Recorded costs:
 - Check Context's Recorded costs line against `performance.md`'s Musts on what a design records and on complexity added for speed. A record that line quotes is present, and a measurement for complexity added for speed also needs the comment beside the code that `performance.md` asks for. A path or an optimisation with no record is a finding unless `performance.md` exempts it: a count the code itself shows, a one-line standard-library memo, or code reviewed without the design or change that added it.
 
-For each issue: file:line | what's wrong | tier (Must/Should/Consider, from the claim it breaks) | concrete impact | specific fix
-Only report actual problems, not theoretical micro-optimizations. A cost at the worst input a caller can send is an actual problem, even when typical traffic never reaches it.
+For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | concrete impact | specific fix
+Only report actual problems, not theoretical micro-optimizations. A cost that `performance.md`'s Must on algorithmic complexity catches at the worst input a caller can send is an actual problem, even when typical traffic never reaches it.
 If no concerns found, report "No runtime behaviour concerns identified."
 ```
 
@@ -622,7 +623,7 @@ Sensitivity:
 - Make the cheapest breaks, at most three, and run only the test that should catch each. Never edit the reviewed tree, which other agents are reading. Work in a scratch worktree: run `git stash create` and `mktemp -d` as separate commands, then `git worktree add --detach <folder> <the stash commit, or HEAD when it printed nothing>`, and `git worktree remove --force <folder>` when done.
 - A test that still passes under its break is a finding: name the test, the break, and why its setup cannot produce the failure (a shared session, a fixture that raises before writing, an environment that never holds the guarded value).
 
-For each issue: file:line | what's wrong | tier (Must/Should/Consider, from the claim it breaks) | specific fix
+For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | specific fix
 If tests are well-designed, report "Test design is solid and coverage is appropriate."
 ```
 
@@ -654,7 +655,7 @@ Instructions:
    - Say whether the signal records before the change's behaviour serves: it is already in production (from the base branch or the platform), or this diff adds it while the change stays behind a flag that is off until a baseline is taken. A signal this diff adds with the change's behaviour live has no before reading: that is a finding, with the recommendation to ship the signal first in its own PR, deployed before this one. A benchmark may ship in the same diff, because it can run on the base commit.
    - Flag a line that reads "promised, none recorded".
 
-For each issue: file:line | what's wrong | tier (Must/Should/Consider, from the claim it breaks) | specific recommendation
+For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | specific recommendation
 If no concerns found, report "No release readiness concerns identified."
 ```
 
@@ -683,7 +684,7 @@ Instructions:
 
 Apply the loaded standards to the changed files. Look for violations specific to the language — idioms, error handling patterns, type system conventions, and anti-patterns called out in the standards files.
 
-For each issue: file:line | what's wrong | tier (Must/Should/Consider, from the claim it breaks) | specific fix
+For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | specific fix
 If no language-specific issues found, report "No language-specific concerns identified."
 ```
 
@@ -713,7 +714,7 @@ Instructions:
 5. Check specifically for handlers that do not catch what they look like they catch: a synchronous throw evaluated while building an argument, before the promise/future it is passed to exists; a throw in a constructor or at module load; an error raised outside the `try` that visually surrounds it; a rejected promise nothing awaits.
 6. Judge each outcome against the intent block. A change whose stated point is failing earlier or louder has not delivered it if the failure is caught and logged deep in the stack, or if the process still exits 0.
 
-For each issue: file:line | the path | reachable from where, or not at all | what the process actually does | why that is wrong given the intent | tier (Must/Should/Consider, from the claim it breaks)
+For each issue: file:line | the path | reachable from where, or not at all | what the process actually does | why that is wrong given the intent | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes
 ```
 
 ---
@@ -775,7 +776,7 @@ Instructions:
 4. For each, decide whether it still holds now that the thing means more than it did. Examples of what fails: a validator that runs only in a mode the new consumer does not need; a second reader that parses the value differently; a stored copy of the value that is never compared with the new one; a screen that triggers the path but does not show the new effect; a pre-existing gap the new behaviour now depends on.
 5. Label each finding `[coupled change missing]` when the change should have made the coupled change itself, or `[pre-existing gap made relevant]` when the gap was already there and this change is what makes it matter. Say whether the PR's author could fix it in this PR, or whether it needs another repository, another team's code, or a decision the author cannot make.
 
-For each issue: file:line (outside the diff) | the thing the change added | what at that location now has to change | what it does instead | label | fixable in this PR or not, and why
+For each issue: file:line (outside the diff) | the thing the change added | what at that location now has to change | what it does instead | label | fixable in this PR or not, and why | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes
 ```
 
 ---
@@ -808,7 +809,7 @@ Instructions:
 7. Check every count and cross-reference a changed rule makes or that points at a changed rule, such as "the one exception", "two exceptions", "step 3 below" or "the list under X": does what it points to still say that?
 8. A conflict between a changed rule and one the diff did not touch is a finding for this change when the diff introduced it.
 
-For each issue: file:line | the rule | file:line of the rule it meets | the situation where an agent cannot follow both, or that neither covers | which should win, or what wording would reconcile them
+For each issue: file:line | the rule | file:line of the rule it meets | the situation where an agent cannot follow both, or that neither covers | which should win, or what wording would reconcile them | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes
 ```
 
 ---
@@ -983,7 +984,7 @@ Changed files:
 [insert file list]
 
 Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/documentation.md`, in particular the Musts "Comments and documents describe the present, never the past", "A rule is stated without the incident that produced it" and "History survives only as a forward-facing instruction". They describe removals that are correct.
+1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/documentation.md`, in particular the Musts "Comments and documents describe the present", "A rule is stated without the incident that produced it" and "History survives only as a forward-facing instruction". They describe removals that are correct.
 2. Run the diff command from Context with `-M`, so a moved file reads as a rename. List every removed statement: a sentence, list item, table row or comment. Drop each one whose content reappears at the head, found by searching the head for its distinctive terms rather than its exact words. When a file's content moved into another, compare the two row by row and section by section, never file by file: a move that carries most of a file can still drop one row.
 3. Sort each remaining statement into one of two kinds:
    - **Safe:** history or narration of how the code got here; a restatement of what the code at the head shows through its names, types or tests; a duplicate of text at the head (cite where); a description of a past state; or a claim false at the head (cite the evidence).
@@ -1069,7 +1070,8 @@ is the user.
   **Dropped** in Step 4.
 - Correct claims that are partially right — state what's actually true.
 - Merge duplicate findings — when multiple agents flag the same issue, keep the most precise version
-  and note the convergence.
+  with the highest tier any of them reported, and note the convergence. When their provenance
+  labels differ, run the provenance check yourself and keep the label it gives.
 - Drop findings you cannot verify and that are speculative rather than grounded in the diff, and
   list each one under **Dropped** in Step 4. A claim you could not run is not speculative: it is a
   `?` row, as the paragraph above says.
@@ -1188,7 +1190,10 @@ come back clean.]
 - Severity column values: `must`, `should`, `consider`, `?` (open question). Order rows by severity.
   A finding an agent graded against a standards claim takes that claim's tier as its severity. A
   finding no claim covers, such as a broken project invariant or a defect no standard names, takes
-  the severity of the harm it causes, and its detail says that no claim covers it.
+  the severity of the harm it causes, and its detail says that no claim covers it. When two claims
+  catch the same gap, the higher tier decides, as the standards README says. A finding Step 3.5
+  carried as a `?` row stays `?` whatever its tier, and its detail names the tier it takes once the
+  author answers.
 - Each detail section is 1–3 sentences of integrated prose — no labeled sub-fields. It must answer
   two questions: (1) why does this matter, and (2) what did you actually look at to verify it. These
   are not optional; a finding with no impact explanation or no verification basis should not be
@@ -1215,8 +1220,17 @@ come back clean.]
 - **Approve** — no blockers; all remaining items are optional; every agent Step 3 should have
   launched finished with a report
   (when one errored or never ran, the verdict is Comment at most)
-- **Request Changes** — one or more `must` items
+- **Request Changes** — one or more `must` items that count toward the verdict
 - **Comment** — open questions or suggestions worth discussing, nothing blocking
+
+Provenance outranks severity. A `must` finding labelled `[pre-existing]` keeps its severity in the
+table, and its detail says it was already true at the Base ref, but it does not count toward the
+verdict. The exception is a pre-existing defect this change makes newly reachable or newly
+visible, such as one labelled pre-existing gap made relevant or a reference the change newly
+breaks: it counts, and its detail says how the change surfaces it. A finding labelled coupled
+change missing counts, because it is this change's own incompleteness. A `[provenance unknown]`
+`must` counts, because nothing shows it predates the change. A `must` that does not count gives
+the verdict a `should` would.
 
 When the user chooses Approve while findings are labelled `must`, the posted review calls
 none of them required. Each one either meets the bar for the consequences callout in Step 5
@@ -1245,7 +1259,8 @@ callout, which addresses an author.
   before anything is pushed. Do not rerun the review agents: the commits answer this review's
   findings, and a change gets one review round. Then ask the posting question below. Its "yes"
   means Approve, or Comment when the user
-  leaves a `must` unfixed, and that Comment names the `must` in its body.
+  leaves unfixed a `must` that counts toward the verdict, and that Comment names the `must` in its
+  body.
 - **When the user cannot push,** ask the posting question below. Its "yes" means Comment, with
   the findings in the body.
 

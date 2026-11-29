@@ -1,6 +1,6 @@
 # Python
 
-Python-specific standards. Read alongside the general reference files.
+Python code meets these standards in addition to the language-agnostic files.
 
 ## Must
 

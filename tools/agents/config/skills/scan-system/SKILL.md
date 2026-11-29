@@ -138,7 +138,8 @@ every claim in them that bears on the component:
 - **Scheduled job or worker:** `reliability.md`, `security.md`, `observability.md`,
   `instrumentation.md`, `performance.md`, `data-integrity.md`, `async-coordination.md`,
   `deployment.md`
-- **Datastore:** `reliability.md`, `security.md`, `privacy.md`, `data-integrity.md`
+- **Datastore:** `reliability.md`, `security.md`, `privacy.md`, `data-integrity.md`,
+  `performance.md`
 - **Queue:** `reliability.md`, `async-coordination.md`, `performance.md`
 - **Static site or frontend:** `security.md`, `observability.md`, `performance.md`
 - **Domain and edge:** `reliability.md`

@@ -56,10 +56,12 @@ CPU-bound or blocking operations are offloaded from async executors. Async
 runtimes are not blocked by synchronous work.
 
 **Concurrency and queues have explicit bounds.**
-Every thread pool or task executor has a concurrency limit. Every queue has a
-maximum size, which `correctness.md` already requires as a Must of any queue,
-so that tier decides a queue without one. Backpressure is applied before
-bounds are exceeded.
+Every thread pool or task executor has a concurrency limit. Every queue inside
+one process has a maximum size, which `correctness.md`'s claim "Loops and
+recursion have fixed upper bounds" requires, so that claim grades an in-process
+queue without one. A queue outside the process, such as a broker's, is graded by
+`reliability.md`'s claim "Stored data that grows has a bound".
+Backpressure is applied before bounds are exceeded.
 
 **Async continuations read current state, not captured state.**
 State consumed after an async operation resolves is read at resolution
