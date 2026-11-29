@@ -32,7 +32,9 @@ what was written. A timestamp stored without a zone and read in another one is o
 
 **Errors propagate consistently.**
 Errors are surfaced the same way surrounding code surfaces them. Errors are not swallowed silently
-unless the codebase establishes that as a deliberate pattern.
+unless the codebase establishes that as a deliberate pattern. A fault the code recovered from, so
+that the work still did what it was for, is graded by `observability.md`'s Should on recovered
+faults rather than by this claim.
 
 **Existing solutions are used.**
 When the codebase already solves a problem the code needs solved, such as with a utility or a shared

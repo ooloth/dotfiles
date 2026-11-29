@@ -108,8 +108,9 @@ extra file costs one read, and a skipped one means missed guidance.
 - **`git.md`** — any code that runs git commands; loaded alongside language-agnostic files
 - **`instrumentation.md`** — logging, metric and trace call sites; log format, levels and field
   content
-- **`observability.md`** — what a failure has to reveal, what must be recorded for it to and for how
-  long, invariants no call site can check, alerts and whether they reach a person
+- **`observability.md`** — what a failure, or a fault the code recovered from, has to reveal; what
+  must be recorded and for how long; figures a decision rests on; invariants no call site can check;
+  alerts and warnings shown to people, and whether they reach a person
 - **`performance.md`** — designs and change descriptions that add a path, a store or a dependency or
   report a measurement, network hops, paths a caller waits on, loop bodies, database queries,
   hot-path functions, large or unbounded data operations, caches, code that waits on another
