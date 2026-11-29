@@ -65,16 +65,16 @@ worth revisiting if this Mac gains a second user account.
 `warn_secret_in_history` in `tools/zsh/config/hooks.zsh` keeps a line out of `~/.zsh_history`
 and points here when it holds a literal value after one of these:
 
-- a flag ending in `-key`, `-password`, `-secret` or `-token`, such as `--api-key` or
-  `--access-token`, then `=`, spaces or tabs
+- a lowercase flag starting with `--` and ending in `-key`, `-password`, `-secret` or `-token`,
+  such as `--api-key` or `--access-token`, then `=`, spaces or tabs
 - `Bearer` or `bearer`, then spaces or tabs
 - a name ending in `_TOKEN`, `_SECRET`, `_KEY` or `_PASSWORD`, then `=`
 
-A value starting with `$` is a reference and is saved as normal, so `"$(secret get <name>)"` is
-too. A `$'…'` value counts as literal. A value starting with `~`, `/` or `.` is a path and is
-saved. Any other shape is saved as typed, such as a bare `TOKEN=…`, a lowercase name or a secret
-inside a URL. A held-back line stays out of every write zsh makes on its own, but `fc -W` and
-`fc -A` write it anyway.
+A value starting with `$` is a reference and is saved as normal, so `"$(secret get <name>)"` is too.
+A `$'…'` value counts as literal. A value starting with `~`, `/` or `.` is a path and is saved. Any
+other shape is saved as typed, such as a bare `TOKEN=…`, a lowercase name, a flag like `-token`,
+`--api_key` or `--API-KEY`, or a secret inside a URL. A held-back line stays out of every write zsh
+makes on its own, but `fc -W` and `fc -A` write it anyway.
 
 Tests: `uv run features/secret/tests/test_secret.py`. They use a `security` stub and never touch
 the real Keychain.

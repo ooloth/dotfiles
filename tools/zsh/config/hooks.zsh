@@ -4,13 +4,14 @@ function chpwd() {
 
 # Keeps a line holding a literal secret out of the history file, and says how to pass it instead.
 # A secret is the value after one of these markers:
-#   - a flag ending in -key, -password, -secret or -token, such as --api-key or --access-token,
-#     then `=` or spaces or tabs
+#   - a lowercase flag starting with -- and ending in -key, -password, -secret or -token, such as
+#     --api-key or --access-token, then `=` or spaces or tabs
 #   - Bearer or bearer, then spaces or tabs
 #   - a name ending in _TOKEN, _SECRET, _KEY or _PASSWORD, then `=`
 # A value starting with $ is a reference, such as "$(secret get <name>)", and is saved as normal,
 # except $'…', which is a literal. A value starting with ~, / or . is a path and is saved too.
-# Other shapes are saved, such as a bare TOKEN=, a lowercase name or a secret inside a URL.
+# Other shapes are saved, such as a bare TOKEN=, a lowercase name, a flag like -token, --api_key or
+# --API-KEY, or a secret inside a URL.
 #
 # Status 2 keeps the line for up-arrow in this shell but out of HISTFILE on every write zsh makes
 # on its own. `fc -W` and `fc -A` write it anyway. The hook runs once per entered line: under
