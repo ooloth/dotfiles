@@ -16,20 +16,19 @@ maximum:
 
 ## Must
 
-**A design records what each path it adds will cost.**
+**A design records what each path and store it adds will cost.**
 The largest costs, such as the algorithm, the data layout and the number of round trips, are set by
 the design, and they get more expensive to change as code is built on them. A path here is a
 request, job or command that a caller waits on or that handles data which can grow, such as an
 endpoint, a scheduled job or a consumer of a queue. A flag on an existing command, or a dependency
-used only in development, adds none. A design that adds a path, whether in a design document or in
-the description of the change that builds it, estimates what the path costs at the scale it must
-handle and on the worst input it accepts, in round trips, data moved, data stored, memory held and
-computation. One estimate, in either place, is enough. A cost that does not bind gets a reason
-instead of a number, and one reason can cover several costs, such as that nothing on the path grows
-with its input. For a choice that holds none of the three tests in `decision-making.md`, the
-estimate is part of the commit message that records why each test fails. Code read on its own,
-without the design or change that added it, is not graded against this claim, because its record
-may sit where the reader was not given it.
+used only in development, adds none. A design that adds a path or a store, whether in a design
+document or in the description or commit message of the change that builds it, estimates what each
+costs at the scale it must handle and on the worst input it accepts, in round trips, data moved,
+data stored, memory held and computation. One estimate, in either place, is enough. A cost that does
+not bind gets a reason instead of a number, and one reason can cover several costs, such as that
+nothing on the path grows with its input. Code read on its own, without the design or change that
+added it, is not graded against this claim, because its record may sit where the reader was not
+given it.
 
 **A design adds no network hop it could avoid unless the hop buys a property nothing else
 provides.**
@@ -92,34 +91,36 @@ built from several inputs keeps them apart, so two different sets of inputs neve
 trip, a subprocess, or a large read or parse.**
 A value that does not change between passes of a loop, and that costs one of these, is computed
 before the loop. A query that a request issues twice for the same rows, where the request has not
-itself changed those rows in between, is issued once. A value that is the same on every run, such
-as a tool's install path that a shell's start-up script looks up each time a shell opens, is worked
-out ahead of time and read from where it was saved. A result kept this way is a cache, so the claims
-on caches apply, and so does the Must on complexity added for speed. A cache with a stated rule for
-staleness is the deliberate trade that `data-integrity.md` asks of a stored derived value. Work
-cheaper than these, such as a string operation inside a loop, follows whatever reads most clearly.
+itself changed those rows in between, is issued once. A value that is the same on every run, such as
+a tool's install path that a shell's start-up script looks up each time a shell opens, is worked out
+ahead of time and read from where it was saved. A result kept this way is a cache, so the claims on
+caches apply, and so does the Must on complexity added for speed. A cache with a stated rule for
+staleness is the documented exception to `data-integrity.md`'s Shoulds on derived values, and that
+rule bounds how far it drifts. Work cheaper than these, such as a string operation inside a loop,
+follows whatever reads most clearly.
 
 **A cache names what makes an entry stale, and serves no entry older than its readers can use.**
 An entry is refreshed or dropped by a rule the code states, such as a time limit, a version in the
 key, an event from the source, or a lifetime no longer than the data stays valid, such as one
 request or one run. A time limit is no longer than the age of answer its readers can act on, so a
 cached permission or session check expires within the delay the system allows a revocation to take.
-A result that depends on code or settings, as well as on its inputs, has their version in its key
-or its rule, so a deploy that changes the computation does not keep serving the old answer. A
-computation that began before an entry was dropped does not store its answer after the drop. A
-store of content under its own hash needs no rule, and neither does a memo, kept for one process, of
-a function that reads nothing but its arguments. A cache with no rule serves an old answer for as
-long as it lives, and nothing reports that it did. How many entries a cache may hold is
-`correctness.md`'s Must on accumulating collections.
+A result that depends on code or settings, as well as on its inputs, has their version in its key or
+its rule, so a deploy that changes the computation does not keep serving the old answer. A
+computation that began before an entry was dropped does not store its answer after the drop. A store
+of content under its own hash needs no rule, and neither does a memo, kept for one process, of a
+function that reads nothing but its arguments. A cache with no rule serves an old answer for as long
+as it lives, and nothing reports that it did. How many entries a cache may hold is
+`correctness.md`'s Must "Loops and recursion have fixed upper bounds", which caps accumulating
+collections.
 
 **A hot path allocates once what it would otherwise allocate on every call.**
 A hot path is one that a profile or a count shows taking a large share of the time, such as a
-parser's inner loop. On it, a buffer or object is allocated once and reused, or taken from a pool,
-rather than allocated on every call: sized ahead of time where its size is known, and grown and kept
-where it is not. Each allocation costs time and, in a runtime with a garbage collector, collection
-work later. A reused buffer serves one call at a time, such as one per thread or worker, and is
-cleared so nothing from its previous use can be read. Elsewhere, allocation follows whatever reads
-most clearly, under the Must on complexity added for speed.
+parser's inner loop. On it, a buffer or object is allocated once and reused, rather than allocated
+on every call: sized ahead of time where its size is known, and grown and kept where it is not. Each
+allocation costs time and, in a runtime with a garbage collector, collection work later. A reused
+buffer serves one call at a time, such as one per thread or worker, and is cleared so nothing from
+its previous use can be read. Elsewhere, allocation follows whatever reads most clearly, under the
+Must on complexity added for speed.
 
 **A loop makes no query, API call or subprocess per item where one batched call could serve them
 all.**

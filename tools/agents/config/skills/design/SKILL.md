@@ -23,8 +23,8 @@ commands, commits, or ticket creation. Read-only exploration is allowed.
 2. Load `~/.agents/standards/type-design.md`, `~/.agents/standards/correctness.md`,
    `~/.agents/standards/testing.md` and `~/.agents/standards/decision-making.md`. The last applies
    because Phase 2 chooses between options. When the slice adds a path, a store or a dependency,
-   also load `~/.agents/standards/performance.md` for its Must on what a design records about
-   cost. When the slice sets out to move a measurable outcome,
+   also load `~/.agents/standards/performance.md` for its Musts on what a design records about
+   cost, on network hops and on complexity. When the slice sets out to move a measurable outcome,
    also load `~/.agents/standards/deployment.md` for its Shoulds on measured changes. Also load any
    language-specific reference file that applies to this codebase
    (`~/.agents/standards/rust.md`, `~/.agents/standards/python.md`, etc.).
@@ -350,9 +350,9 @@ Present the design, written the same way in the terminal and in the ticket comme
 sees how the change fits together to solve the problem:
 
 1. `# Design`, then one paragraph saying how the pieces of the change work together, and what is
-   carried by structure, by runtime checks and by tests. When the slice adds a path, a store or a
-   dependency, the paragraph ends with what each path will cost, as `performance.md`'s Must "A
-   design records what each path it adds will cost" asks.
+   carried by structure, by runtime checks and by tests. When the slice adds a path or a store, the
+   paragraph ends with what each will cost, as `performance.md`'s Must "A design records what each
+   path and store it adds will cost" asks.
 2. In the terminal only, `## What the design must deliver 🎯`: the approach's property table (`P1`,
    `P2`, …), plus a row for each property Phase 2 derived, numbered after the approach's. On the
    ticket, the approach comment above already holds the approach's rows. Every property the design
@@ -431,5 +431,7 @@ open decision settled during design goes in the section it affects and links the
 settles it, which is committed and pushed before the comment is posted. Offer to post it, then post
 it once the user approves, before writing code. If answers to the open decisions change the text,
 show the changed text and offer to post that instead. When the work is not on a ticket,
-nothing is recorded except the Expected effect subsection, which goes in the PR's description.
+nothing is recorded except the Expected effect subsection and the opening paragraph's cost
+estimate, which go in the PR's description, or in the commit message where the repo commits
+straight to its default branch.
 Then proceed with the first slice.

@@ -269,10 +269,11 @@ Expected effect: [for each outcome the change sets out to move, the query or ben
   baseline, its spread and the expected range, verbatim from the design comment, the ticket or the
   PR's description, with where it is recorded; "none promised" when the change promises none;
   "promised, none recorded in <where you looked>" when it promises one with no range]
-Recorded costs: [each estimate of what a path the change adds will cost, and each count or
-  measurement given for complexity added for speed, verbatim from the design comment, the ticket,
-  the PR's description, the commit messages or a code comment, with where it is recorded; "none
-  recorded in <where you looked>" when there is none]
+Recorded costs: [each estimate of what a path or store the change adds will cost, each reason
+  given for a cost that does not bind, and each count or measurement given for complexity added for
+  speed, verbatim from the design comment, the ticket, the PR's description, the commit messages or
+  a code comment, with where it is recorded; "none recorded in <where you looked>" when there is
+  none]
 Dry-run output: [each planned action and the summary line, verbatim, then the path of a file
   holding the full dry run, attribute lines included, for agents to read; "none posted" when CI
   posted none]
@@ -580,7 +581,7 @@ Observability:
 - If this fails in production, would we know? Is the failure diagnosable from logs alone?
 
 Recorded costs:
-- Check Context's Recorded costs line against `performance.md`'s Musts on what a design records and on complexity added for speed. A record that line quotes is present; a path or an optimisation the line has no record for is a finding.
+- Check Context's Recorded costs line against `performance.md`'s Musts on what a design records and on complexity added for speed. A record that line quotes is present, and a measurement for complexity added for speed also needs the comment beside the code that `performance.md` asks for. A path or an optimisation with no record is a finding unless `performance.md` exempts it: a count the code itself shows, a one-line standard-library memo, or code reviewed without the design or change that added it.
 
 For each issue: file:line | what's wrong | tier (Must/Should/Consider, from the claim it breaks) | concrete impact | specific fix
 Only report actual problems, not theoretical micro-optimizations. A cost at the worst input a caller can send is an actual problem, even when typical traffic never reaches it.
