@@ -35,6 +35,16 @@ that `tools/homebrew/update.bash` generates and bundles, so it needs no `utils.b
 `install.bash` or `update.bash`. Skip to step 7. Examples: `eza`, `sd`, `logcli`. Add an
 `install.bash` only for setup brew can't do, as `tools/neovim/install.bash` clones its config repo.
 
+**A cask or formula from a third-party tap** gets a `tap "owner/repo"` line and its full name, as
+`tools/orca/Brewfile` does. On a Mac without the tap, a bare name means Homebrew's own repo, which
+may hold a different package with the same name. When the app is already installed outside
+Homebrew, such as from the vendor's website, `brew bundle` adopts the copy in `/Applications`
+instead of failing. For a cask marked `auto_updates true` it adopts any version. For any other cask,
+the installed version must match the cask's, or the step fails until you update the app or
+uninstall it. After that, `brew upgrade` replaces a self-updating app only when the version in the
+app's own `Info.plist` is behind the tap, except on the work laptop, where
+`tools/homebrew/shell.zsh` turns that off.
+
 **Non-brew tool** (npm/bun/uv/cargo or a custom script): needs `utils.bash`, `install.bash` and
 `update.bash`, as in steps 3-5. These stay in bash, because `i` and `u` find them by file name
 (decision 007's addendum), so write them from the templates.
