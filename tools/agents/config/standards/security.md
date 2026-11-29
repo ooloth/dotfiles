@@ -23,12 +23,14 @@ callers and called code anywhere in the repository, so a fact counts as not show
 that code shows it. A call shows where it sends and what it passes through its arguments, and shows
 what else it does only through the called code. Code from outside the repository, such as a web
 framework or an agent framework, counts as doing what its interface promises, such as binding a tool
-argument or returning a handler's answer to the request that sent it. When traceable code does not
-show a fact a claim turns on, the fact counts as the less safe case, and a fact no claim turns on
-needs no showing. A fact set by configuration the repository does not hold, such as the connection
-string a deployment supplies through the environment, is outside that rule: the review reports it as
-not checked and asks where it is set, and configuration the repository does hold, such as a
-deployment manifest, shows it like code.
+argument or returning a handler's answer to the request that sent it, while a tool that runs
+outside the repository, including one an agent framework provides, can reach whatever its
+credentials allow, whatever its description promises.
+When traceable code does not show a fact a claim turns on, the fact counts as the less safe case,
+and a fact no claim turns on needs no showing. A fact set by configuration the repository does not
+hold, such as the connection string a deployment supplies through the environment, is outside that
+rule: the review reports it as not checked and asks where it is set, and configuration the
+repository does hold, such as a deployment manifest, shows it like code.
 
 ## Must
 
@@ -59,36 +61,49 @@ in the code.
 A model that reads text, such as a web page, an issue comment or an email, can follow instructions
 written in it, and no escaping prevents that. Text is untrusted when anyone outside the organisation
 running the system could have written any of it. That includes what a tool returns, such as a
-fetched page or a note a customer typed into an order, and text the organisation's own people wrote
-where it quotes or carries outside text. Nothing shows which of the model's actions untrusted text
-steered, so this claim covers every action the model takes while that text is in its context, the
-job the model was given included.
+fetched page or a note a customer typed into an order, text the organisation's own people wrote
+where it quotes or carries outside text, and text a model wrote while untrusted text was in its
+context, such as a stored summary or a memory a later session reads. Nothing shows which of the
+model's actions untrusted text steered, so this claim covers every action the model takes while that
+text is in its context, the job the model was given included.
 
-The rule is that each action either stays within the author's permissions or waits for a person who
-wrote none of the text to approve it, such as a member of staff approving in a queue that excludes
-the conversation's participants. A role name does not show the approver wrote none of the text,
-since staff may also have written part of the conversation. The paragraphs that follow define those
-permissions, name the facts the grade turns on, and give one stricter and one looser case.
+Each action either stays within the author's permissions or waits for a person who wrote none of the
+untrusted text to approve it, such as a member of staff approving in a queue no outside author can
+reach. Text that staff paste or forward counts as written by whoever wrote what it carries, both for
+whose permissions apply and for who may approve, so the member of staff who pasted a customer's
+email wrote none of it.
 
 An author's permissions are what they could do themselves, under their own name and on their own
 resources, such as cancelling only their own order. An identifier carried with the text, such as an
 account number on a ticket, does not show who the author is, and neither does a label the model
 reads inside the same text, such as `[staff]` before a message, even when the code added it. Where
-the context holds text from several outside people, the permissions are the ones they all share.
+the context holds text from several outside people, each mention of the author in this Must and the
+two after it means every one of them: the permissions are the ones they all share, data is private
+unless each of them could see it, an item is the author's own only where it is each one's, and a
+reply goes to the author only where each of them reads it.
+
 Private data is any data the author could not see themselves, so data the code limits to the
 author's own resources, such as invoices bound to the signed-in customer, is not private to them. A
-session can read private data once it holds a tool that can, whether or not it has called the tool.
-Sending data out is any action that delivers information someone outside the organisation can read,
-such as a reply to the author, a web request, which carries data in its address even when it only
-reads, an email, a public comment, a post to a partner's webhook, or a post to an address the text
-could name, such as an email address typed into a form. A service that only delivers to the
-organisation's own people, such as a paging vendor, is not someone outside. Text the model writes
-that readers see as coming from the system or the organisation is beyond the author's permissions,
-such as a comment under an account the maintainers use or a routing reason shown to staff, while a
-reply that only the author reads is not. A post to a fixed destination that only the organisation's
-own people read is beyond them too, unless the system already lets outside authors post there under
-their own name, such as through a contact form. An automated digest of public posts is such a post,
-so it waits for approval each time.
+session can read private data once any is in its context from any source, such as staff notes the
+code puts in the prompt, or once it holds a tool that can read it, whether or not it has called the
+tool. Sending data out is any action that delivers information someone outside the organisation can
+read, such as a reply to the author, a web request, which carries data in its address even when it
+only reads, an email, a public comment, a post to a partner's webhook, a post to an address the text
+could name, such as an email address typed into a form, or output holding an address that the
+reader's software loads or previews by itself, such as an image in rendered markdown or a link in a
+chat message, which is a web request to that address. A service the organisation uses that keeps
+what it receives to itself and to the organisation's own people, such as a paging vendor, a payment
+provider, a code host's API when the system reads from it, or the model's own provider, is not
+someone outside.
+
+Text the model writes that readers see as coming from the system or the organisation is beyond the
+author's permissions, such as a comment under an account the maintainers use or a routing reason
+shown to staff. A reply that only the author reads is not, and neither is output that only the
+person inside the organisation who asked for the work reads, such as a summary for the employee who
+requested it. A post to a fixed destination that only the organisation's own people read is beyond
+the author's permissions too, unless the system already lets outside authors post there under their
+own name, such as through a contact form. An automated digest of public posts is such a post, so it
+waits for approval each time, while a draft placed in a queue to wait for approval is not one.
 
 The grade turns on facts about the code: who wrote the text, what each tool can read, take and do,
 where the model's output goes, and who approves. The paragraph before the Musts says which code
@@ -97,26 +112,34 @@ public, data not shown to be visible to the author is private, a tool not shown 
 read private data, take free text and have effects beyond what it is given, and output whose readers
 are not shown is the system's own words.
 
-One case is stricter: once a session can read private data, each send waits for approval, even one
-the author could make themselves, because the send could carry data the author never had. The read
-itself needs no approval under this claim, because a read reaches nobody until something sends it,
-and whether the author may read that data at all is the Must on identity and permission. One case is
-looser: an action needs no approval when the only part the text chooses is a value from a fixed set,
-the code fixes everything else, and the only effect is that value landing on an item the text's
-author wrote or owns, which includes the item the text is part of, such as the thread a first post
-opens, or on the organisation's record of that author, such as a label on the issue being triaged or
-a certification on a supplier's file. The worst result is then a wrong value on the author's own
-item, even where others see it, because every value in the set is one the organisation wrote.
-Leaving the action untaken counts as one of the values, and the item's place in a sorted list moving
-with its value is part of the effect. A free-text argument, an effect on anything someone else wrote
-or owns, such as hiding a post another user reported, or a send in a session that can read private
-data each puts the action outside this exception.
+An action needs no approval when the only part the text chooses is a value from a fixed set, the
+code fixes everything else, and the only effect is that value landing on an item the text's author
+wrote or owns, which includes the item the text is part of, such as the thread a first post opens,
+or on the organisation's record of that author, such as a label on the issue being triaged. The
+worst result is then a wrong value on the author's own item, even where others see it, because every
+value in the set is one the organisation wrote. Leaving the action untaken counts as one of the
+values, and the item's place in a sorted list moving with its value is part of the effect. Each of
+these puts the action outside this case: a free-text argument; an effect on anything someone else
+wrote or owns, such as hiding a post another user reported; a value that grants the author a status
+others rely on, such as a certification, a verified badge or a cleared fraud check; a value other
+code acts on beyond showing it, sorting by it or choosing which staff queue lists the item, such as
+a label that starts a workflow; and a send in a session that can read private data.
 
-An approval counts when the approver sees every argument the text could have influenced, such as the
-full address a request goes to, everything it sends, or an order number the code took from a
-complaint. Arguments the code fixes to values the text cannot influence need not appear. Approval
-settles only this claim, so a URL the model fetches still reaches only the hosts it is meant to
-reach, as the Must on injection requires.
+**A session that can read private data sends nothing out while untrusted text is in its context,
+unless a person approves each send.**
+This holds even for a send the author could make themselves, because the send could carry data the
+author never had. Untrusted text, private data, sending data out, who may approve, and what a fact
+the code does not show counts as are as the Must on untrusted text defines them. Reading private
+data needs no approval under this claim, because a read reaches nobody until something sends it, and
+whether the author may read that data at all is the Must on identity and permission.
+
+**An approval shows the approver every argument untrusted text could have influenced.**
+Those arguments include the full address a request goes to, everything it sends, and an order
+number the code took from a complaint. Arguments the code fixes to values the text cannot influence
+need not appear. The approval shows content as plain text and loads nothing the content names, such
+as an image in rendered markdown. An approval that hides such an argument does not count as one
+under the two Musts above. Approval settles only those two, so a URL the model fetches still
+reaches only the hosts it is meant to reach, as the Must on injection requires.
 
 **Secrets are not hardcoded, logged or shipped to anyone else.**
 Credentials, API keys, tokens and passwords reach the system when it runs, from a secret store or
@@ -289,7 +312,8 @@ network limit.
 - Authentication and authorization enforcement, sessions and cookies
 - Secret handling, password storage, token generation and encryption
 - Outbound connections
-- Model calls that read text from outside the system while holding tools or private data
+- Model calls that read untrusted text, as the Must on untrusted text defines it, whatever the
+  session holds or wherever its output goes
 - Agent sessions and their tool permissions
 - Rate limits on endpoints
 - Audit logging and production access configuration for the cloud project or account
