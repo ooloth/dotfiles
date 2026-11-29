@@ -20,7 +20,8 @@ This check fails:
   - a settings file it was told to read that is missing or not readable;
   - settings that hold no rule for a skill script, since then there is nothing to check.
 Rules other than Bash ones, such as Read(...), run nothing and are ignored. Like check-skills.py,
-it reads the skill files git does not ignore, so third-party skills in skills/synced/ are skipped.
+it reads the skill files git does not ignore, so the gitignored third-party skills (skills/synced/,
+orca-cli, orchestration) are skipped.
 
 Usage:
   uv run tools/agents/check-skill-rules.py [<skills-dir> [<settings.json> ...]]
