@@ -1217,11 +1217,12 @@ come back clean.]
 
 **Verdict mapping:**
 
-- **Approve** — no blockers; all remaining items are optional; every agent Step 3 should have
-  launched finished with a report
-  (when one errored or never ran, the verdict is Comment at most)
+- **Approve** — only `consider` items remain, or none; every agent Step 3 should have launched
+  finished with a report (when one errored or never ran, the verdict is Comment at most)
 - **Request Changes** — one or more `must` items that count toward the verdict
-- **Comment** — open questions or suggestions worth discussing, nothing blocking
+- **Comment** — no `must` counts toward the verdict, but a `should` or a `?` row remains. A
+  Should is wrong unless a documented exception applies, so the author is asked to meet it or
+  name the exception
 
 Provenance outranks severity. A `must` finding labelled `[pre-existing]` keeps its severity in the
 table, and its detail says it was already true at the Base ref, but it does not count toward the
