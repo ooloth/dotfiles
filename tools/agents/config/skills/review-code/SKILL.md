@@ -404,7 +404,7 @@ If implementation matches intent: report "Implementation aligns with stated inte
 
 After your findings, write a walkthrough under the heading `Walkthrough`, for a reader who has not seen the PR, the ticket or the code. The final review report puts it before every finding, so the reader understands the change before judging it. Write plain sentences:
 - Problem: what is broken, missing or needed, and why it matters.
-- Approach: how the change solves it, and each alternative the Context records as rejected, with the reason given.
+- Approach: how the change solves it, then `Alternatives recorded as rejected:` with each one the Context records and the reason given, or "none recorded". Never say an alternative was considered: the record shows only what someone wrote down, not what they weighed.
 - The change, part by part: each area of the diff in the order a reader should take it, what it does and how it connects to the others. Number the parts W1, W2, … so findings can name the part they affect.
 Mark each sentence `[stated]` when only the PR, the ticket or the commit messages say it, or `[seen]` when you confirmed it in the diff. End with `Where the story and the diff differ:` and each difference, or "none".
 ```
@@ -418,7 +418,7 @@ Mark each sentence `[stated]` when only the PR, the ticket or the commit message
 ```
 Question: Does the stated problem name the real need, is this approach right for it, is it the simplest correct solution, and would delivering it as several smaller changes have paid for itself?
 
-**Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence. End with the approach verdict line described below.**
+**Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence. End with the approach verdict line and candidates table described below.**
 
 Context:
 [insert synthesized intent block]
@@ -432,11 +432,14 @@ Instructions:
 3. Before reading the diff, check the Problem and write down what a solution needs:
    - The Problem line is the author's framing. Read the code and docs it describes, at the Base ref, and check its premise: is the thing it calls broken or missing actually so, and is it the cause or only a symptom?
    - List the properties a solution must have, derived from what the system does, each marked safety, performance or experience. Write them before you look at how the change solves the problem, so the change cannot set the bar it is judged against.
+   - List the approaches a competent engineer would weigh for this problem, the one the Context describes included, also before reading the diff. A candidate earns a place only if such an engineer could have chosen it. Do not add a weak option to fill the list, and say so when no candidate but the chosen one qualifies.
 4. Run the diff command from Context to read what changed.
 5. Read the unchanged files the diff calls or imports, to see existing patterns and available utilities.
 
 Approach check — ask this first:
-Score the approach against your property list. Name each step between the change and the problem it serves; a step you cannot name is a gap.
+Score every candidate, the chosen approach included, against your property list. Name each step between the change and the problem it serves; a step you cannot name is a gap. Mark each other candidate `recorded` when the Context's Recorded decisions or the PR reject it, saying whether the reason given holds against the code, or `not recorded`. A recorded rejection is a claim to check, not proof the option was weighed. A candidate, recorded or not, that meets a property the chosen approach fails and fails none it meets is the alternative a `wrong` verdict names.
+
+After the verdict line, give the candidates as a table: candidate | recorded or not recorded | the properties where it and the chosen approach differ.
 
 After your findings, give one line, `Approach verdict: sound`, `Approach verdict: sound with gaps` or `Approach verdict: wrong`, then its reasons:
 - sound with gaps: the approach holds but misses properties that fixes inside it can meet. Name each.
@@ -1150,7 +1153,9 @@ mark every sentence `[stated]`, and say the walkthrough was not checked against 
 ### Approach: [sound | sound with gaps | wrong]
 [For "sound", nothing. For "sound with gaps", each gap in a sentence. For "wrong", the property the
 approach fails and the claim that binds it, the alternative, what switching would cost, and any
-recorded decision this challenges. Name the shared-cause finding here when Step 3.5 added one.]
+recorded decision this challenges. Name the shared-cause finding here when Step 3.5 added one.
+Then Agent 2's candidates table whenever it lists a candidate besides the chosen approach, so the
+reader sees which alternatives the author recorded and which nobody wrote down.]
 
 ### Verdict: [Approve | Request Changes | Comment]
 [One sentence on what to do next]

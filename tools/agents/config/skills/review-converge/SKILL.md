@@ -112,12 +112,14 @@ Also discover what quality checks this project has documented. Look for:
 Record whatever you find as the **quality gate** for this project. If nothing is documented,
 note that and skip the quality gate step each round.
 
-From what you read, distill a short **problem statement**: in 1-2 sentences, what pain point
-or goal do these changes address, and what outcome should they achieve? If the git log and PR
-description don't make this clear, note it as "intent unclear" — do not invent one.
+Build the **intent block** as `review-code`'s Step 2 describes, from the same sources: the PR
+description, every ticket the PR, branch or commits reference with all its comments, the decision
+records they cite, and the commit messages. Build it once. It does not change between rounds. When
+the sources don't make the problem clear, its Problem line says "intent unclear" rather than
+inventing one.
 
 Also read `~/.agents/standards/README.md` and load the standards files most relevant to the
-change scope. These standards are passed to every subagent alongside the problem statement and
+change scope. These standards are passed to every subagent alongside the intent block and
 quality gate throughout the run.
 
 ---
@@ -144,18 +146,25 @@ in Phase 1 and do not change between rounds. Jump straight to Step 3, supplying:
 
 - The diff command from Phase 1
 - The reviewable file list from Phase 1
-- The problem statement from Phase 1 as the intent block, with the Base ref every agent's
+- The intent block from Phase 1, with the Base ref every agent's
   provenance check reads
 - For PR scope, the Base moved and Overlapping open PRs lines from running `review-code`'s
   `base_moved.py` and `overlapping_prs.py` again this round, as its Step 1 describes. The base
   branch and other PRs move between rounds even when this scope does not, and these lines are what
   start its Agents 15 and 16. Outside PR scope, both lines say "not applicable: not a PR review".
 
-Wait for `review-code` to return its findings in its Step 4 format: a verdict, then a findings
-table whose severities are `must`, `should`, `consider` and `?` (an open design question, or a
-question about a claim it could not run).
+Wait for `review-code` to return its findings in its Step 4 format: a walkthrough of what the
+change does, an approach verdict, then a verdict and a findings table whose severities are
+`must`, `should`, `consider` and `?` (an open design question, or a question about a claim it
+could not run).
 
 ### Step B — Classify Findings
+
+**An approach verdict of `wrong` is escalated before anything else is fixed.** Escalate the
+approach finding, with the alternative and its switching cost as one of its options. Do not
+auto-fix a finding marked `(moot if the approach changes)`. List it under that escalation, because
+the fix is wasted if the author takes the alternative. The gaps in a `sound with gaps` verdict are
+classified like any other finding.
 
 Filter out any finding already escalated or noted in a prior round. A finding that matches one
 auto-fixed in a prior round goes to Step C. Then partition the remaining findings.
