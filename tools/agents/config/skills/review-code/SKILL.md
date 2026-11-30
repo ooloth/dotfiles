@@ -447,11 +447,11 @@ After your findings, write the approach section in exactly this shape, as plain 
 
 `## What a good fix must achieve 🎯`: a table with an empty first header, a `Property` column and a `Category` column, one row per binding property, numbered `P1`, `P2` and so on, each in one line. `Category` is `🛡️ Safety`, `⚡ Performance` or `🙂 Experience`.
 
-`## Assumptions 🤔`: only those that, if wrong, would change which option wins. A premise the PR, the ticket or the commit messages state but the repo does not record, such as where or how the system runs, is an assumption even when the author states it as fact, and the PR's own premise is the first one to list. Write what you observed about each into its wording rather than labelling it checked or unchecked. Only when there are some.
+`## Assumptions 🤔`: only those that, if wrong, would change which option wins. A premise the PR, the ticket or the commit messages state but the repo does not record, such as where or how the system runs, is an assumption even when the author states it as fact, and the PR's own premise is the first one to list. Write what you observed about each into its wording rather than labelling it checked or unchecked. Number them `A1`, `A2` and so on. An assumption that would change the verdict if it is wrong, and that nothing you can read or run settles, is a question for the author: report it as a `?` finding that asks it, and write the verdict as conditional on it, such as `# Approach: sound with gaps if A1 holds, rethink if not`. Only when there are some.
 
 `## Constraints 🧱`: facts about the code or environment that limit which options can work, each one read in the code or config or seen in a run. A claim taken from the PR or the ticket is never a constraint. Only when there are some.
 
-`## Options ⚖️`: a table with `Option`, then one column per property (`P1`, `P2`, …), then `Leaves behind`, and nothing else. The winning option is the first row, in bold, starting with 🏆 and ending in "(chosen)". The PR's option ends in "(this PR)", and is the first row when it wins. Every cell is ✅ or ❌. A `Leaves behind` cell is ✅ when the option adds nothing a maintainer keeps in mind that a property does not need, and otherwise ❌ followed by what it adds.
+`## Options ⚖️`: a table with `Option`, then one column per property (`P1`, `P2`, …), then `Leaves behind`, and nothing else. The winning option is the first row, in bold, starting with 🏆 and ending in "(chosen)". The PR's option ends in "(this PR)". When it wins, it is the first row and ends in "(this PR, chosen)" instead. Every cell is ✅ or ❌. A `Leaves behind` cell is ✅ when the option adds nothing a maintainer keeps in mind that a property does not need, and otherwise ❌ followed by what it adds.
 
 `## Decided by 🧭`: one short paragraph reasoning through what separated the options, including when they all score ✅. Say which options the Context records as rejected and whether each reason holds, and say which options nobody wrote down. Never say an option was considered: the record shows only what someone wrote down, not what they weighed.
 
@@ -1159,7 +1159,7 @@ differ, or leave that line out when they agree. When Agent 1 errored or never ra
 paragraph from the intent block, mark every sentence `[stated]`, and say it was not checked against
 the diff.]
 
-### Approach: [sound | sound with gaps | better option exists | rethink]
+### Approach: [sound | sound with gaps | better option exists | rethink, or two of them "if A1 holds" / "if not"]
 [Agent 2's approach section, as corrected in Step 3.5, in its exact shape: the paragraph, then
 What a good fix must achieve 🎯, Assumptions 🤔 and Constraints 🧱 when it has them, Options ⚖️,
 Decided by 🧭, and Deferred ⏳ when it has one, each heading one level below this one. Name the shared-cause finding in Decided by when Step 3.5 added
@@ -1300,9 +1300,12 @@ or appears as an ordinary finding.
 After presenting findings, if this is a PR and its author is the account `gh api user -q .login`
 returns, ask the user to indicate which changes to make locally or discuss further first and then
 stop and wait for a reply (skip the rest of this skill's instructions). When the Approach verdict
-is `rethink`, ask instead what to do about the approach, as one lettered choice: (a) rework the PR
-along the winning option, (b) keep the approach and fix the findings, or (c) close the PR. Offering
-a list of fixes first would invite polishing code the review says should be reworked. Fixes the
+is conditional on an assumption, ask its `?` question first, because the answer can change
+everything after it. When the Approach verdict is `rethink`, ask instead what to do about the
+approach, as one lettered choice: (a) rework the PR along the winning option, (b) keep the approach
+and fix the findings, or (c) close the PR. Leave out (a) when the winning option is no change,
+since it then means the same as (c). Offering a list of fixes first would invite polishing code the
+review says should be reworked. Fixes the
 user approves are pushed only after the local verification in "Working Through to a Draft PR" in
 the global `CLAUDE.md`, `wrap-up-codebase` included.
 
