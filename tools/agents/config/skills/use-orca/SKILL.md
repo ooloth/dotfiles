@@ -43,6 +43,6 @@ Create a worktree with `orca worktree create`, as `orca-cli` describes, instead 
 ## Opening a new session
 
 The review handoff and the factory's build stage pick tmux or Rex, and Orca sets neither `TMUX` nor
-`REX_SESSION`. Orca's skills do not win here: until ooloth/dotfiles#342 gives them an Orca path,
-follow the global `CLAUDE.md` for that case, which is to open nothing and give the user the command
-to run.
+any Rex variable, such as `REX_BLOCK`. Orca's skills do not win here: until ooloth/dotfiles#342
+gives them an Orca path, follow the global `CLAUDE.md` for that case, which is to open nothing and
+give the user the command to run.
