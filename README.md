@@ -69,15 +69,17 @@ Every claim about library behaviour, API guarantees or numbers is checked agains
 before it reaches me, and a claim that fails is struck rather than softened. A claim about how the
 code behaves rests on a run, or goes to the author as a question when it can't be run.
 Findings are labelled introduced or pre-existing by reading the base ref, not by impression.
-The report opens with a summary of the change and its approach scored against the other options,
-before any finding. When the approach needs a rethink, the posted review says so and leaves out
-line comments on code that is going away.
+Except for a review of dependency updates alone, the report opens with a summary of the change and
+its approach scored against the other options, before any finding. When the approach needs a
+rethink, the posted review says so and has no line comments, because they would be on code that is
+going away.
 
 [review-converge](./tools/agents/config/skills/review-converge/SKILL.md) reviews and fixes in rounds
 until nothing auto-fixable is left, escalating only the decisions that need an author, and never
-committing. It spawns one fix agent per round rather than one per file, because a fix and the test
-guarding it are coupled, and splitting by file produces a serial chain of handoffs that looks like
-parallelism and isn't.
+committing its own fixes. When the review says the approach needs a rethink, it stops fixing. It
+spawns one fix agent per round rather than one per file, because a fix and the test guarding it are
+coupled, and splitting by file produces a serial chain of handoffs that looks like parallelism and
+isn't.
 
 [review-pr-comments-converge](./tools/agents/config/skills/review-pr-comments-converge/SKILL.md)
 does the same for reviewer feedback, and doesn't take the reviewer's word for it either: each

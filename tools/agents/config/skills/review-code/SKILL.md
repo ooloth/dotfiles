@@ -334,7 +334,9 @@ loads and neither Opus test applies. Keep each reason, because Step 4 reports bo
 
 Pass each agent:
 
-- The synthesized intent block from Step 2
+- The synthesized intent block from Step 2. Agent 2 gets it without its Approach and Key outcomes
+  lines, plus the path of a file in a new `mktemp -d` directory that holds the whole block, which
+  it reads only once its properties and options are written
 - The list of changed/reviewable files
 - Nothing from the earlier reviews fetched in Step 1, not even that they exist, except the CI dry
   run the intent block carries
@@ -346,6 +348,11 @@ Pass each agent:
   folder>/wt <commit>` as a separate command, and remove the worktree when done."
 - This line, verbatim, because Homebrew updates itself before any `brew` command by default: "Run
   every `brew` command with `HOMEBREW_NO_AUTO_UPDATE=1`, so a read never updates Homebrew."
+- This line, verbatim, because several agents are told to settle a claim by running something,
+  and a PR's description and code can come from someone outside the user's organization: "For a PR
+  whose author does not belong to the repository's owner, the user or the user's organization, run
+  nothing from the PR, its tests and install steps included. When you cannot tell, treat the
+  author as outside. Read instead, and say what you would have run and why you did not."
 - This provenance requirement, verbatim:
 
   > For every finding, state whether the change under review **introduced** it or whether it is
@@ -417,7 +424,7 @@ Question: Does the stated problem name the real need, is this approach right for
 **Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence. End with the approach section described below.**
 
 Context:
-[insert synthesized intent block]
+[insert synthesized intent block, without its Approach and Key outcomes lines]
 
 Changed files:
 [insert file list]
@@ -427,25 +434,25 @@ Instructions:
 2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/, style guides) — CLAUDE.md is already loaded. Use them to inform your review.
 3. Before reading the diff, check the Problem and write down what a solution needs:
    - The Problem line is the author's framing. Read the code and docs it describes, at the Base ref, and check its premise: is the thing it calls broken or missing actually so, and is it the cause or only a symptom?
-   - List the properties a solution must have, derived from what the system does, each marked safety, performance or experience. Keep only the properties that bind. Write them before you look at how the change solves the problem, so the change cannot set the bar it is judged against.
-   - List the options a competent engineer would weigh for this problem, the PR's own included, also before reading the diff. An option earns a place only if such an engineer could have chosen it. Do not add a weak option to fill the list.
-4. Run the diff command from Context to read what changed.
+   - List the properties a solution must have, derived from what the system does, each marked safety, performance or experience. Keep only the properties that bind. Your Context leaves out the change's own Approach and Key outcomes lines, so that your bar comes from what the system does rather than from the change's account of itself. Where another line of Context, such as Recorded decisions, describes the change's approach, derive the property from the system anyway.
+   - List the options a competent engineer would weigh for this problem, the PR's own included, also before reading the diff. An option earns a place only if such an engineer could have chosen it. Include no change as an option when leaving the code as it is could beat every fix. Do not add a weak option to fill the list.
+4. Read the Approach and Key outcomes lines in [path of the file holding the full intent block], then run the diff command from Context to read what changed. Add any property those lines name that binds and is missing from your list, marked as taken from the change.
 5. Read the unchanged files the diff calls or imports, to see existing patterns and available utilities.
 
 Approach check — ask this first:
-Score every option, the PR's included, against every property. Name each step between the change and the problem it serves; a step you cannot name is a gap. Settle each score by reading or running something. A score you cannot settle is a ❌, and Decided by says why. A rejection the Context records is a claim to check against the code, not proof the option was weighed.
+Score every option, the PR's included, against every property. Name each step between the change and the problem it serves; a step you cannot name is a gap. Settle each score by reading, or by running something where the rule you were given on running a PR's code allows it. A score that turns only on an assumption nothing you can read or run settles is scored as if the assumption holds, and the verdict is conditional on it, as Assumptions below says. Any other score you cannot settle is a ❌, and Decided by says why. A rejection the Context records is a claim to check against the code, not proof the option was weighed.
 
-Pick one verdict:
-- `sound`: the PR's option wins.
+Pick one verdict, or two conditional on an assumption as Assumptions below says:
+- `sound`: the PR's option wins, and `rethink` below does not hold.
 - `sound with gaps`: the PR's option wins, but it fails properties that fixes inside it can meet.
-- `better option exists`: merging the PR solves the problem and leaves the code better than before, but another option scores better.
-- `rethink`: merging the PR would leave the problem unsolved or the code worse, and no fix inside its approach changes that. The approach finding names the property it fails, the standards claim or ticket property that binds it with its tier (or "no claim" and the harm), and what switching to the winning option would cost.
+- `better option exists`: merging the PR solves the problem and leaves the code better than before, but another option scores better. The approach section says what switching to it would cost.
+- `rethink`: merging the PR would leave the problem unsolved or the code worse, and no fix inside its approach changes that. This holds even when the PR's option scores best, and then the winning option may be no change. The approach finding names the property it fails, the standards claim or ticket property that binds it with its tier (or "no claim" and the harm), and what switching to the winning option would cost.
 
 After your findings, write the approach section in exactly this shape, as plain Markdown:
 
 `# Approach: <verdict>`, then one paragraph saying what the winning option does and why it wins.
 
-`## What a good fix must achieve 🎯`: a table with an empty first header, a `Property` column and a `Category` column, one row per binding property, numbered `P1`, `P2` and so on, each in one line. `Category` is `🛡️ Safety`, `⚡ Performance` or `🙂 Experience`.
+`## What a good fix must achieve 🎯`: a table with an empty first header, a `Property` column and a `Category` column, one row per binding property, numbered `P1`, `P2` and so on, each in one line. When Recorded decisions carries the ticket's own numbered properties, the table starts with those that bind, under the ticket's numbers, and the properties you add are numbered after them, so one label means one property across the ticket and the review. `Category` is `🛡️ Safety`, `⚡ Performance` or `🙂 Experience`.
 
 `## Assumptions 🤔`: only those that, if wrong, would change which option wins. A premise the PR, the ticket or the commit messages state but the repo does not record, such as where or how the system runs, is an assumption even when the author states it as fact, and the PR's own premise is the first one to list. Write what you observed about each into its wording rather than labelling it checked or unchecked. Number them `A1`, `A2` and so on. An assumption that would change the verdict if it is wrong, and that nothing you can read or run settles, is a question for the author: report it as a `?` finding that asks it, and write the verdict as conditional on it, such as `# Approach: sound with gaps if A1 holds, rethink if not`. Only when there are some.
 
@@ -1051,7 +1058,7 @@ Changed files:
 
 Instructions:
 1. Read `~/.agents/skills/prove-it-works/SKILL.md` and take its "Who the proof is for" as your stance: you are the reviewer who doubts the change.
-2. Only for a PR whose author belongs to the repository's owner, the user or the user's organization, run anything from it. For any other PR, run nothing, and report which steps you would have run and why you did not.
+2. Run only what the rule you were given on running a PR's code allows. When it allows nothing, report which steps you would have run and why you did not.
 3. Check out the PR's head and its base in detached worktrees of your own: run `mktemp -d`, then `git worktree add --detach <that folder>/head <the PR's headRefOid>` and `git worktree add --detach <that folder>/base <Base ref from Context>` as separate commands, and remove both when done. Install what the repo's docs say. Run locally only: never reach a deployed environment, send real email or messages, or write to anything shared.
 4. Run each verification step the description gives, exactly as written and in order, saving each one's output in your folder. Compare each result with what the step expects and with any output pasted under it. Output whose format the step could not print (other labels, other variable names, other addresses) came from somewhere else: report it.
 5. Then do what `prove-it-works` would do if you were the PR's author. Its claims are the rows of the design's Observable behaviour table, from the ticket, where there is one. Without one, list the behaviour the change adds and keeps from the ticket's Ideal state and approach and from the diff. Then run the PR's base and head side by side to find what else changes. Run each row you can as a reviewer could. This finds what the PR's own steps cannot: a behaviour no claim mentions, and a claim with no step. Where a step needs a browser, another machine or a deployed system, say which and what it would show.
@@ -1088,10 +1095,10 @@ the commit `git stash create` prints, as in Agent 17's instruction 4. A type, co
 a value can be missing is itself a claim to check, not evidence.
 
 **When you can't run it, ask instead of asserting.** You can't run it when its inputs come only
-from a deployed or shared system, when the data is out of reach, or when Agent 20's instruction 2
-allows nothing from the PR to be run. Keep the finding, and carry it into Step 4 as a `?` row that
-says what you checked and asks the author how the code behaves there. Outside PR scope the author
-is the user.
+from a deployed or shared system, when the data is out of reach, or when the rule on running a
+PR's code allows nothing from the PR to be run. Keep the finding, and carry it into Step 4 as a `?`
+row that says what you checked and asks the author how the code behaves there. Outside PR scope the
+author is the user.
 
 **Apply the results:**
 
@@ -1111,6 +1118,12 @@ one choice in the approach, or from the problem framing, add a finding that name
 is graded like any other finding, by the claim it breaks, and the findings it causes are listed in
 its detail. When a shared cause contradicts Agent 2's verdict or scores, correct them in the
 Approach section in Step 4 and say why there. The verdict there is yours.
+
+**Check the cells that decide a rethink.** When Agent 2's verdict is `rethink`, or conditional
+on one, read or run what settles each cell the rethink rests on: the property the PR's option
+fails, and each ✅/❌ that separates the winning option from the PR's, within the rule on running a
+PR's code. A rethink drops every inline comment and stops `review-converge`,
+so it rests on cells you checked. Correct a cell that does not hold, and the verdict with it.
 
 **Check the summary.** Correct any sentence of Agent 1's summary that another agent's verified
 evidence contradicts.
@@ -1159,11 +1172,12 @@ differ, or leave that line out when they agree. When Agent 1 errored or never ra
 paragraph from the intent block, mark every sentence `[stated]`, and say it was not checked against
 the diff.]
 
-### Approach: [sound | sound with gaps | better option exists | rethink, or two of them "if A1 holds" / "if not"]
+### Approach: [sound | sound with gaps | better option exists | rethink, or two of them "if A1 holds" / "if not", or not judged]
 [Agent 2's approach section, as corrected in Step 3.5, in its exact shape: the paragraph, then
 What a good fix must achieve 🎯, Assumptions 🤔 and Constraints 🧱 when it has them, Options ⚖️,
-Decided by 🧭, and Deferred ⏳ when it has one, each heading one level below this one. Name the shared-cause finding in Decided by when Step 3.5 added
-one.]
+Decided by 🧭, and Deferred ⏳ when it has one, each heading one level below this one. Name the
+shared-cause finding in Decided by when Step 3.5 added one. When Agent 2 errored, never ran or
+gave no verdict from the list below, the heading reads "not judged" and this line says why.]
 
 ### Verdict: [Approve | Request Changes | Comment]
 [One sentence on what to do next]
@@ -1238,10 +1252,37 @@ come back clean.]
 - [the claim, and its agent]: [why it was struck or could not be verified]
 ```
 
+**What each Approach verdict does.** Every rule in Steps 4 and 5 that depends on the Approach
+verdict follows this list, and so does `review-converge`. When Step 1a replaces Steps 2 to 3.5,
+there is no Approach verdict, and none of these rules applies.
+
+- **`sound`:** no approach finding. Step 5 posts as usual. The posted credit names why the author's
+  option beat the others, from Decided by, or credits a choice from Looks Good when Decided by names
+  no option it beat.
+- **`sound with gaps`:** each gap is an ordinary finding, and Step 5 posts as usual.
+- **`better option exists`:** no finding; the Approach section carries the winning option and what
+  switching to it would cost. Step 5 posts as usual, with the option offered for later, and offers
+  it as a ticket after posting. `review-converge` notes it in its report.
+- **`rethink`:** the approach finding is row 1 whatever its severity. Wherever Step 5 would ask
+  which findings to fix, on the user's own PR or a bot's PR the user can push to, it asks the
+  rethink choice instead. Every posted review is the body alone, with no inline comments, and its
+  event follows the approach finding alone, since no other finding is posted: Request Changes when
+  it is a `must` that counts toward the verdict and the PR is not a bot's, otherwise Comment.
+  `review-converge` stops fixing.
+- **Conditional, such as `sound with gaps if A1 holds, rethink if not`:** it is handled as its more
+  cautious branch until the assumption is answered, by the user on their own PR or a bot's PR and
+  by the author otherwise, where `rethink` is the most cautious, then `better option exists`, then
+  `sound with gaps`, then `sound`. The assumption's `?` finding is row
+  1, ahead of the approach finding. Step 5 asks it before anything else on the user's own PR and on
+  a bot's PR, and the posted approach part asks it of any other author.
+- **Not judged:** no rule that depends on the verdict applies, the posted body has no approach
+  part, and the verdict is Comment at most, as for any agent that did not finish.
+  `review-converge` escalates it instead of reading it as no rethink.
+
 **Formatting rules:**
 
 - The table is a scannable index only — one row per finding, action phrased as an imperative.
-- When the Approach verdict is `rethink`, the approach finding is row 1 whatever its severity.
+- A finding What each Approach verdict does puts in row 1 goes there whatever its severity.
 - An approach finding is graded like any other, by the tier of the claim it breaks. A `rethink`
   whose failed property no Must or ticket property binds is a `should` or a `?` row, not a `must`.
   A `better option exists` verdict adds no finding: the Approach section carries it.
@@ -1301,13 +1342,18 @@ After presenting findings, if this is a PR and its author is the account `gh api
 returns, ask the user to indicate which changes to make locally or discuss further first and then
 stop and wait for a reply (skip the rest of this skill's instructions). When the Approach verdict
 is conditional on an assumption, ask its `?` question first, because the answer can change
-everything after it. When the Approach verdict is `rethink`, ask instead what to do about the
-approach, as one lettered choice: (a) rework the PR along the winning option, (b) keep the approach
-and fix the findings, or (c) close the PR. Leave out (a) when the winning option is no change,
-since it then means the same as (c). Offering a list of fixes first would invite polishing code the
-review says should be reworked. Fixes the
-user approves are pushed only after the local verification in "Working Through to a Draft PR" in
-the global `CLAUDE.md`, `wrap-up-codebase` included.
+everything after it. When the Approach verdict is handled as `rethink`, as What each Approach
+verdict does says, ask the **rethink choice** instead of which changes to make: one numbered
+question whose options are (a) rework the PR along the winning option, (b) keep the approach and
+fix the findings, or (c) close the PR, with (a) named as recommended. Leave out (a) when the
+winning option is no change, since it then means the same as (c), and recommend (c). Offering a
+list of fixes first would invite polishing code the review says should be reworked. An answer of
+(b) means the review goes on as if the verdict were `sound with gaps`: the findings are offered
+for fixing, and on a bot's PR posted as usual afterwards. The approach finding is dropped, because
+the user chose to keep the approach. After (a) or (c), post nothing and stop,
+because reworking or closing the PR is new work that waits for its own approval. Fixes the user
+approves are pushed only after the local verification in "Working Through to a Draft PR" in the
+global `CLAUDE.md`, `wrap-up-codebase` included.
 
 Otherwise, if a bot opened the PR (`author.is_bot`, such as Dependabot or Renovate), nobody will
 act on posted findings: a bot cannot read a review or push a fix. A bot's PR never gets Request
@@ -1316,18 +1362,18 @@ a credit sentence, carries each finding's evidence itself, and leaves out the co
 callout, which addresses an author.
 
 - **When the user can push to the repo** (`viewerPermission` is `ADMIN`, `MAINTAIN` or `WRITE`)
-  and there are findings, ask which to fix on the PR's branch. The answer naming the fixes also
-  approves committing them and pushing them to the PR's branch, merging trunk in first when the
-  branch conflicts, never rebasing. Recheck the fix commits by running Step 1a and the project's
+  and there are findings, ask which to fix on the PR's branch, or the rethink choice when the
+  Approach verdict is handled as `rethink`. The answer naming the fixes also approves committing
+  them and pushing them to the PR's branch, merging trunk in first when the branch conflicts, never
+  rebasing. Recheck the fix commits by running Step 1a and the project's
   checks and tests again at the new head, even when the fixes edit source files, and run
   `wrap-up-codebase` on the fix commits, applying its fixes and putting its asks to the user,
   before anything is pushed. Do not rerun the review agents: the commits answer this review's
-  findings, and a change gets one review round. Then ask the posting question below. Its "yes"
-  means Approve, or Comment when the user
-  leaves unfixed a `must` that counts toward the verdict, and that Comment names the `must` in its
-  body.
+  findings, and a change gets one review round. Then, unless the rethink choice ended the review,
+  ask the posting question below. Its "yes" means Approve, or Comment when the user leaves unfixed
+  a `must` that counts toward the verdict, and that Comment names the `must` in its body.
 - **When the user cannot push,** ask the posting question below. Its "yes" means Comment, with
-  the findings in the body.
+  the findings in the body, or under `rethink` with only the approach part.
 
 When the author is NOT the user, a bot included, ask:
 
@@ -1424,8 +1470,9 @@ On any answer other than "skip":
   Run the same check again immediately before posting, since approving the drafts can take
   another turn.
 - Map to GitHub event: yes → use verdict from Step 4, except on a bot's PR, where it means what
-  the bot paragraph above says; approve → APPROVE; request-changes → REQUEST_CHANGES;
-  comment → COMMENT
+  the bot paragraph above says, and under `rethink`, where the event follows the approach finding
+  alone, as What each Approach verdict does says; approve → APPROVE; request-changes →
+  REQUEST_CHANGES; comment → COMMENT
 - Write the review body in this shape, each part only when it has something to say (see the
   audience and tone guidance below):
   - **Verdict and credit:** the verdict as a teammate would say it out loud, in terms of what the
@@ -1434,9 +1481,11 @@ On any answer other than "skip":
     same sentence what you checked. Then one sentence crediting a specific choice the author made,
     drawn from Looks Good, by its effect on a person (a reader, a user, the next developer) rather
     than by a quality word such as "honest", "clean" or "solid". When the Approach verdict is
-    `sound`, the credit names why the author's option beat the others, from Decided by: the
+    `sound` and Decided by names an option the author's beat, the credit names why: the
     property it meets that an alternative a reader might reach for does not ("Doing the check in
-    `run()` rather than at import keeps tests free of the variable"). Under Request Changes, the
+    `run()` rather than at import keeps tests free of the variable"). When the verdict is handled
+    as `rethink`, it asks for the rework and nothing else, in place of the sentences below about
+    the other findings, which this body does not carry. Otherwise, under Request Changes, the
     verdict asks for the `must` findings directly and says in a clause that the others are
     optional. Under Approve or Comment with findings, it says the findings are the author's to
     pick from, the way a person says it out loud: "Up to you which of these you pick up", "Take
@@ -1444,13 +1493,15 @@ On any answer other than "skip":
     as short and plain; never "at your discretion", "non-blocking", "entirely your call" or
     "optional suggestions". A bot made no
     choice to credit, so its PR gets the verdict alone.
-  - **The approach:** when Step 4's Approach verdict is not `sound`, the properties that decided it
-    and the option that wins, in plain sentences for the author as the tone guidance below says.
-    Under `better option exists` it is an option for later, not a request ("This works and leaves
-    the code better. If you come back to it, …"). Under `rethink` it comes before every other part
-    after the verdict, and any finding that supports the rethink, such as a false premise, goes
-    here as one of its reasons. The What this change does section never goes in the body: the
-    author wrote the PR and needs no account of it.
+  - **The approach:** when Step 4 judged the approach and its verdict is not `sound`, the
+    properties that decided it and the option that wins, in plain sentences for the author as the
+    tone guidance below says. Under `better option exists` it is an option for later, not a
+    request ("This works and leaves the code better. If you come back to it, …"). When the verdict
+    is handled as `rethink`, it comes before every other part after the verdict, and any finding
+    that supports the rethink, such as a false premise, goes here as one of its reasons. When the
+    verdict is conditional, this part asks the author the assumption's question in words. The What
+    this change does section never goes in the body: the author wrote the PR and needs no account
+    of it.
   - **What the approval rests on:** when the review approves a dependency update, one bullet per
     check that ran, with its result at the head the review is pinned to. These are Step 1a's
     checks, such as the releases adopted, the advisories fixed and introduced, breaking changes
@@ -1490,13 +1541,21 @@ On any answer other than "skip":
     reviewer before drafting.
 
   Evidence for a finding in the diff goes in its inline comment, not the body, except on a bot's
-  PR. Which findings were re-checked after a head move goes in the report to the user, not the
-  body.
+  PR. When the verdict is handled as `rethink`, the body holds only the verdict and credit (the
+  verdict alone on a bot's PR), the approach part and Prior reviews, and no other finding is
+  posted. Which findings were re-checked
+  after a head move goes in the report to the user, not the body.
 
-- **Under a `rethink` verdict, post the body alone, with no inline comments.** A line comment tells
-  the author "fix these and we're done", which contradicts asking them to rework the approach, and
-  it spends their time on code that is going away. Line-level notes belong to the next version.
-  The user still sees every finding in the Step 4 report.
+  The body and the comments name no property or assumption number (`P1`, `A1`) and no option tag
+  (🏆, "(chosen)", "(this PR)"). The author never sees Step 4's tables, so say the property,
+  assumption or option in words.
+
+- **When the Approach verdict is handled as `rethink`, post the body alone, with no inline
+  comments.** That includes a conditional verdict with a `rethink` branch, as What each Approach
+  verdict does says. A line comment tells the author "fix these and we're done", which contradicts
+  asking them to rework the approach, and it spends their time on code that is going away.
+  Line-level notes belong to the next version. The user still sees every finding in the Step 4
+  report.
 - Otherwise, collect every finding whose line is in the PR's diff as an inline comment, except on a
   bot's PR, where it goes in the body. GitHub accepts inline
   comments only on lines the diff shows. The reviewer files no ticket for a gap the author can fix.

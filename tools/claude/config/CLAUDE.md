@@ -700,9 +700,11 @@ Skip and say nothing if execution went smoothly.
 
 - `gh` - NEVER run a `gh` command without first invoking the `use-gh` skill
 - `rex` - NEVER run a `rex` command without first invoking the `use-rex` skill
-- Orca - when `ORCA_AGENT_SESSION_ID` is set, NEVER run an `orca` command, use a browser, start
-  workers, create a worktree, open a session or show me Markdown without first invoking the
-  `use-orca` skill
+- `orca` - NEVER run an `orca` command without first invoking the `use-orca` skill. When
+  `ORCA_AGENT_SESSION_ID` is set, also invoke it before using a browser, starting workers, creating
+  a worktree or opening a session, and follow it over this file for those acts. In Orca's chat,
+  never fence Markdown I am meant to read, such as a table, a report or a draft, because the chat
+  renders nothing inside a code fence. Code and commands stay fenced.
 - Jira (the Atlassian MCP tools and `acli`) - NEVER call a Jira tool, reads included, without first
   invoking the `use-jira` skill
 - Slack (the Slack MCP tools) - NEVER call a Slack tool, reads included, without first invoking the
