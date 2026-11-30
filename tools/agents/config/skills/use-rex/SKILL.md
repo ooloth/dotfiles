@@ -58,3 +58,14 @@ Tab names start with a word, never an emoji: `PR 123 (alice): review-code`, not
   no scrollback, so `rex capture` on its pane returns only what is visible. Read its transcript
   instead: `find ~/.claude/projects -name '<session ID>.jsonl'`. Start the session with
   `--session-id <uuid>` when you will want to follow it.
+- **Find which session to message from `~/.claude/sessions`.** `ListAgents` names peer sessions
+  without their session IDs, so it can't say which one owns a transcript, a worktree or a file in
+  progress. Each running Claude Code session writes `~/.claude/sessions/<pid>.json`, holding its
+  `name` (the address `SendMessage` takes), `sessionId`, `cwd` and `status`. Find the session ID by
+  searching the transcripts for the folder's unique name, such as `tmp.AbC123`, not its full path,
+  because macOS writes a temp path both with and without `/private`:
+  `grep -l 'tmp.AbC123' ~/.claude/projects/*/*.jsonl`. Every transcript that mentions the folder
+  matches, your own included and any session that was only told about it, so read each match and
+  keep the one whose own tool calls name it, in a Bash `command` or an Edit or Write `file_path`.
+  Then read its name:
+  `jq -r 'select(.sessionId == "<session ID>") | .name' ~/.claude/sessions/*.json`.
