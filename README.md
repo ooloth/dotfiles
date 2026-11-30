@@ -69,6 +69,9 @@ Every claim about library behaviour, API guarantees or numbers is checked agains
 before it reaches me, and a claim that fails is struck rather than softened. A claim about how the
 code behaves rests on a run, or goes to the author as a question when it can't be run.
 Findings are labelled introduced or pre-existing by reading the base ref, not by impression.
+The report opens with what the change does and whether its approach is right, before any finding,
+and when the approach is wrong it says so first and marks the findings a better approach would
+remove.
 
 [review-converge](./tools/agents/config/skills/review-converge/SKILL.md) reviews and fixes in rounds
 until nothing auto-fixable is left, escalating only the decisions that need an author, and never
