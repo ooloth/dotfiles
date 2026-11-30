@@ -153,18 +153,19 @@ in Phase 1 and do not change between rounds. Jump straight to Step 3, supplying:
   branch and other PRs move between rounds even when this scope does not, and these lines are what
   start its Agents 15 and 16. Outside PR scope, both lines say "not applicable: not a PR review".
 
-Wait for `review-code` to return its findings in its Step 4 format: a walkthrough of what the
-change does, an approach verdict, then a verdict and a findings table whose severities are
+Wait for `review-code` to return its findings in its Step 4 format: a summary of what the change
+does, its approach scored against the other options, then a verdict and a findings table whose
+severities are
 `must`, `should`, `consider` and `?` (an open design question, or a question about a claim it
 could not run).
 
 ### Step B — Classify Findings
 
-**An approach verdict of `wrong` is escalated before anything else is fixed.** Escalate the
-approach finding, with the alternative and its switching cost as one of its options. Do not
-auto-fix a finding marked `(moot if the approach changes)`. List it under that escalation, because
-the fix is wasted if the author takes the alternative. The gaps in a `sound with gaps` verdict are
-classified like any other finding.
+**An approach verdict of `rethink` stops the fixing.** Escalate the approach finding, with the
+winning option and its switching cost as one of its options, and auto-fix nothing else that round,
+because a fix to code the rethink would replace is wasted. Note the other findings under that
+escalation and end the loop. The gaps in a `sound with gaps` verdict are classified like any other
+finding. A `better option exists` verdict is noted in the report, not escalated.
 
 Filter out any finding already escalated or noted in a prior round. A finding that matches one
 auto-fixed in a prior round goes to Step C. Then partition the remaining findings.

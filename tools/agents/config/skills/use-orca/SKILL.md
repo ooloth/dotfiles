@@ -1,10 +1,12 @@
 ---
 name: use-orca
-description: Orca gotchas, and which of Orca's own skills to load for each job. Read before every orca command, and whenever a session inside Orca (ORCA_AGENT_SESSION_ID set) is about to use a browser, start workers, create a worktree or show a draft for approval. Re-invoke each time.
+description: Everything that changes when a session runs inside Orca.app (ORCA_AGENT_SESSION_ID set), and which of Orca's own skills to load for each job. Read before every orca command, and whenever a session inside Orca is about to use a browser, start workers, create a worktree, open a session or show the user Markdown. Re-invoke each time.
 allowed-tools: [Bash, Read]
 ---
 
-Orca's own skills hold the commands. This skill holds what they don't say about this setup.
+When `ORCA_AGENT_SESSION_ID` is set, the session runs inside Orca.app on the user's Mac. Only the
+points below change in Orca. For each of them, Orca's own skills win over the tool the global
+`CLAUDE.md` names for the same job. Everything else in `CLAUDE.md` still applies.
 
 ## Load Orca's skill for the job
 
@@ -15,13 +17,30 @@ Orca's own skills hold the commands. This skill holds what they don't say about 
 `tools/orca/update.bash` installs both on every `u`, from the Orca build on the Mac. If either is
 missing, `orca skills get orca-cli` or `orca skills get orchestration` prints the same guide.
 
-Inside Orca, these win over the tools the global `CLAUDE.md` names for the same job, as its
-"In Orca" section lists.
+## Browser
 
-## Show drafts unfenced
+For anything a browser shows, use Orca's browser through the `orca-cli` skill instead of
+`browser-automation-agent`.
 
-Orca's chat renders Markdown tables, but nothing inside a code fence. Show a draft for approval as
-plain Markdown copied from the file you will post from, so its tables are readable, and post that
+## Workers
+
+Fan code work out to Orca workers through the `orchestration` skill instead of `orchestrate-rex`
+or Rex tabs. Searches and reads stay with your own subagents.
+
+An Orca worker gets the same brief as an Agent-tool subagent under "Protect Your Context Window" in
+the global `CLAUDE.md`: a named model, a bounded file list, its own scratch folder, and no workers
+of its own. Its report is checked as "Validate What Subagents Tell You" says.
+
+## Worktrees
+
+Create a worktree with `orca worktree create`, as `orca-cli` describes, instead of
+`git worktree add`, so Orca tracks it.
+
+## Show Markdown unfenced
+
+Orca's chat renders Markdown tables, but nothing inside a code fence. NEVER fence Markdown the user
+is meant to read: a table, a report sketch, an example, or a draft for approval. Code and commands
+stay fenced. Show a draft as plain Markdown copied from the file you will post from, and post that
 file unchanged once it is approved.
 
 ## Opening a new session
