@@ -2,105 +2,33 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Tests for activate_venv in tools/zsh/config/hooks.zsh, which activates the nearest Python virtual
-environment when zsh starts and on every cd, for the Python search paths the shell leaves unset, and
-for warn_secret_in_history, which keeps lines holding a literal secret out of the history file.
+"""Tests for warn_secret_in_history in tools/zsh/config/hooks.zsh, which keeps lines holding a
+literal secret out of the history file, and a guard over the whole shell config: with tools.zsh,
+every feature's and tool's shell.zsh and hooks.zsh sourced, nothing exports PYTHONPATH or MYPYPATH.
+The venv and highlighting hooks have their own files beside this one.
 
 Run with: uv run tools/zsh/tests/test_hooks.py
 
-The venv tests build folders in a temporary directory, with fake activate scripts that set
-VIRTUAL_ENV, then start a bare zsh in one of them, source the real file, and print VIRTUAL_ENV. A
-few cd somewhere else afterwards, which runs the chpwd hook. The secret tests run the registered
-zshaddhistory hooks on given lines, and one drives a real interactive zsh on a pseudo-terminal.
+The secret tests run the registered zshaddhistory hooks on given lines, and one drives a real
+interactive zsh on a pseudo-terminal to read the history file it writes.
 """
 
 from __future__ import annotations
 
-import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-UTILS = REPO / "tools" / "zsh" / "utils.zsh"
-HOOKS = REPO / "tools" / "zsh" / "config" / "hooks.zsh"
-TOOLS = REPO / "tools" / "zsh" / "config" / "tools.zsh"
-
-
-class ActivateVenv(unittest.TestCase):
-    def setUp(self) -> None:
-        directory = tempfile.TemporaryDirectory()
-        self.addCleanup(directory.cleanup)
-        self.root = Path(directory.name).resolve()
-
-    def venv(self, path: str) -> Path:
-        venv = self.root / path
-        (venv / "bin").mkdir(parents=True)
-        (venv / "bin" / "activate").write_text(
-            f'export VIRTUAL_ENV="{venv}"\ndeactivate() {{ unset -f deactivate; }}\n'
-        )
-        return venv
-
-    def folder(self, path: str) -> Path:
-        folder = self.root / path
-        folder.mkdir(parents=True, exist_ok=True)
-        return folder
-
-    def virtual_env(self, start: Path, then: Path | None = None) -> str:
-        script = f"source '{UTILS}'\nsource '{HOOKS}'\n"
-        if then is not None:
-            script += f"cd '{then}'\n"
-        script += 'print -r -- "${VIRTUAL_ENV-<none>}"\n'
-        result = subprocess.run(
-            ["zsh", "-f", "-c", script],
-            cwd=start,
-            env={
-                "HOME": os.environ["HOME"],
-                "PATH": "/usr/bin:/bin",
-                "TERM": "dumb",
-                "COMPUTER_NAME": "Air",
-            },
-            capture_output=True,
-            text=True,
-            check=True,
-            timeout=10,
-        )
-        return result.stdout.strip()
-
-    def test_a_venv_in_the_starting_folder_is_activated(self) -> None:
-        venv = self.venv("project/.venv")
-        self.assertEqual(self.virtual_env(self.root / "project"), str(venv))
-
-    def test_the_nearest_venv_above_a_deep_folder_is_activated(self) -> None:
-        self.venv("project/.venv")
-        nearer = self.venv("project/packages/app/.venv")
-        self.assertEqual(
-            self.virtual_env(self.folder("project/packages/app/src/module")), str(nearer)
-        )
-
-    def test_a_folder_named_venv_counts_when_there_is_no_dot_venv(self) -> None:
-        venv = self.venv("project/venv")
-        self.assertEqual(self.virtual_env(self.folder("project/src")), str(venv))
-
-    def test_dot_venv_wins_over_venv_in_the_same_folder(self) -> None:
-        dot_venv = self.venv("project/.venv")
-        self.venv("project/venv")
-        self.assertEqual(self.virtual_env(self.root / "project"), str(dot_venv))
-
-    def test_no_venv_anywhere_above_leaves_none_active(self) -> None:
-        self.assertEqual(self.virtual_env(self.folder("plain/deep/folder")), "<none>")
-
-    def test_leaving_a_project_deactivates_its_venv(self) -> None:
-        self.venv("project/.venv")
-        self.assertEqual(
-            self.virtual_env(self.root / "project", then=self.folder("elsewhere")), "<none>"
-        )
-
-    def test_moving_into_another_project_activates_its_venv(self) -> None:
-        self.venv("one/.venv")
-        two = self.venv("two/.venv")
-        self.assertEqual(self.virtual_env(self.root / "one", then=self.root / "two"), str(two))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hooks_fixtures import (  # noqa: E402  (from the folder inserted on the path above)
+    BARE_ENV,
+    HOOKS,
+    TOOLS,
+    UTILS,
+    Terminal,
+)
 
 
 class PythonSearchPaths(unittest.TestCase):
@@ -125,14 +53,7 @@ class PythonSearchPaths(unittest.TestCase):
         result = subprocess.run(
             ["zsh", "-f", "-c", script],
             cwd=project,
-            env={
-                "HOME": str(home),
-                "PATH": "/usr/bin:/bin",
-                "TERM": "dumb",
-                # tools/macos/shell.zsh reads the machine from this, and from scutil when unset
-                "COMPUTER_NAME": "Air",
-                "DOTFILES": str(REPO),
-            },
+            env={**BARE_ENV, "HOME": str(home)},
             capture_output=True,
             text=True,
             check=True,
@@ -189,7 +110,7 @@ def history_verdicts(lines: list[str], timeout: float = 30) -> list[tuple[int, s
     )
     result = subprocess.run(
         ["zsh", "-f", "-c", script, "zsh", *lines],
-        env={"HOME": tempfile.gettempdir(), "PATH": "/usr/bin:/bin", "TERM": "dumb"},
+        env={**BARE_ENV, "HOME": tempfile.gettempdir()},
         capture_output=True,
         text=True,
         check=True,
@@ -264,10 +185,6 @@ class SecretsStayOutOfTheHistoryFile(unittest.TestCase):
     it reads interactively, and only that shows the hook's status keeps a line out of the file."""
 
     def test_the_file_keeps_references_and_drops_literals(self) -> None:
-        import pty
-        import select
-        import time
-
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         root = Path(directory.name)
@@ -284,33 +201,18 @@ class SecretsStayOutOfTheHistoryFile(unittest.TestCase):
             "exit",
         ]
 
-        leader, follower = pty.openpty()
-        shell = subprocess.Popen(
+        terminal = Terminal(
+            self,
             ["zsh", "-i"],
-            stdin=follower,
-            stdout=follower,
-            stderr=follower,
-            env={"HOME": str(root), "ZDOTDIR": str(root), "PATH": "/usr/bin:/bin", "TERM": "dumb"},
+            env={**BARE_ENV, "HOME": str(root), "ZDOTDIR": str(root)},
             cwd=root,
         )
-        os.close(follower)
-        self.addCleanup(os.close, leader)
 
-        def drain(seconds: float) -> None:
-            deadline = time.monotonic() + seconds
-            while time.monotonic() < deadline:
-                ready, _, _ = select.select([leader], [], [], 0.05)
-                if ready:
-                    try:
-                        os.read(leader, 4096)
-                    except OSError:
-                        return
-
-        drain(1.0)
+        terminal.keep_reading(1.0)
         for line in lines:
-            os.write(leader, f"{line}\n".encode())
-            drain(0.3)
-        shell.wait(timeout=10)
+            terminal.type_keys(f"{line}\n")
+            terminal.keep_reading(0.3)
+        terminal.process.wait(timeout=10)
 
         self.assertEqual(
             history.read_text().splitlines(), ["echo kept", 'true --api-key "$(true)"', "exit"]

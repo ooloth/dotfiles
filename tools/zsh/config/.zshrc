@@ -8,8 +8,8 @@ export DOTFILES="${HOME}/Repos/ooloth/dotfiles"
 
 source "${DOTFILES}/tools/zsh/utils.zsh" # have, is_work, info, etc
 source "${DOTFILES}/tools/zsh/config/core.zsh" # env, history, completions, aliases
-source "${DOTFILES}/tools/zsh/config/hooks.zsh" # python venv activation, and keeping secrets out of history
-source "${DOTFILES}/tools/zsh/config/tools.zsh" # tool-specific configs via manifest
+source "${DOTFILES}/tools/zsh/config/hooks.zsh" # hooks: see the list at the top of the file
+source "${DOTFILES}/tools/zsh/config/tools.zsh" # every feature's and tool's shell.zsh, then one-off variables and aliases
 
 # Claude Code copies this shell's aliases and functions into the shell its agents run commands in.
 # Remove every alias, and every function named like a builtin or a command (test, ls, kill, env, ...),

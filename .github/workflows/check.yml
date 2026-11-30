@@ -33,6 +33,11 @@ jobs:
       - name: Install luajit
         run: brew install luajit
 
+      # tools/zsh/tests/test_highlighting.py types into a real zsh with both plugins loaded, in the
+      # order core.zsh loads them, and skips without zsh-syntax-highlighting
+      - name: Install zsh plugins
+        run: brew install zsh-autosuggestions zsh-syntax-highlighting
+
       # Every script starts with `#!/usr/bin/env bash`, so this is the bash the checks run them with
       - name: Show bash version
         run: command -v bash && bash --version | head -n 1
