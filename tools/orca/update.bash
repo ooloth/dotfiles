@@ -5,10 +5,10 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../tools/bash/utils.bash"
 
 info "🐋 Updating Orca's skills"
 
-# ~/.agents/skills links to tools/agents/config/skills in the install, so run from any other
-# checkout the install would write into that one instead of this one
+# ~/.agents/skills, ~/.claude/settings.json and ~/.codex/config.toml link into the install, so run
+# from any other checkout this would write into that one instead of this one
 if ! is_install_checkout; then
-  echo "⏭️ Skipping Orca's skills: they install into ${DOTFILES_INSTALL} only" >&2
+  echo "⏭️ Skipping Orca's skills and hooks: they install into ${DOTFILES_INSTALL} only" >&2
   exit 0
 fi
 
@@ -34,5 +34,31 @@ jq -r '.summary.skills[] | "\(.name): \(.line)"' <<<"${result}"
 left_alone="$(jq '.summary.leftAloneCount' <<<"${result}")"
 if [[ "${left_alone}" != 0 ]]; then
   error "Orca left ${left_alone} skill copies as they were; the lines above say why"
+  exit 1
+fi
+
+info "🐋 Turning on Orca's agent status hooks"
+
+# Orca writes its hooks into ~/.claude/settings.json and ~/.codex/hooks.json, with trust entries in
+# ~/.codex/config.toml. The first and last link into this repo, which already holds the entries, so
+# a Mac where they are installed shows no change, and an Orca update that changes them shows a diff.
+orca agent hooks on --json >/dev/null
+hooks="$(orca agent hooks status --json)"
+
+agents=(claude)
+if have codex; then
+  agents+=(codex)
+fi
+
+missing=()
+for agent in "${agents[@]}"; do
+  state="$(jq -r --arg agent "${agent}" '.result.statuses[] | select(.agent == $agent) | .state' \
+    <<<"${hooks}")"
+  echo "${agent}: ${state:-unknown}"
+  [[ "${state}" == installed ]] || missing+=("${agent}")
+done
+
+if [[ ${#missing[@]} -gt 0 ]]; then
+  error "Orca's status hooks are not installed for: ${missing[*]}. Open Orca once, then run 'u orca' again"
   exit 1
 fi

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "keybindings": {},
+  "platforms": {
+    "darwin": {
+      "floatingTerminal.toggle": [
+        "Mod+Alt+A",
+        "Mod+G"
+      ]
+    },
+    "linux": {},
+    "win32": {}
+  },
+  "migrations": {
+    "legacySettings": "done"
+  }
+}
