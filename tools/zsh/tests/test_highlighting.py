@@ -10,7 +10,8 @@ Run with: uv run tools/zsh/tests/test_highlighting.py
 Most tests run the registered precmd hooks in a bare zsh, as zsh does before each prompt, with PWD
 set directly and ZSH_HIGHLIGHT_HIGHLIGHTERS set by hand, so they need neither the plugin nor a
 deleted folder. One drives a real interactive zsh with the plugin loaded on a pseudo-terminal,
-started in a deleted folder, and is skipped where the plugin isn't installed.
+started in a deleted folder, and is skipped where the plugin isn't installed. The check that the
+hook starts no other process is in test_venv.py, which traces startup, cd and prompts together.
 """
 
 from __future__ import annotations
@@ -144,10 +145,14 @@ class HighlightingPausesWhilePwdIsRelative(unittest.TestCase):
 
 
 def installed(relative: str) -> Path | None:
-    """The plugin file under Homebrew's prefix on Apple silicon, where core.zsh loads it from, or
-    on Intel."""
-    for prefix in ("/opt/homebrew", "/usr/local"):
-        path = Path(prefix) / "share" / relative
+    """The plugin file in the first of these that has it. core.zsh loads the plugins only from
+    /opt/homebrew/share, Homebrew's prefix on Apple silicon and so on this Mac and on CI's
+    macos-latest runner. /usr/local/share is Homebrew's prefix on an Intel Mac, and /usr/share is
+    where the Debian packages that .agents/setup installs in an Amp orb put them. Debian 12 ships
+    zsh-syntax-highlighting 0.7.1, whose path check walks up the same way (lines 1020-1028 of
+    highlighters/main/main-highlighter.zsh in 0.7.1), so the test can fail there too."""
+    for prefix in ("/opt/homebrew/share", "/usr/local/share", "/usr/share"):
+        path = Path(prefix) / relative
         if path.exists():
             return path
     return None
@@ -166,8 +171,8 @@ class TypingInADeletedFolder(unittest.TestCase):
     def test_typed_commands_run_and_highlighting_returns_after_cd(self) -> None:
         if PLUGIN is None:
             self.skipTest(
-                "zsh-syntax-highlighting isn't installed under /opt/homebrew/share or"
-                " /usr/local/share, where Homebrew puts it"
+                "zsh-syntax-highlighting isn't installed under /opt/homebrew/share,"
+                " /usr/local/share or /usr/share"
             )
 
         directory = tempfile.TemporaryDirectory()
@@ -179,8 +184,11 @@ class TypingInADeletedFolder(unittest.TestCase):
         existing.mkdir()
         # In the order the real .zshrc loads them: core.zsh loads both plugins before hooks.zsh
         autosuggestions = f"source '{AUTOSUGGESTIONS}'\n" if AUTOSUGGESTIONS else ""
+        # .zshrc prints PWD before the first prompt, without typing, which in a frozen shell would
+        # never run
         (root / ".zshrc").write_text(
             f"source '{UTILS}'\n{autosuggestions}source '{PLUGIN}'\nsource '{HOOKS}'\nPS1='> '\n"
+            'print -r -- "<pwd>${PWD}</pwd>"\n'
         )
 
         terminal = Terminal(
@@ -194,13 +202,21 @@ class TypingInADeletedFolder(unittest.TestCase):
             terminal.wait_for(b"> ", 0),
             f"no prompt after starting in a deleted folder: {bytes(terminal.screen)!r}",
         )
+        # A shell that resolved its folder after all can't freeze, so the test couldn't fail there
+        pwd = bytes(terminal.screen).partition(b"<pwd>")[2].partition(b"</pwd>")[0]
+        if pwd.startswith(b"/"):
+            self.skipTest(f"this zsh resolved its folder to {pwd.decode(errors='replace')!r}")
+        self.assertIn(b"<pwd>", terminal.screen, f"no PWD printed: {bytes(terminal.screen)!r}")
 
         # An unknown word is what reaches the plugin's path check, which walks up from PWD
         mark = terminal.type_keys("nosuchcommandxyz")
-        # The highlighter skips a redraw while more keys are waiting, so the next keys wait until
-        # the word is drawn and then a little longer: with zsh-autosuggestions loaded the word
-        # appears before the highlighter checks it. A frozen editor never runs the next command,
-        # and the next assertion catches it.
+        # The highlighter does nothing while more keys are waiting (zsh-syntax-highlighting.zsh,
+        # lines 214-215 in 0.8.0), so the next keys wait until the word is drawn and then a little
+        # longer. zsh-autosuggestions draws the word before the highlighter checks it: its widgets
+        # end with `zle -R` (zsh-autosuggestions.zsh, lines 476-488 in 0.7.1), and the highlighter
+        # runs after the widget it wraps returns. Without the extra wait this test passed with the
+        # hook removed. A frozen editor never runs the next command, and the next assertion
+        # catches it.
         terminal.wait_for(b"nosuchcommandxyz", mark, seconds=1)
         terminal.keep_reading(0.5)
         mark = terminal.type_keys("\nprint RAN-$((6*7))\n")
@@ -214,7 +230,8 @@ class TypingInADeletedFolder(unittest.TestCase):
             terminal.wait_for(b"> ", mark),
             f"no prompt after cd: {bytes(terminal.screen[mark:])!r}",
         )
-        # The plugin draws a builtin such as print in green
+        # The plugin draws a builtin such as print in green: the builtin style falls back to arg0,
+        # which is fg=green (highlighters/main/main-highlighter.zsh, lines 65 and 112 in 0.8.0)
         mark = terminal.type_keys("print")
         self.assertTrue(
             terminal.wait_for(b"\x1b[32m", mark),

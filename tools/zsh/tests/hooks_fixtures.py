@@ -2,7 +2,8 @@
 zsh starts with, fake venvs, a runner that turns a hang into a named test failure, and a
 pseudo-terminal that a test can type into.
 
-The test files beside this one import it by name, from the folder they put on the import path.
+The hook test files beside this one import it by name, from the folder they put on the import
+path.
 """
 
 from __future__ import annotations
@@ -21,15 +22,17 @@ UTILS = REPO / "tools" / "zsh" / "utils.zsh"
 HOOKS = REPO / "tools" / "zsh" / "config" / "hooks.zsh"
 TOOLS = REPO / "tools" / "zsh" / "config" / "tools.zsh"
 
-# How long a bare zsh may take to source hooks.zsh before a test calls it hung. Sourcing takes
-# milliseconds, so this only needs to outlast a busy machine.
-SOURCING_TIMEOUT = 5
+# How long run_or_fail_on_hang lets one zsh script run before it calls the script hung. The longest,
+# thousands of prompts or traced searches in one zsh, takes about a second, so this only needs to
+# outlast a busy machine.
+SCRIPT_TIMEOUT = 5
 
 BARE_ENV = {
     "HOME": os.environ["HOME"],
     "PATH": "/usr/bin:/bin",
     "TERM": "dumb",
-    # tools/macos/shell.zsh, which utils.zsh sources, reads the machine from this
+    # tools/macos/shell.zsh, which utils.zsh sources, reads the machine from this, and from scutil
+    # when it is unset
     "COMPUTER_NAME": "Air",
     "DOTFILES": str(REPO),
 }
@@ -74,7 +77,7 @@ def run_or_fail_on_hang(
     argv: list[str],
     cwd: Path | str,
     env: dict[str, str],
-    timeout: float = SOURCING_TIMEOUT,
+    timeout: float = SCRIPT_TIMEOUT,
 ) -> subprocess.CompletedProcess[str]:
     """Run argv, failing the test by name when it is still running after the timeout, because a
     hang is the failure these tests look for, and a timeout error would hide that. subprocess.run

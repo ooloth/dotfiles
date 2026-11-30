@@ -2,9 +2,10 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Tests for tools/zsh/config/hooks.zsh: warn_secret_in_history, which keeps lines holding a literal
-secret out of the history file, and the Python search paths the shell leaves unset. The venv and
-highlighting hooks have their own files beside this one.
+"""Tests for warn_secret_in_history in tools/zsh/config/hooks.zsh, which keeps lines holding a
+literal secret out of the history file, and a guard over the whole shell config: with tools.zsh,
+every feature's and tool's shell.zsh and hooks.zsh sourced, nothing exports PYTHONPATH or MYPYPATH.
+The venv and highlighting hooks have their own files beside this one.
 
 Run with: uv run tools/zsh/tests/test_hooks.py
 
@@ -22,8 +23,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hooks_fixtures import (  # noqa: E402  (from the folder inserted on the path above)
+    BARE_ENV,
     HOOKS,
-    REPO,
     TOOLS,
     UTILS,
     Terminal,
@@ -52,14 +53,7 @@ class PythonSearchPaths(unittest.TestCase):
         result = subprocess.run(
             ["zsh", "-f", "-c", script],
             cwd=project,
-            env={
-                "HOME": str(home),
-                "PATH": "/usr/bin:/bin",
-                "TERM": "dumb",
-                # tools/macos/shell.zsh reads the machine from this, and from scutil when unset
-                "COMPUTER_NAME": "Air",
-                "DOTFILES": str(REPO),
-            },
+            env={**BARE_ENV, "HOME": str(home)},
             capture_output=True,
             text=True,
             check=True,
@@ -116,7 +110,7 @@ def history_verdicts(lines: list[str], timeout: float = 30) -> list[tuple[int, s
     )
     result = subprocess.run(
         ["zsh", "-f", "-c", script, "zsh", *lines],
-        env={"HOME": tempfile.gettempdir(), "PATH": "/usr/bin:/bin", "TERM": "dumb"},
+        env={**BARE_ENV, "HOME": tempfile.gettempdir()},
         capture_output=True,
         text=True,
         check=True,
@@ -210,7 +204,7 @@ class SecretsStayOutOfTheHistoryFile(unittest.TestCase):
         terminal = Terminal(
             self,
             ["zsh", "-i"],
-            env={"HOME": str(root), "ZDOTDIR": str(root), "PATH": "/usr/bin:/bin", "TERM": "dumb"},
+            env={**BARE_ENV, "HOME": str(root), "ZDOTDIR": str(root)},
             cwd=root,
         )
 

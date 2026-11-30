@@ -3,15 +3,17 @@
 # requires-python = ">=3.11"
 # ///
 """Tests for activate_venv in tools/zsh/config/hooks.zsh, which activates the nearest Python virtual
-environment when zsh starts and on every cd, including in a shell that can't resolve its folder.
+environment when zsh starts and on every cd, including in a shell that can't resolve its folder,
+and a check that startup, cd and each prompt start no other process.
 
 Run with: uv run tools/zsh/tests/test_venv.py
 
 Each test builds folders in a temporary directory, with fake activate scripts that set VIRTUAL_ENV,
 then starts a bare zsh in one of them, sources the real file, and prints VIRTUAL_ENV. Some cd
 somewhere else afterwards, which runs the chpwd hook. Some start zsh in a folder it can't resolve:
-a deleted one, or one under a parent it can't search. One traces the shell with xtrace to show that
-startup, cd and each prompt start no other process.
+a deleted one, or one under a parent it can't search. One traces the shell with xtrace through
+activate_venv, find_venv and pause_highlighting_on_relative_pwd, to show that startup, cd and each
+prompt start no other process.
 """
 
 from __future__ import annotations

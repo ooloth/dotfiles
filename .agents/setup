@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Prepares a fresh Amp orb (Debian 12) to run this repo's checks: `bash scripts/check.bash`.
-# The checks need uv (preinstalled in orbs), shellcheck and lua, the same tools
-# .github/workflows/check.yml installs, plus zsh and a newer jq than Debian ships, which the macOS
-# runner already has. Safe to rerun: each step skips work that is already done.
+# The checks need uv (preinstalled in orbs), shellcheck, lua, zsh-autosuggestions and
+# zsh-syntax-highlighting, the same tools .github/workflows/check.yml installs, plus zsh and a newer
+# jq than Debian ships, which the macOS runner already has. Safe to rerun: each step skips work that
+# is already done.
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -41,6 +42,18 @@ install_packages() {
   fi
   sudo apt-get update -qq
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq luajit zsh
+}
+
+# tools/zsh/tests/test_highlighting.py types into a real zsh with both plugins loaded, and looks for
+# them where these packages put them, under /usr/share
+install_zsh_plugins() {
+  if [[ -f /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh &&
+    -f /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
+    echo "zsh-autosuggestions and zsh-syntax-highlighting already installed"
+    return
+  fi
+  sudo apt-get update -qq
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq zsh-autosuggestions zsh-syntax-highlighting
 }
 
 # tools/rex/claude-tab.bash passes `jq --arg label`, which jq 1.7 accepts and Debian's jq 1.6
@@ -127,6 +140,7 @@ link_agent_config() {
 step "shellcheck" install_shellcheck
 step "luajit and zsh" install_packages
 step "jq" install_jq
+step "zsh plugins" install_zsh_plugins
 step "uv cache" warm_uv
 step "agent guidance" write_agent_guidance
 step "agent config" link_agent_config
