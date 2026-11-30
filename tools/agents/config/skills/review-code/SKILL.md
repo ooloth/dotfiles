@@ -1,6 +1,6 @@
 ---
 name: review-code
-description: Standalone code review for any scope — PR number, branch, file paths, or current changes. Synthesizes intent, runs up to 13 parallel specialized agents (fewer for a Markdown-only diff), plus one that checks rule consistency when instruction files change, one that checks, when the base branch has moved since the fork, whether the PR still relies on what it changed and where the PR's edits land, one that checks whether merging another open PR that shares its files would undo its edits, one that checks that every assertion the change removes from the tests is still made or dropped for a stated reason, one that checks every claim the change's prose makes against the system it describes, one that checks that removed prose took nothing a reader needs, and one that runs a PR's own verification steps and the checks the PR's author would run, base against head, and presents a summary of what the change does, its approach scored against the other options, and actionable findings with a verdict. A dependency update (Dependabot, Renovate, any lockfile change) gets a check of each release it adopts instead. For PR scope, optionally posts the review to GitHub with inline comments.
+description: Standalone code review for any scope — PR number, branch, file paths, or current changes. Synthesizes intent, runs up to 13 parallel specialized agents (fewer for a Markdown-only diff), plus one that checks rule consistency when instruction files change, one that checks, when the base branch has moved since the fork, whether the PR still relies on what it changed and where the PR's edits land, one that checks whether merging another open PR that shares its files, or adds or deletes files in a folder where it adds or deletes files, would undo its edits or break the merged tree, one that checks that every assertion the change removes from the tests is still made or dropped for a stated reason, one that checks every claim the change's prose makes against the system it describes, one that checks that removed prose took nothing a reader needs, and one that runs a PR's own verification steps and the checks the PR's author would run, base against head, and presents a summary of what the change does, its approach scored against the other options, and actionable findings with a verdict. A dependency update (Dependabot, Renovate, any lockfile change) gets a check of each release it adopts instead. For PR scope, optionally posts the review to GitHub with inline comments.
 argument-hint: '[pr number, branch name, file paths, or nothing for current branch]'
 allowed-tools: Bash Read Grep Glob Agent Write
 effort: high
@@ -120,11 +120,14 @@ posted, which Step 2 carries to the agents.
 uv run <skill-base-dir>/scripts/overlapping_prs.py <n> --repo <owner>/<repo>
 ```
 
-Another open PR may already fix what this one leaves open, or conflict with it on a shared file,
-and only Agent 16 and Step 4 look at other PRs. The script lists every other open PR, drafts and
-PRs against other bases included, that changes a file this PR changes, counting a rename's old
-path, with the files each one shares. Exit 0 means none, 1 means some, and 2 means it could not
-tell, which is never read as none. Exit 1 also starts Agent 16.
+Another open PR may already fix what this one leaves open, conflict with it on a shared file, or
+break it without touching any of its files, such as by deleting a package's `__init__.py` in a
+folder this PR adds a test to. Only Agent 16 and Step 4 look at other PRs. The script lists every
+other open PR, drafts and PRs against other bases included, that changes a file this PR changes,
+counting a rename's old path, with the files each one shares. It also lists every PR that adds or
+deletes a file in a folder where this PR adds or deletes one, counting a rename in both its
+folders, with the folder and each side's files there. Exit 0 means none, 1 means some, and 2 means
+it could not tell, which is never read as none. Exit 1 also starts Agent 16.
 
 The base ref for every other scope: `git merge-base <branch> HEAD` for a branch or for no
 argument on a feature branch (with the base branch as `<branch>`), `<oldest>^` for consecutive
@@ -272,8 +275,8 @@ Recorded costs: [each estimate of what a path or store the change adds will cost
 Dry-run output: [each planned action and the summary line, verbatim, then the path of a file
   holding the full dry run, attribute lines included, for agents to read; "none posted" when CI
   posted none]
-Overlapping open PRs: [each PR from Step 1's list with its number, title, base and the files it
-  shares with this one; "none" when the check found none; "not checked" and the reason when it
+Overlapping open PRs: [each PR from Step 1's list with its number, title, base and the files or
+  folders it shares with this one; "none" when the check found none; "not checked" and the reason when it
   exited 2; "not applicable: not a PR review" outside PR scope. An agent may run `gh pr diff <n> -R <owner>/<repo>` on any PR listed here]
 Base moved: [`base_moved.py`'s output from Step 1, verbatim, on exit 0 or 1; "not checked:
   <reason from stderr>" and `mergeable` on exit 2; "not applicable: not a PR review" outside PR
@@ -891,7 +894,7 @@ both resolutions of every conflict to check. Shares beyond the harness's limit o
 subagents wait and are resent as Step 3 describes.
 
 ```
-Question: For each open PR in your share (the "Your overlapping PRs" line, or Context's Overlapping open PRs line when there is no share), once it and this PR are merged in either order, does any of this PR's edits disappear, conflict in a way whose likely resolution drops it, or stop working because the other PR changed what it relies on?
+Question: For each open PR in your share (the "Your overlapping PRs" line, or Context's Overlapping open PRs line when there is no share), once it and this PR are merged in either order, does any of this PR's edits disappear, conflict in a way whose likely resolution drops it, or stop working because the other PR changed what it relies on? And where the two only add or delete files in the same folder, does the merged tree still collect and pass the tests and checks that cover that folder?
 
 **Answer PR by PR first, then report every issue you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each.**
 
@@ -906,8 +909,9 @@ Instructions:
 2. For each overlapping PR, read its diff (`gh pr diff <n> -R <owner>/<repo>`) and fetch its head, taking its SHA from `git ls-remote origin refs/pull/<n>/head` and never from `FETCH_HEAD`, which other agents fetching in the same repository overwrite, then running `git fetch origin refs/pull/<n>/head` so that commit is stored locally. Merge it with this PR's head without touching any checkout: `git merge-tree --write-tree <this head> <other head>`. List each shared file that conflicts and each that merges cleanly.
 3. For each conflict, resolve it each way, taking this PR's side and the other PR's side, in a scratch worktree (run `mktemp -d`, then `git worktree add --detach <that folder>/wt <this head>` as a separate command, then `git merge --no-commit <other head>`), and say which side a resolver would most likely take and why, such as whose comment or wording is newer. For the likely side, read the result and check for each of this PR's edits.
 4. For a clean merge, read the merged tree's copy of each shared file (`git cat-file -p <tree>:<path>`) and check for each edit's text: a clean merge is not evidence the edit survived.
-5. Where a resolution drops an edit, run the tests that cover it in that worktree and say whether they still pass. An edit that disappears with every test green is the most severe finding, and the fix is usually a test in this PR that would fail.
-6. Remove every worktree you added.
+5. For a PR listed under a shared folder, merge it with this PR's head in a scratch worktree as instruction 3 does, and run the project's test collection (for pytest, `pytest --collect-only -q <folder>`) and its checks over each listed folder, then run the same on each head alone. Two PRs that add files to one folder can also collide on a name or a number, such as two migrations or decision records with the same number: check the listed files for that. A merged tree that fails where each head passes is the most severe finding.
+6. Where a resolution drops an edit, run the tests that cover it in that worktree and say whether they still pass. An edit that disappears with every test green is the most severe finding, and the fix is usually a test in this PR that would fail.
+7. Remove every worktree you added.
 
 For each issue: this PR's file:line | the other PR | the merge or resolution that loses or breaks the edit | whether tests notice | what this PR could add so they would
 ```
