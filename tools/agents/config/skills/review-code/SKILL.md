@@ -1478,6 +1478,11 @@ On any answer other than "skip":
   Evidence for a finding in the diff goes in its inline comment, not the body, except on a bot's
   PR. Which findings were re-checked after a head move goes in the report to the user, not the
   body.
+
+  The author never sees the walkthrough, so the body and inline comments carry none of its
+  labels: no "W2", and no `(moot if the approach changes)`. Say the part in plain words where it
+  matters, and say a moot finding's condition as a clause, such as "this only matters if you keep
+  the assertion".
 - Collect every finding whose line is in the PR's diff as an inline comment, except on a bot's PR,
   where it goes in the body. GitHub accepts inline
   comments only on lines the diff shows. The reviewer files no ticket for a gap the author can fix.
