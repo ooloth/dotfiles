@@ -113,11 +113,13 @@ Also discover what quality checks this project has documented. Look for:
 Record whatever you find as the **quality gate** for this project. If nothing is documented,
 note that and skip the quality gate step each round.
 
-Build the **intent block** as `review-code`'s Step 2 describes, from the same sources: the PR
-description, every ticket the PR, branch or commits reference with all its comments, the decision
-records they cite, and the commit messages. Build it once. It does not change between rounds. When
-the sources don't make the problem clear, its Problem line says "intent unclear" rather than
-inventing one.
+Build the **intent block** as `review-code`'s Step 2 describes, from the sources it lists there.
+Step A skips `review-code`'s Step 1, so for PR scope run the comment fetch that Step 1 runs, and
+take the Dry-run output line from it. Build the block once: only its Base moved and Overlapping
+open PRs lines change between rounds, as Step A says. When the sources and the diff still leave
+the problem unclear, its Problem line says "intent unclear" rather than inventing one. This is the
+one place the block departs from Step 2's "never leave this block generic", because a guessed
+problem would send `review-code`'s Agent 2 checking a premise nobody stated.
 
 Also read `~/.agents/standards/README.md` and load the standards files most relevant to the
 change scope. These standards are passed to every subagent alongside the intent block and
@@ -143,7 +145,8 @@ Round N/5: reviewing...
 
 Invoke the `review-code` skill directly in the main conversation (via the Skill tool, not the Agent
 tool). Skip `review-code`'s Steps 1 and 2 — scope, diff command, and intent are already established
-in Phase 1 and do not change between rounds. Jump straight to Step 3, supplying:
+in Phase 1. Only the intent block's Base moved and Overlapping open PRs lines change between rounds,
+refreshed as the last bullet below says. Jump straight to Step 3, supplying:
 
 - The diff command from Phase 1
 - The reviewable file list from Phase 1
@@ -162,11 +165,23 @@ could not run).
 
 ### Step B — Classify Findings
 
-**An approach verdict of `rethink` stops the fixing.** Escalate the approach finding, with the
-winning option and its switching cost as one of its options, and auto-fix nothing else that round,
-because a fix to code the rethink would replace is wasted. Note the other findings under that
-escalation and end the loop. The gaps in a `sound with gaps` verdict are classified like any other
-finding. A `better option exists` verdict is noted in the report, not escalated.
+**Read the approach verdict first, as `review-code`'s "What each Approach verdict does" lists.**
+
+- **Handled as `rethink`,** a conditional verdict with a `rethink` branch included, unless a
+  read-only query settles its assumption first, as the Conditional bullet below says: the fixing
+  stops. Escalate the approach finding, with the winning option and its switching cost as one of its
+  options, and, for a conditional verdict, its assumption question before it. Auto-fix nothing
+  else that round, because a fix to code the rethink would replace is wasted. Note the other
+  findings under that escalation, list any fixes earlier rounds already made to the code the
+  rethink would replace, and end the loop with the outcome `Stopped: approach needs a rethink`.
+- **Not judged:** escalate it, saying why `review-code` gave no verdict, with the options (a) run
+  `review-converge` again once this run ends, recommended, or (b) accept this run's fixes without
+  an approach judgment. Classify
+  the findings as usual. A missing verdict is never read as no rethink.
+- **Conditional, when a read-only query settles its assumption:** take the branch the answer picks
+  and handle the verdict as that branch, citing the query's output in the report.
+- **`sound with gaps`:** its gaps are classified like any other finding.
+- **`better option exists`:** record it on the report's `Approach:` line, not escalated.
 
 Filter out any finding already escalated or noted in a prior round. A finding that matches one
 auto-fixed in a prior round goes to Step C. Then partition the remaining findings.
@@ -225,8 +240,9 @@ it, not whose change owns it.
   cited; a GET that writes anything on read, such as a migration, a counter or a cache, is not
   one. Running code stays local. These need no approval. Never escalate "is this a bug?", "is
   this intentional?", or "does X occur in production?" — answer those yourself and state your
-  conclusion. The one exception is a `?` row `review-code` returns for a claim it could not run
-  and no read-only query settles: escalate it with what was checked, and options that include
+  conclusion. The one exception is a `?` row `review-code` returns for a claim it could not run,
+  or for an assumption its Approach verdict is conditional on, that no read-only query settles:
+  escalate it with what was checked, and options that include
   asking the author. Otherwise only the _decision_ goes to the
   author.
 - Every escalated item must present ≥2 concrete lettered action options, each with a clear
@@ -356,7 +372,10 @@ Report format:
 
 **Scope:** [resolved scope]
 **Rounds completed:** N of 5
-**Outcome:** [Clean | Escalations remaining | Repetitions unresolved | Round limit reached]
+**Outcome:** [Clean | Escalations remaining | Repetitions unresolved | Round limit reached |
+Stopped: approach needs a rethink]
+**Approach:** [the last round's Approach verdict, and for `better option exists` the winning
+option in one sentence; "not judged" and why when `review-code` gave none]
 
 ---
 

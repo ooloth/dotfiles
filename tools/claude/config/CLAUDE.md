@@ -478,7 +478,9 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      Open items.
    - **A change gets one review round.** A session whose commits answer a review's findings starts
      no further review of them. Its fixes ship on its own checks and manual verification, because
-     each fresh review finds something and so never ends the rounds by itself.
+     each fresh review finds something and so never ends the rounds by itself. A rework along a
+     review's `rethink` verdict is the exception: it replaces the approach the review judged rather
+     than answering its findings, so it is a new change and gets its own review round.
 10. Repeat for the remaining changes
 11. Before closing, ask: did this work establish an invariant that must always hold, or a reusable
     standard for approaching this kind of problem? If not, say nothing. If so, offer to record it in
@@ -700,9 +702,11 @@ Skip and say nothing if execution went smoothly.
 
 - `gh` - NEVER run a `gh` command without first invoking the `use-gh` skill
 - `rex` - NEVER run a `rex` command without first invoking the `use-rex` skill
-- Orca - when `ORCA_AGENT_SESSION_ID` is set, NEVER run an `orca` command, use a browser, start
-  workers, create a worktree, open a session or show me Markdown without first invoking the
-  `use-orca` skill
+- `orca` - NEVER run an `orca` command without first invoking the `use-orca` skill. When
+  `ORCA_AGENT_SESSION_ID` is set, also invoke it before using a browser, starting workers, creating
+  a worktree or opening a session, and follow it over this file for those acts. In Orca's chat,
+  never fence Markdown I am meant to read, such as a table, a report or a draft, because the chat
+  renders nothing inside a code fence. Code and commands stay fenced.
 - Jira (the Atlassian MCP tools and `acli`) - NEVER call a Jira tool, reads included, without first
   invoking the `use-jira` skill
 - Slack (the Slack MCP tools) - NEVER call a Slack tool, reads included, without first invoking the

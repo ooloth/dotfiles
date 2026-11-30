@@ -1,17 +1,21 @@
 ---
 name: use-orca
-description: Everything that changes when a session runs inside Orca.app (ORCA_AGENT_SESSION_ID set), and which of Orca's own skills to load for each job. Read before every orca command, and whenever a session inside Orca is about to use a browser, start workers, create a worktree, open a session or show the user Markdown. Re-invoke each time.
+description: Everything that changes when a session runs inside Orca.app (ORCA_AGENT_SESSION_ID set), and which of Orca's own skills to load for each job. Read before every orca command, and whenever a session inside Orca is about to use a browser, start workers, create a worktree or open a session. Re-invoke each time.
 allowed-tools: [Bash, Read]
 ---
 
 When `ORCA_AGENT_SESSION_ID` is set, the session runs inside Orca.app on the user's Mac. Only the
-points below change in Orca. For each of them, Orca's own skills win over the tool the global
-`CLAUDE.md` names for the same job. Everything else in `CLAUDE.md` still applies.
+points below change in Orca, along with the rule in the global `CLAUDE.md` against fencing
+Markdown in Orca's chat, which lives there because it applies to every reply. Where a point below
+names one of Orca's skills, that skill wins over the tool the global `CLAUDE.md` names for the same
+job. Everything else in `CLAUDE.md` still applies. For an `orca` command run outside Orca, only
+"Load Orca's skill for the job" applies.
 
 ## Load Orca's skill for the job
 
 - **Worktrees, terminals, handing work to another agent, automations, Orca's browser:** the
-  `orca-cli` skill.
+  `orca-cli` skill. The review handoff is not a handoff in this sense; "Opening a new session"
+  below covers it.
 - **Workers whose results come back to you:** the `orchestration` skill.
 
 `tools/orca/update.bash` installs both on every `u`, from the Orca build on the Mac. If either is
@@ -36,15 +40,9 @@ of its own. Its report is checked as "Validate What Subagents Tell You" says.
 Create a worktree with `orca worktree create`, as `orca-cli` describes, instead of
 `git worktree add`, so Orca tracks it.
 
-## Show Markdown unfenced
-
-Orca's chat renders Markdown tables, but nothing inside a code fence. NEVER fence Markdown the user
-is meant to read: a table, a report sketch, an example, or a draft for approval. Code and commands
-stay fenced. Show a draft as plain Markdown copied from the file you will post from, and post that
-file unchanged once it is approved.
-
 ## Opening a new session
 
 The review handoff and the factory's build stage pick tmux or Rex, and Orca sets neither `TMUX` nor
-`REX_SESSION`. Until ooloth/dotfiles#342 gives them an Orca path, follow the global `CLAUDE.md` for
-that case: open nothing and give the user the command to run.
+`REX_SESSION`. Orca's skills do not win here: until ooloth/dotfiles#342 gives them an Orca path,
+follow the global `CLAUDE.md` for that case, which is to open nothing and give the user the command
+to run.

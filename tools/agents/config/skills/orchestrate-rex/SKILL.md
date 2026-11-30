@@ -156,8 +156,10 @@ confusing report, comes before the next work item. Resolve it with the user befo
   - Show the full report in this tab, and also write the same report to a file you name.
   - Post nothing, edit nothing, commit nothing.
 
-  If the review asks whether to post, pass that question to the user. Read the file, check the
-  claims that decide something, and give the user a short summary that says what you checked.
+  Pass every question the review asks the user to the user, such as which changes to make, the
+  rethink choice or a question about an assumption its approach verdict depends on. Read the file,
+  check the claims that decide something, and give the user a short summary that says what you
+  checked.
   Send every finding the user accepts to the PR's worker. When the change touches auth,
   credentials, migrations or infrastructure, also run review-adversarial the same way, as a second
   review in its own tab and worktree, named `PR <n> (<author>): review-adversarial`. Remove each
