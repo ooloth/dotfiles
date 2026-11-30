@@ -91,9 +91,15 @@ starting.
      then puts the round's samples and every sample carried from earlier rounds into one new folder
      for the review.
    - **Review:** another agent sees only the worktree's standards README, every standards file the
-     refinement changes, each other standards file a changed claim names as deciding a gap, and the
-     samples folder. It reports each finding with the claim's heading and tier, lists any imperative
-     left in the changed files, and names the claims whose wording left it unsure. In round 1 a
+     refinement changes, the samples folder, and each other standards file whose claims could catch
+     a gap a changed claim or scope bullet covers: each file a changed claim names as deciding a
+     gap, each file the standards README loads for every task a changed file covers, such as
+     `correctness.md` for code, and each file found by searching the standards folder for the
+     situations the changed text describes, such as a silent fallback, rather than for its wording.
+     A gap two files grade at different tiers is graded at the higher one, so a replay that leaves
+     out the file with the higher claim reports the lower tier as settled. It reports each finding
+     with the claim's heading and tier, lists any imperative left in the changed files, and names
+     the claims whose wording left it unsure. In round 1 a
      second reviewer gets the same inputs with `HEAD`'s version of each changed file in place of the
      draft, written with `git -C <worktree> show HEAD:<path>` into a `mktemp -d` folder, so step 8
      can say which planted problems the old wording already caught. Only the first reviewer is
