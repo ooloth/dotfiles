@@ -156,7 +156,8 @@ def machine(tmp_path: Path, stubs: Path) -> Machine:
         "REX_LOG": str(tmp_path / "rex.log"),
         "GH_LOG": str(tmp_path / "gh.log"),
         "REX_SESSIONS": WORKERS,
-        "REX_SESSION": "session:workers",
+        # Rex sets REX_BLOCK, the pane's id, in every pane it opens, and not REX_SESSION
+        "REX_BLOCK": "block:pane",
         "TMUX": "",
     }
     m = Machine(home=home, clone=clone, remote=remote, env=env)
@@ -236,6 +237,15 @@ def test_outside_rex_nothing_is_prepared(machine: Machine) -> None:
     result = machine.prepare(TMUX="tmux-socket,1,0")
     assert result.returncode == 1
     assert output(result)["step"] == "rex"
+    assert machine.worktrees() == []
+
+
+def test_outside_a_rex_pane_nothing_is_prepared(machine: Machine) -> None:
+    result = machine.prepare(REX_BLOCK="")
+    assert result.returncode == 1
+    out = output(result)
+    assert out["step"] == "rex"
+    assert "REX_BLOCK" in out["error"]
     assert machine.worktrees() == []
 
 

@@ -109,7 +109,7 @@ to work around.
 
 Each of my pull requests whose next step includes "Reply to feedback" gets a session that runs
 `review-pr-comments-converge` on it, so its report is waiting when I look. Prepare only in Rex:
-when `TMUX` is non-empty or `REX_SESSION` is empty, prepare nothing and say so above the table. A
+when `TMUX` is non-empty or `REX_BLOCK` is empty, prepare nothing and say so above the table. A
 pull request whose head is on a fork (`isCrossRepository`) is never prepared, because the session's
 checkout helper refuses one, so say above the table that it is left to me. Read the `use-rex` skill
 before the first `rex` command in a check.

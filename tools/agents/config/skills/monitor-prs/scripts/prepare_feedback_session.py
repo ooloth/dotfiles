@@ -8,7 +8,7 @@
 monitor-prs runs this for each of my pull requests it prepares, after deciding the pull request
 needs it and that no tab for it is open. Working in my clone at ~/Repos/<owner>/<name>, it:
 
-1. Refuses outside Rex (TMUX set, or REX_SESSION empty).
+1. Refuses outside a Rex pane (TMUX set, or REX_BLOCK empty).
 2. Finds the clone's remote whose URL points at the pull request's repo.
 3. Fetches the head branch, without ever waiting on a credential prompt, giving up after 60 s.
 4. Removes this pull request's earlier worktrees under .claude/worktrees/pr-<number>-*, with their
@@ -115,8 +115,9 @@ def failure(result: subprocess.CompletedProcess[str]) -> str:
 def check_rex() -> None:
     if os.environ.get("TMUX"):
         raise NotPrepared("rex", "TMUX is set: sessions are prepared only in Rex")
-    if not os.environ.get("REX_SESSION"):
-        raise NotPrepared("rex", "REX_SESSION is empty: sessions are prepared only in Rex")
+    # Rex sets REX_BLOCK, the pane's id, in every pane it opens. It does not set REX_SESSION.
+    if not os.environ.get("REX_BLOCK"):
+        raise NotPrepared("rex", "REX_BLOCK is empty: sessions are prepared only in Rex")
 
 
 def find_clone(target: PrTarget) -> Clone:

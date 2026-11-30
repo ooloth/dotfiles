@@ -164,7 +164,7 @@ this session. When `TMUX` is set, run:
 tmux new-window -d -n <worktree name> -c <repo root> "bash ~/Repos/ooloth/dotfiles/tools/claude/cc.bash --unattended --session-id <build session ID> -w <worktree name> '/factory-ticket-to-pr build <owner/repo#issue> <run-id>'"
 ```
 
-and confirm with `tmux list-windows` that the window exists. Otherwise, when `REX_SESSION` is set,
+and confirm with `tmux list-windows` that the window exists. Otherwise, when `REX_BLOCK` is set,
 run:
 
 ```
