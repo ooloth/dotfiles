@@ -206,17 +206,12 @@ because install scripts run wherever the package is installed.
    - **CI.** The check neither builds nor tests. Read the PR's check results
      (`gh pr checks <n> -R <owner>/<repo>`). A failing check rules out Approve. Name a skipped or
      pending check in the "Looks Good" line, so the reader knows the Approve did not rest on it.
-   - **Tests CI may not have run.** When you cannot tell from the checks whether the tests ran
-     against the new version, run the tests that exercise the bumped package yourself, in a copy
-     of the PR head that touches no checkout:
-
-     ```bash
-     dir="$(mktemp -d)" && gh api repos/<owner>/<repo>/tarball/<head-sha> > "$dir/src.tar.gz" \
-       && mkdir "$dir/src" && tar -xzf "$dir/src.tar.gz" -C "$dir/src" --strip-components=1
-     ```
-
-     Install and test inside `$dir/src` with the project's own commands. Never install or run tests
-     in a checkout of the reviewed repository, because other steps are reading its files.
+   - **Tests CI may not have run.** Nothing in this review installs a dependency update's head or
+     runs its tests on this machine. Installing a release, or importing it in a test, runs its
+     code here with the user's credentials, which is the attack this step exists to catch. When
+     you cannot tell from the checks whether the tests ran against the new version, name that gap
+     in the "Looks Good" list, and the verdict is Comment at most. The user can run the tests
+     where they choose.
 
 4. **Report in Step 4's format.** A flag that survives step 3 is a finding. Anchor it on the
    lockfile line of that entry's `version`, which is in the diff. A clean run is the evidence for
@@ -440,7 +435,7 @@ Instructions:
 5. Read the unchanged files the diff calls or imports, to see existing patterns and available utilities.
 
 Approach check — ask this first:
-Score every option, the PR's included, against every property. Name each step between the change and the problem it serves; a step you cannot name is a gap. Settle each score by reading, or by running something where the rule you were given on running a PR's code allows it. A score that turns only on an assumption nothing you can read or run settles is scored as if the assumption holds, and the verdict is conditional on it, as Assumptions below says. Any other score you cannot settle is a ❌, and Decided by says why. A rejection the Context records is a claim to check against the code, not proof the option was weighed.
+Score every option, the PR's included, against every property. Name each step between the change and the problem it serves; a step you cannot name is a gap. Settle each score by reading, or by running something where the rule you were given on running a PR's code allows it. A score that turns only on an assumption nothing you can read or run settles is scored both ways: the Options table shows it as if the assumption holds, and you rescore every cell the assumption touches, in every option's row, as if it does not. When the winner or the verdict differs between the two, the verdict is conditional on that assumption, as Assumptions below says, and Decided by gives both outcomes. Any other score you cannot settle is a ❌, and Decided by says why. A rejection the Context records is a claim to check against the code, not proof the option was weighed.
 
 Pick one verdict, or two conditional on an assumption as Assumptions below says:
 - `sound`: the PR's option wins, and `rethink` below does not hold.
@@ -454,7 +449,7 @@ After your findings, write the approach section in exactly this shape, as plain 
 
 `## What a good fix must achieve 🎯`: a table with an empty first header, a `Property` column and a `Category` column, one row per binding property, numbered `P1`, `P2` and so on, each in one line. When Recorded decisions carries the ticket's own numbered properties, the table starts with those that bind, under the ticket's numbers, and the properties you add are numbered after them, so one label means one property across the ticket and the review. `Category` is `🛡️ Safety`, `⚡ Performance` or `🙂 Experience`.
 
-`## Assumptions 🤔`: only those that, if wrong, would change which option wins. A premise the PR, the ticket or the commit messages state but the repo does not record, such as where or how the system runs, is an assumption even when the author states it as fact, and the PR's own premise is the first one to list. Write what you observed about each into its wording rather than labelling it checked or unchecked. Number them `A1`, `A2` and so on. An assumption that would change the verdict if it is wrong, and that nothing you can read or run settles, is a question for the author: report it as a `?` finding that asks it, and write the verdict as conditional on it, such as `# Approach: sound with gaps if A1 holds, rethink if not`. Only when there are some.
+`## Assumptions 🤔`: only those that, if wrong, would change which option wins. A premise the PR, the ticket or the commit messages state but the repo does not record, such as where or how the system runs, is an assumption even when the author states it as fact, and the PR's own premise is the first one to list. Write what you observed about each into its wording rather than labelling it checked or unchecked. Number them `A1`, `A2` and so on. Decide whether one changes the verdict by the rescoring above, never by judging whether it is likely to hold: say for each what would win if it is false. An assumption that would change the verdict if it is wrong, and that nothing you can read or run settles, is a question for the author: report it as a `?` finding that asks it, and write the verdict as conditional on it, such as `# Approach: sound with gaps if A1 holds, rethink if not`. Only when there are some.
 
 `## Constraints 🧱`: facts about the code or environment that limit which options can work, each one read in the code or config or seen in a run. A claim taken from the PR or the ticket is never a constraint. Only when there are some.
 
@@ -1366,13 +1361,14 @@ callout, which addresses an author.
   and there are findings, ask which to fix on the PR's branch, or the rethink choice when the
   Approach verdict is handled as `rethink`. The answer naming the fixes also approves committing
   them and pushing them to the PR's branch, merging trunk in first when the branch conflicts, never
-  rebasing. Recheck the fix commits by running Step 1a and the project's
-  checks and tests again at the new head, even when the fixes edit source files, and run
-  `wrap-up-codebase` on the fix commits, applying its fixes and putting its asks to the user,
-  before anything is pushed. Do not rerun the review agents: the commits answer this review's
-  findings, and a change gets one review round. Then, unless the rethink choice ended the review,
-  ask the posting question below. Its "yes" means Approve, or Comment when the user leaves unfixed
-  a `must` that counts toward the verdict, and that Comment names the `must` in its body.
+  rebasing. Recheck the fix commits by running Step 1a and the project's checks and tests again
+  at the new head, even when the fixes edit source files, except that a dependency update's tests
+  run only in CI, as Step 1a says. Run `wrap-up-codebase` on the fix commits, applying its fixes
+  and putting its asks to the user, before anything is pushed. Do not rerun the review agents:
+  the commits answer this review's findings, and a change gets one review round. Then, unless the
+  rethink choice ended the review, ask the posting question below. Its "yes" means Approve, or
+  Comment when the user leaves unfixed a `must` that counts toward the verdict, and that Comment
+  names the `must` in its body.
 - **When the user cannot push,** ask the posting question below. Its "yes" means Comment, with
   the findings in the body, or under `rethink` with only the approach part.
 
@@ -1387,7 +1383,8 @@ separate, unambiguous reply to the posting question before posting anything to G
 
 When the user asks to fix the findings instead of posting, make the fixes through the usual commit
 flow, then return here. Recheck the fix commits by running Step 1a, when it applies, and the
-project's checks and tests again at the new head, and run `wrap-up-codebase` on the fix commits,
+project's checks and tests again at the new head, a dependency update's tests only in CI as Step 1a
+says, and run `wrap-up-codebase` on the fix commits,
 applying its fixes and putting its asks to the user, before anything is pushed, not by rerunning
 the review agents. Any other new commit on the head is checked as "Check what changed since the
 saved state" below says. Draft
