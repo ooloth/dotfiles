@@ -185,36 +185,46 @@ the project).
 
 ### Committing part of a file
 
-When a file has multiple unrelated changes destined for different commits, build each commit in a
-private index. `git add -p` needs a TTY and will not work in this environment, and
-`git commit -- <path>` commits the whole file. A private index also keeps out whatever another
-session has staged in the shared one.
+When a file holds changes destined for different commits, or another session's changes beside
+yours, build the commit in a private index. `git add -p` needs a TTY and will not work in this
+environment, and `git commit -- <path>` commits the whole file. A private index also keeps out
+whatever another session has staged in the shared one.
 
 Steps:
 
-1.  `d="$(mktemp -d)" && git diff <file> > "$d/changes.patch" && echo "$d"`. The directory is new
-    on every run, so another session doing the same can't overwrite the patch or the index. A shell
+1.  `d="$(mktemp -d)" && git show HEAD:<file> > "$d/file" && echo "$d"`. The directory is new on
+    every run, so another session doing the same can't overwrite the file or the index. A shell
     variable doesn't survive to the next command, so copy the printed path into the steps below.
-2.  Edit `<dir>/changes.patch` to keep only the hunk(s) you want — delete unwanted `@@` blocks and
-    their lines, keeping the file headers (`--- a/...` / `+++ b/...`)
-3.  Once the checks have passed, build the index and commit in one command:
+2.  Make only this commit's changes to `<dir>/file`, as edits to the lines that change, so it holds
+    `HEAD`'s text plus those lines and nothing else. Starting from `HEAD` rather than from a diff
+    keeps out every other change, staged or not, even one on the next line to yours, where a diff
+    would put both in one hunk.
+3.  Once the checks have passed, build the index and commit in one command, with `<mode>` taken
+    from `git ls-files -s -- <file>` (usually `100644`):
 
     ```sh
     old=$(git rev-parse HEAD) && GIT_INDEX_FILE=<dir>/index git read-tree "$old" \
-      && GIT_INDEX_FILE=<dir>/index git apply --cached <dir>/changes.patch \
+      && GIT_INDEX_FILE=<dir>/index git update-index --cacheinfo \
+        "<mode>,$(git hash-object -w <dir>/file),<file>" \
       && new=$(git commit-tree "$(GIT_INDEX_FILE=<dir>/index git write-tree)" -p "$old" \
-        -F <message file>) && git update-ref HEAD "$new" "$old"
+        -F <message file>) && git update-ref HEAD "$new" "$old" && echo "$old $new"
     ```
 
     Another session can commit between building the index and committing, and a plain
     `git commit` would then record the older tree on top of its commit, silently undoing its
     change. `update-ref` given `$old` refuses when the branch has moved, so nothing is committed:
-    run the command again. If the patch no longer applies, the other session's commit touched the
-    same lines, so stop and tell the user. `commit-tree` runs no commit hooks, so the checks in step
-    1 of "Your task" are what stand in for them.
-4.  `git reset -q -- <file>`, so the shared index's entry for that file matches the new commit. It
-    names the file, so it changes nothing else in the index. The remaining hunks stay in the working
-    tree for the next commit
+    start again from step 1. `commit-tree` runs no commit hooks, so the checks in step 1 of "Your
+    task" are what stand in for them.
+4.  Bring the shared index's entry for the file up to the new commit without touching anyone
+    else's staged lines, by the same method as step 2: `git show :<file> > <dir>/staged`, make
+    this commit's changes to `<dir>/staged` as edits to the same lines, then
+    `git update-index --cacheinfo "<mode>,$(git hash-object -w <dir>/staged),<file>"`. The entry
+    then holds what was staged plus this commit's lines, so `git diff --cached` shows only the
+    other session's staged changes, and none of yours as a reversal. When nobody had the file
+    staged, `<dir>/staged` holds the text of the commit before yours, and the result is the new
+    commit's. If a line you change differs in `<dir>/staged` from `HEAD`, another session staged a
+    change to that same line: leave the index as it is and tell the user. The working tree is not
+    touched, so every other change stays there for its own commit.
 
 ### Concluding a merge
 
