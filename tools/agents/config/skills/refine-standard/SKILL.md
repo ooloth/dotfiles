@@ -179,8 +179,11 @@ starting.
 
    Then apply exactly the approved text, as edits to the lines that change, never by copying a
    whole file over from the worktree. Other sessions may be editing the same files, such as an
-   index most refinements touch, and a copied file drops their changes with no sign. After
-   applying, `git diff HEAD` shows your changes and theirs, and nothing of theirs lost.
+   index most refinements touch, and a copied file drops their changes with no sign. Before
+   applying, save `git diff HEAD -- <each changed file>` into a `mktemp -d` folder. After applying,
+   the same command holds every changed line the saved copy held, plus the approved edits and
+   nothing else, though lines that sit together may now share one hunk. A line missing or altered
+   means something of theirs was lost: stop and tell the user.
 10. Run the repo's full checks in the step 6 worktree, moved to the checkout's current `HEAD` as
     step 9 moves it if that has moved, so it holds `HEAD` plus exactly the approved text. If the
     `wrap-up-codebase` run that the global instructions require before the commit signal returns an
