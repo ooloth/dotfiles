@@ -158,17 +158,31 @@ themselves, so committing it is harmless by construction rather than by vigilanc
 **Every protected operation checks identity, and permission for the resource it touches, before it
 proceeds.**
 A caller allowed to read their own record cannot read another's by changing an identifier in the
-request. Auth checks are not bypassable by omitting a parameter or header, or by skipping a step of
-a sign-in that has several, such as a second factor. A check that cannot reach an answer, such as
-one whose permission service times out, refuses.
+request. The permission is checked on the identifier the operation acts on, not on a copy read
+separately. A request that names the resource more than once is refused, because the check and the
+operation could each read a different one. Auth checks are not bypassable by omitting a parameter
+or header, or by skipping a step of a sign-in that has several, such as a second factor. A check
+that cannot reach an answer, such as one whose permission service times out, refuses.
+
+**A statement of who can reach a resource counts every way to become an identity that holds
+access.**
+A grant names an identity, and anyone who can act as that identity reaches what it reaches: by
+impersonating it, by minting a token for it, or by running a workload under it, such as a pod that
+runs as a Kubernetes service account. Each of those abilities is itself granted, often at a broader
+scope than the resource, such as a project or folder role that allows creating pods in every
+namespace. So a statement that only certain identities reach a resource, in a design, a decision
+record or a review, holds only once it also names who can act as those identities, and which grants
+above the resource reach it by inheritance. A statement that counts only the grants made on the
+resource itself overstates the boundary, and nothing in it shows that it does.
 
 **Errors don't leak sensitive information.**
 Messages returned to callers don't include sensitive details, such as stack traces, internal paths,
 database schemas, user data, or whether an account exists where the caller could not otherwise learn
-it. Where accounts are not public, a sign-in gives the same answer for an unknown account as for a
-wrong password, and a password reset gives the same answer whether or not the account exists. Each
-takes the same time in both cases, so neither the message nor its timing shows whether an account
-exists.
+it. A request for a resource the caller may not access gets the same answer as a request for one
+that does not exist, so a refusal does not show that the resource exists. Where accounts are not
+public, a sign-in gives the same answer for an unknown account as for a wrong password, and a
+password reset gives the same answer whether or not the account exists. Each takes the same time in
+both cases, so neither the message nor its timing shows whether an account exists.
 
 **Passwords, tokens and encryption use primitives built for the purpose.**
 A password the system stores only to check what a caller presents, or any other such secret short
@@ -263,12 +277,18 @@ holds, has only the permissions its work needs, so a leak or a bug in it can do 
 Broader access, such as admin where read-only suffices or write where read suffices, gives a leak or
 a bug more to damage.
 
-**A new route or operation requires sign-in and a permission check unless it opts out.**
-The check is part of how routes or operations are registered, so one whose author forgot it is
-refused rather than open, and a route meant to be public says so where it is registered. A marker
-each handler has to carry, such as a login-required decorator, counts as the handler calling the
-check itself, and a design where each handler does that passes every other claim until one handler
-forgets.
+**Every route a service exposes has a declared access rule, and the service refuses to start while
+a route has none.**
+A check written inside each handler holds only while every author remembers to write it, and a
+missed one shows nothing until someone reads data they should not. Declaring each route's rule in
+one place the service reads, such as a table of routes or a marker on each route, lets one shared
+check enforce it before any handler runs, and lets the service compare the declarations with the
+routes it actually serves when it starts. A route with no declaration then stops the deploy instead
+of serving, which a test alone does not do where a failing check can still be merged. The comparison
+also refuses a declaration for a route that no longer exists, so the list stays a true account a
+reviewer can read. A route meant to be public declares that it is public, so an open route is one
+someone chose. The exception is a service whose every route has the same rule, applied by one check
+that runs for every request: there is nothing to declare.
 
 **Refused sign-ins and denied permissions are recorded.**
 Each rejected password or one-time code, each refused key or token that never expires, such as an

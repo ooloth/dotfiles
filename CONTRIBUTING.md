@@ -5,8 +5,9 @@ A new script that is run, rather than sourced, is written in Python
 single-file uv script, as decision 008's addendum allows until the root project exists. Two kinds
 stay in shell, as decision 007 and its addendum say:
 
-- **Scripts `u` and setup find by file name:** a tool's `install.bash`, `update.bash`, `link.bash`
-  and `preflight.bash`. The runners look only for those names, so an `update.py` would never run.
+- **Scripts the runners find by file name:** a tool's `install.bash`, which `i` runs through
+  `features/install/tools.bash`, and its `update.bash`, `link.bash` and `preflight.bash`, which `u`
+  runs. The runners look only for those names, so an `update.py` would never run.
 - **The first step of setup on a new Mac**, which runs before Python is installed.
 
 ## Check a change
@@ -36,8 +37,8 @@ installs each header with `uv run --with-requirements`, and a test file in a `te
 no header fails the run. Declare a test's dependencies in its header and nowhere else. Every test
 shares one environment, so a missing declaration shows up only when the file runs on its own with
 `uv run <file>`. The tests beside a skill's scripts have no header: they run with the pytest,
-hypothesis, pydantic, markdown-it-py and youtube-transcript-api that `tests.bash` installs for every
-run.
+hypothesis, pydantic, markdown-it-py, youtube-transcript-api and truststore that `tests.bash`
+installs for every run.
 
 A test that puts a stub or fake tool on `PATH` writes it once per test class or module, in a folder
 it then makes read-only, and keeps everything each test changes in that test's own temporary

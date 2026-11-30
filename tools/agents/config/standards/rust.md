@@ -6,7 +6,9 @@ Rust code meets these standards in addition to the language-agnostic files.
 
 **Error handling uses `anyhow` only.**
 `thiserror` is not used. `?` propagates errors everywhere. `.context("msg")` provides
-human-readable chains. Errors are never silently dropped.
+human-readable chains. Errors are never silently dropped. A fault the code recovered
+from, so that the work still did what it was for, is graded by `observability.md`'s
+Should on recovered faults rather than by this claim.
 
 **Structs hold owned types; functions that only read take references.**
 Struct fields use `String` not `&str`, `Vec<T>` not `&[T]`. Functions that only read

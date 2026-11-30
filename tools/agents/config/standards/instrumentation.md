@@ -51,6 +51,5 @@ of the surrounding code remains clear after instrumentation is added.
 
 - What has to be recorded and why, which belongs to `observability.md`
 - Test code (no logging required)
-- Handling of an error that is an expected outcome rather than a fault, such as
-  an optional file that is absent, where the code says it is expected. A
-  dependency that failed is a fault even when falling back from it is expected.
+- Handling of an error that `observability.md` puts out of scope as an expected
+  outcome rather than a fault

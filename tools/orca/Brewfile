@@ -1,0 +1,2 @@
+tap "stablyai/orca"
+cask "stablyai/orca/orca" # full name: the bare "orca" cask in Homebrew's main repo is a different app
