@@ -1,6 +1,7 @@
-# Sets up three things for every interactive shell: activating the nearest Python venv at startup
-# and on every cd, keeping lines that hold a literal secret out of the history file, and pausing
-# syntax highlighting while zsh can't resolve its folder.
+# Sets up, for every interactive shell:
+#   - activating the nearest Python venv at startup and on every cd
+#   - keeping lines that hold a literal secret out of the history file
+#   - pausing syntax highlighting while zsh can't resolve its folder
 
 function chpwd() {
   activate_venv
@@ -56,17 +57,23 @@ add-zsh-hook zshaddhistory warn_secret_in_history
 # Sets venv to the nearest virtual environment at or above the current directory, or to "". It runs
 # on every shell start and every cd, so it walks up with ${dir:h} rather than starting a dirname
 # subprocess for each level.
+#
+# A venv counts only when its activate script belongs to the current user. A folder above PWD, such
+# as /Users/Shared, can be writable by other accounts, and activating a venv sources its script, so
+# one planted there would run another account's code in this shell. The search goes on upward past
+# a venv it skips. -O goes by the file a link points to, as source does.
 find_venv() {
   local dir="${PWD}"
   venv=""
 
   # Only an absolute path is searched. Each step up one is shorter until it reaches /, which ends
-  # the loop. zsh sets PWD to . when it can't resolve its folder, so nothing is found there.
+  # the loop, so / itself is never searched. zsh 5.9 sets PWD to . when it can't resolve its folder,
+  # as tools/zsh/tests/test_venv.py shows, so nothing is found there.
   while [[ "${dir}" == /?* ]]; do
-    if [[ -f "${dir}/.venv/bin/activate" ]]; then
+    if [[ -f "${dir}/.venv/bin/activate" && -O "${dir}/.venv/bin/activate" ]]; then
       venv="${dir}/.venv"
       return
-    elif [[ -f "${dir}/venv/bin/activate" ]]; then
+    elif [[ -f "${dir}/venv/bin/activate" && -O "${dir}/venv/bin/activate" ]]; then
       venv="${dir}/venv"
       return
     fi
@@ -95,23 +102,29 @@ activate_venv() {
 # Automatically activate appropriate venv when zsh first loads (called again in chpwd hook whenever cwd changes)
 activate_venv
 
-# zsh-syntax-highlighting walks up from PWD to / when it checks whether a typed word is a path, so
-# with a relative PWD, set when zsh can't resolve its folder, the first word typed freezes the
-# shell. Before each prompt this pauses highlighting when PWD turns relative: it saves the current
-# highlighters and empties the list. When PWD is absolute again it puts the saved list back. While
-# PWD stays absolute it leaves the list alone, so a change made after startup is kept. A shell
-# without the plugin has no ZSH_HIGHLIGHT_HIGHLIGHTERS, and the hook changes nothing there.
+# zsh-syntax-highlighting checks whether each typed word is a path by walking up from $PWD/<word>
+# with :h until it reaches / (_zsh_highlight_main_highlighter_check_path, lines 1236-1245 of
+# highlighters/main/main-highlighter.zsh in version 0.8.0). For a word that doesn't start with /, in
+# a folder zsh can't resolve, that path stays relative and never reaches /, so the first such word
+# typed freezes the shell.
+#
+# Before each prompt this pauses highlighting when PWD turns relative: it saves the current
+# highlighters in _pause_highlighting_saved and empties the list. When PWD is absolute again it
+# puts the saved list back and drops the saved copy. While PWD stays absolute it leaves the list
+# alone, so a change made at any other time is kept. A shell without the plugin has no
+# ZSH_HIGHLIGHT_HIGHLIGHTERS, and the hook changes nothing there. Here / counts as absolute, unlike
+# in find_venv's loop, which stops before /: both are right for what each does.
 pause_highlighting_on_relative_pwd() {
   (( ${+ZSH_HIGHLIGHT_HIGHLIGHTERS} )) || return 0
   if [[ "${PWD}" != /* ]]; then
     # Saved only when the pause starts, so a second relative prompt doesn't save the empty list
-    if (( ! ${+highlighters_before_pause} )); then
-      typeset -ga highlighters_before_pause=("${ZSH_HIGHLIGHT_HIGHLIGHTERS[@]}")
+    if (( ! ${+_pause_highlighting_saved} )); then
+      typeset -ga _pause_highlighting_saved=("${ZSH_HIGHLIGHT_HIGHLIGHTERS[@]}")
     fi
     ZSH_HIGHLIGHT_HIGHLIGHTERS=()
-  elif (( ${+highlighters_before_pause} )); then
-    ZSH_HIGHLIGHT_HIGHLIGHTERS=("${highlighters_before_pause[@]}")
-    unset highlighters_before_pause
+  elif (( ${+_pause_highlighting_saved} )); then
+    ZSH_HIGHLIGHT_HIGHLIGHTERS=("${_pause_highlighting_saved[@]}")
+    unset _pause_highlighting_saved
   fi
 }
 

@@ -11,9 +11,9 @@
 # The repo root is an extra search path, so a test that loads a script by its file path can still
 # import the script's types for its annotations, as `tools.github.repo_settings`. It is a flag
 # because ty 0.0.85, run as below, did not apply the same path set as `extra-paths` in ty.toml.
-# tools/claude and features/auth are too, because statusline.py imports provider_switch.py and
-# auth.py imports login_lock.py beside them by their bare names, which Python finds there when it
-# runs the script.
+# tools/claude, features/auth and tools/zsh/tests are too, because statusline.py imports
+# provider_switch.py, auth.py imports login_lock.py and the zsh hook tests import hooks_fixtures.py
+# beside them by their bare names, which Python finds there when it runs the script.
 #
 # ty runs from a real virtualenv under .cache/ rather than through `uv run --with`, because uv
 # links --with packages into its environment from elsewhere and ty does not follow that link: it
@@ -35,4 +35,5 @@ uv pip install --quiet --python "${env_dir}" "ty==${TY_VERSION}" pytest pyyaml h
   beartype 'markdown-it-py>=4,<5' 'youtube-transcript-api>=1,<2' 'truststore==0.10.5' 'pydantic==2.14.3'
 "${env_dir}/bin/ty" check --python "${env_dir}" --project "${DOTFILES}" \
   --extra-search-path "${DOTFILES}" --extra-search-path "${DOTFILES}/tools/claude" \
-  --extra-search-path "${DOTFILES}/features/auth" "${DOTFILES}"
+  --extra-search-path "${DOTFILES}/features/auth" --extra-search-path "${DOTFILES}/tools/zsh/tests" \
+  "${DOTFILES}"
