@@ -178,15 +178,24 @@ is independent of the plan and the builder's reasoning. It still reads the PR de
 ticket with its comments, as `review-code`'s Step 2 does for any review. It runs `review-code` on
 the PR, posts nothing, and returns `review-code`'s report word for word.
 
-Send every finding to the builder in the reviewer's words. Settle each `?` question
-under "Decisions nobody made" first. A finding that the approach or design should change is a
-change to the plan: before sending it, post the ticket comment the global `CLAUDE.md` asks for,
-saying what changes and which step of the chain it changes. A finding the builder shows to be
-wrong, with a command it ran, is left unchanged, with that evidence beside it. Run the checks and
-step 6's proof again. Run `wrap-up-codebase` on the fix commits, as the global `CLAUDE.md` does
-before every push, send its fixes to the builder, and settle each of its asks under "Decisions
-nobody made". Then push. The review gets one round, as the global `CLAUDE.md` says, so no
-review follows the fixes.
+Settle each `?` question under "Decisions nobody made" first. A conditional Approach verdict then
+takes the branch that answer picks.
+
+When the Approach verdict is handled as `rethink`, as `review-code`'s "What each Approach verdict
+does" lists, send no finding to the builder. A fix to code the review says to replace is wasted,
+and a rework made now would ship with no review of its own. Post the review comment described
+below, saying in its first line that the review judged the approach needs a rethink and that no
+finding was fixed, record the same in `run.md`, and go to step 9. Reworking or closing the PR is
+left to the user at the draft PR.
+
+Otherwise, send every finding to the builder in the reviewer's words. A finding that the approach
+or design should change is a change to the plan: before sending it, post the ticket comment the
+global `CLAUDE.md` asks for, saying what changes and which step of the chain it changes. A finding
+the builder shows to be wrong, with a command it ran, is left unchanged, with that evidence beside
+it. Run the checks and step 6's proof again. Run `wrap-up-codebase` on the fix commits, as the
+global `CLAUDE.md` does before every push, send its fixes to the builder, and settle each of its
+asks under "Decisions nobody made". Then push. The review gets one round, as the global
+`CLAUDE.md` says, so no review follows the fixes.
 
 Then post one comment on the PR headed `Automated review`, holding the report inside a collapsed
 `<details>` block, with the commit that fixed each finding below it.

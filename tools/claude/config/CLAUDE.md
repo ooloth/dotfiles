@@ -478,7 +478,9 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      Open items.
    - **A change gets one review round.** A session whose commits answer a review's findings starts
      no further review of them. Its fixes ship on its own checks and manual verification, because
-     each fresh review finds something and so never ends the rounds by itself.
+     each fresh review finds something and so never ends the rounds by itself. A rework along a
+     review's `rethink` verdict is the exception: it replaces the approach the review judged rather
+     than answering its findings, so it is a new change and gets its own review round.
 10. Repeat for the remaining changes
 11. Before closing, ask: did this work establish an invariant that must always hold, or a reusable
     standard for approaching this kind of problem? If not, say nothing. If so, offer to record it in

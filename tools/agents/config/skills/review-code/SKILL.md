@@ -445,7 +445,7 @@ Score every option, the PR's included, against every property. Name each step be
 Pick one verdict, or two conditional on an assumption as Assumptions below says:
 - `sound`: the PR's option wins, and `rethink` below does not hold.
 - `sound with gaps`: the PR's option wins, but it fails properties that fixes inside it can meet.
-- `better option exists`: merging the PR solves the problem and leaves the code better than before, but another option scores better. The approach section says what switching to it would cost.
+- `better option exists`: merging the PR solves the problem and leaves the code better than before, but another option scores better. This holds even when the PR's option also has gaps a fix inside it could meet, and those gaps are then ordinary findings. The approach section says what switching to it would cost.
 - `rethink`: merging the PR would leave the problem unsolved or the code worse, and no fix inside its approach changes that. This holds even when the PR's option scores best, and then the winning option may be no change. The approach finding names the property it fails, the standards claim or ticket property that binds it with its tier (or "no claim" and the harm), and what switching to the winning option would cost.
 
 After your findings, write the approach section in exactly this shape, as plain Markdown:
@@ -1260,8 +1260,9 @@ there is no Approach verdict, and none of these rules applies.
   option beat the others, from Decided by, or credits a choice from Looks Good when Decided by names
   no option it beat.
 - **`sound with gaps`:** each gap is an ordinary finding, and Step 5 posts as usual.
-- **`better option exists`:** no finding; the Approach section carries the winning option and what
-  switching to it would cost. Step 5 posts as usual, with the option offered for later, and offers
+- **`better option exists`:** no approach finding; the Approach section carries the winning option
+  and what switching to it would cost. Any gaps in the PR's own option are ordinary findings. Step
+  5 posts as usual, with the option offered for later, and offers
   it as a ticket after posting. `review-converge` notes it in its report.
 - **`rethink`:** the approach finding is row 1 whatever its severity. Wherever Step 5 would ask
   which findings to fix, on the user's own PR or a bot's PR the user can push to, it asks the
@@ -1285,7 +1286,7 @@ there is no Approach verdict, and none of these rules applies.
 - A finding What each Approach verdict does puts in row 1 goes there whatever its severity.
 - An approach finding is graded like any other, by the tier of the claim it breaks. A `rethink`
   whose failed property no Must or ticket property binds is a `should` or a `?` row, not a `must`.
-  A `better option exists` verdict adds no finding: the Approach section carries it.
+  A `better option exists` verdict adds no approach finding: the Approach section carries it.
 - Severity column values: `must`, `should`, `consider`, `?` (open question). Order rows by severity.
   A finding an agent graded against a standards claim takes that claim's tier as its severity. A
   finding no claim covers, such as a broken project invariant or a defect no standard names, takes
