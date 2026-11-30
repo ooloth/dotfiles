@@ -1,6 +1,6 @@
 ---
 name: review-code
-description: Standalone code review for any scope — PR number, branch, file paths, or current changes. Synthesizes intent, runs up to 13 parallel specialized agents (fewer for a Markdown-only diff), plus one that checks rule consistency when instruction files change, one that checks, when the base branch has moved since the fork, whether the PR still relies on what it changed and where the PR's edits land, one that checks whether merging another open PR that shares its files would undo its edits, one that checks that every assertion the change removes from the tests is still made or dropped for a stated reason, one that checks every claim the change's prose makes against the system it describes, one that checks that removed prose took nothing a reader needs, and one that runs a PR's own verification steps and the checks the PR's author would run, base against head, and presents a walkthrough of what the change does, a verdict on whether its approach is right, and actionable findings with a verdict. A dependency update (Dependabot, Renovate, any lockfile change) gets a check of each release it adopts instead. For PR scope, optionally posts the review to GitHub with inline comments.
+description: Standalone code review for any scope — PR number, branch, file paths, or current changes. Synthesizes intent, runs up to 13 parallel specialized agents (fewer for a Markdown-only diff), plus one that checks rule consistency when instruction files change, one that checks, when the base branch has moved since the fork, whether the PR still relies on what it changed and where the PR's edits land, one that checks whether merging another open PR that shares its files would undo its edits, one that checks that every assertion the change removes from the tests is still made or dropped for a stated reason, one that checks every claim the change's prose makes against the system it describes, one that checks that removed prose took nothing a reader needs, and one that runs a PR's own verification steps and the checks the PR's author would run, base against head, and presents a summary of what the change does, its approach scored against the other options, and actionable findings with a verdict. A dependency update (Dependabot, Renovate, any lockfile change) gets a check of each release it adopts instead. For PR scope, optionally posts the review to GitHub with inline comments.
 argument-hint: '[pr number, branch name, file paths, or nothing for current branch]'
 allowed-tools: Bash Read Grep Glob Agent Write
 effort: high
@@ -402,11 +402,7 @@ Also check for drift:
 For each gap: what the stated intent says | what the implementation actually does | what's missing or misaligned
 If implementation matches intent: report "Implementation aligns with stated intent."
 
-After your findings, write a walkthrough under the heading `Walkthrough`, for a reader who has not seen the PR, the ticket or the code. The final review report puts it before every finding, so the reader understands the change before judging it. Write plain sentences:
-- Problem: what is broken, missing or needed, and why it matters.
-- Approach: how the change solves it, then `Alternatives recorded as rejected:` with each one the Context records and the reason given, or "none recorded". Never say an alternative was considered: the record shows only what someone wrote down, not what they weighed.
-- The change, part by part: each area of the diff in the order a reader should take it, what it does and how it connects to the others. Number the parts W1, W2, … so findings can name the part they affect.
-Mark each sentence `[stated]` when only the PR, the ticket or the commit messages say it, or `[seen]` when you confirmed it in the diff. End with `Where the story and the diff differ:` and each difference, or "none".
+After your findings, write a summary under the heading `Summary`, for a reader who has not seen the PR, the ticket or the code. The final review report puts it before every finding, so the reader understands the change before judging it. It is one paragraph in plain sentences: the problem the change addresses and why it matters, then what the change does about it. Mark a sentence `[stated]` when only the PR, the ticket or the commit messages say it and the diff does not confirm it. Then write `Where the description and the diff differ:` and each difference, or "none".
 ```
 
 ---
@@ -418,7 +414,7 @@ Mark each sentence `[stated]` when only the PR, the ticket or the commit message
 ```
 Question: Does the stated problem name the real need, is this approach right for it, is it the simplest correct solution, and would delivering it as several smaller changes have paid for itself?
 
-**Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence. End with the approach verdict line and candidates table described below.**
+**Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence. End with the approach section described below.**
 
 Context:
 [insert synthesized intent block]
@@ -431,20 +427,31 @@ Instructions:
 2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/, style guides) — CLAUDE.md is already loaded. Use them to inform your review.
 3. Before reading the diff, check the Problem and write down what a solution needs:
    - The Problem line is the author's framing. Read the code and docs it describes, at the Base ref, and check its premise: is the thing it calls broken or missing actually so, and is it the cause or only a symptom?
-   - List the properties a solution must have, derived from what the system does, each marked safety, performance or experience. Write them before you look at how the change solves the problem, so the change cannot set the bar it is judged against.
-   - List the approaches a competent engineer would weigh for this problem, the one the Context describes included, also before reading the diff. A candidate earns a place only if such an engineer could have chosen it. Do not add a weak option to fill the list, and say so when no candidate but the chosen one qualifies.
+   - List the properties a solution must have, derived from what the system does, each marked safety, performance or experience. Keep only the properties that bind. Write them before you look at how the change solves the problem, so the change cannot set the bar it is judged against.
+   - List the options a competent engineer would weigh for this problem, the PR's own included, also before reading the diff. An option earns a place only if such an engineer could have chosen it. Do not add a weak option to fill the list.
 4. Run the diff command from Context to read what changed.
 5. Read the unchanged files the diff calls or imports, to see existing patterns and available utilities.
 
 Approach check — ask this first:
-Score every candidate, the chosen approach included, against your property list. Name each step between the change and the problem it serves; a step you cannot name is a gap. Mark each other candidate `recorded` when the Context's Recorded decisions or the PR reject it, saying whether the reason given holds against the code, or `not recorded`. A recorded rejection is a claim to check, not proof the option was weighed. A candidate, recorded or not, that meets a property the chosen approach fails and fails none it meets is the alternative a `wrong` verdict names.
+Score every option, the PR's included, against every property. Name each step between the change and the problem it serves; a step you cannot name is a gap. Settle each score by reading or running something. A score you cannot settle is a ❌, and Decided by says why. A rejection the Context records is a claim to check against the code, not proof the option was weighed.
 
-After the verdict line, give the candidates as a table: candidate | recorded or not recorded | the properties where it and the chosen approach differ.
+Pick one verdict:
+- `sound`: the PR's option wins.
+- `sound with gaps`: the PR's option wins, but it fails properties that fixes inside it can meet.
+- `better option exists`: merging the PR solves the problem and leaves the code better than before, but another option scores better.
+- `rethink`: merging the PR would leave the problem unsolved or the code worse, and no fix inside its approach changes that. The approach finding names the property it fails, the standards claim or ticket property that binds it with its tier (or "no claim" and the harm), and what switching to the winning option would cost.
 
-After your findings, give one line, `Approach verdict: sound`, `Approach verdict: sound with gaps` or `Approach verdict: wrong`, then its reasons:
-- sound with gaps: the approach holds but misses properties that fixes inside it can meet. Name each.
-- wrong: the approach, or the problem it answers, fails a property that no fix inside this approach can meet. Name the property, the standards claim or ticket property that binds it with its tier (or "no claim" and the harm), an alternative concrete enough to start on, and what switching would cost. If the Context's Recorded decisions rejected that alternative, say so and give the argument the record did not weigh.
-An alternative that is only nicer does not make the approach wrong. Report it as an ordinary finding, if at all.
+After your findings, write the approach section in exactly this shape, as plain Markdown:
+
+`# Approach: <verdict>`, then one paragraph saying what the winning option does and why it wins.
+
+`## What a good fix must achieve 🎯`: a table with an empty first header, a `Property` column and a `Category` column, one row per binding property, numbered `P1`, `P2` and so on, each in one line. `Category` is `🛡️ Safety`, `⚡ Performance` or `🙂 Experience`.
+
+`## Options ⚖️`: a table with `Option`, then one column per property (`P1`, `P2`, …), then `Leaves behind`, and nothing else. The winning option is the first row, in bold, starting with 🏆 and ending in "(chosen)". The PR's option ends in "(this PR)", and is the first row when it wins. Every cell is ✅ or ❌. A `Leaves behind` cell is ✅ when the option adds nothing a maintainer keeps in mind that a property does not need, and otherwise ❌ followed by what it adds.
+
+`## Decided by 🧭`: one short paragraph reasoning through what separated the options, including when they all score ✅. Say which options the Context records as rejected and whether each reason holds, and say which options nobody wrote down. Never say an option was considered: the record shows only what someone wrote down, not what they weighed.
+
+`## Deferred ⏳`: only when a better change lies outside this PR's scope, such as a fix to a deeper cause.
 
 Simplicity check — ask this next:
 What is the minimum code that correctly solves the stated problem? Compare it to what was written. If the answer is substantially less, that gap is the most important finding. Look for:
@@ -457,7 +464,6 @@ Ground every observation in the actual code and the problem being solved. Don't 
 
 Slicing check: would delivering this as several smaller changes, each mergeable and verifiable end to end on its own, have paid for itself (the two `deployment.md` Shoulds named in step 1)? If so, name the cut points: which files and modules go in each, in what order, and what running the system would verify each by. Judge size by the designs a reviewer must weigh, not by lines; tests and fixtures count for little.
 
-If a simpler or better approach exists: describe it concretely, explain what makes it better, and note the cost of switching.
 For slicing: report the cut points, or "Splitting would not have paid for itself" and why in one line.
 ```
 
@@ -1099,10 +1105,10 @@ is the user.
 choice arrive as five findings with no cause named. When two or more surviving findings come from
 one choice in the approach, or from the problem framing, add a finding that names that choice. It
 is graded like any other finding, by the claim it breaks, and the findings it causes are listed in
-its detail. When Agent 2 judged the approach sound and a shared cause shows otherwise, the Approach
-section in Step 4 gives both, and the verdict there is yours.
+its detail. When a shared cause contradicts Agent 2's verdict or scores, correct them in the
+Approach section in Step 4 and say why there. The verdict there is yours.
 
-**Check the walkthrough.** Correct any part of Agent 1's walkthrough that another agent's verified
+**Check the summary.** Correct any sentence of Agent 1's summary that another agent's verified
 evidence contradicts.
 
 Only carry verified findings into Step 4, and the questions for claims you could not run.
@@ -1110,10 +1116,10 @@ Only carry verified findings into Step 4, and the questions for claims you could
 ## Step 4: Present findings
 
 The report answers two questions, in this order. First: what is this change, and is its approach
-right? The reader needs that before any finding makes sense, and a wrong approach makes the other
-findings secondary. Then: what should change? That part is a prioritized action list, not a
-categorized findings report. On Step 1a's path, the report starts at the verdict, because a
-dependency update's approach is the update itself.
+right? The reader needs that before any finding makes sense, and an approach that needs a rethink
+makes the other findings secondary. Then: what should change? That part is a prioritized action
+list, not a categorized findings report. On Step 1a's path, the report starts at the verdict,
+because a dependency update's approach is the update itself.
 
 **First, reconcile with the earlier reviews fetched in Step 1.** Both paths reach this step, the
 agents' and Step 1a's. Read each earlier finding and open question, and give it one verdict:
@@ -1144,18 +1150,16 @@ the sentence under the verdict says overlapping PRs were not checked.
 ## Code Review
 
 ### What this change does
-[The walkthrough from Agent 1, as corrected in Step 3.5: Problem, Approach, then the parts W1, W2,
-… in reading order. Drop the `[seen]` marks and keep `[stated]` on each sentence the diff does not
-confirm. Then the differences between the author's story and the diff, or leave that line out when
-there are none. When Agent 1 errored or never ran, write Problem and Approach from the intent block,
-mark every sentence `[stated]`, and say the walkthrough was not checked against the diff.]
+[Agent 1's summary paragraph, as corrected in Step 3.5, then where the description and the diff
+differ, or leave that line out when they agree. When Agent 1 errored or never ran, write the
+paragraph from the intent block, mark every sentence `[stated]`, and say it was not checked against
+the diff.]
 
-### Approach: [sound | sound with gaps | wrong]
-[For "sound", nothing. For "sound with gaps", each gap in a sentence. For "wrong", the property the
-approach fails and the claim that binds it, the alternative, what switching would cost, and any
-recorded decision this challenges. Name the shared-cause finding here when Step 3.5 added one.
-Then Agent 2's candidates table whenever it lists a candidate besides the chosen approach, so the
-reader sees which alternatives the author recorded and which nobody wrote down.]
+### Approach: [sound | sound with gaps | better option exists | rethink]
+[Agent 2's approach section, as corrected in Step 3.5, in its exact shape: the paragraph, then
+What a good fix must achieve 🎯, Options ⚖️, Decided by 🧭, and Deferred ⏳ when it has one, each
+heading one level below this one. Name the shared-cause finding in Decided by when Step 3.5 added
+one.]
 
 ### Verdict: [Approve | Request Changes | Comment]
 [One sentence on what to do next]
@@ -1174,7 +1178,7 @@ reader sees which alternatives the author recorded and which nobody wrote down.]
 
 **1. `file:line` — [imperative: what to do]** *(must)*
 
-[Open with the walkthrough part it affects ("In W2,"). Then 1–3 sentences. Explain why this matters — what breaks, degrades, or becomes harder if left unfixed. Then describe what work you did to verify the claim: which file or function you read, which command you ran, what the output showed. Use hedging language ("no guard visible in the surrounding context", "appears to", "may") if confidence is less than certain, except for a claim about how the code behaves that Step 3.5 checked, which is stated as run or asked as a `?` row.]
+[1–3 sentences. Explain why this matters — what breaks, degrades, or becomes harder if left unfixed. Then describe what work you did to verify the claim: which file or function you read, which command you ran, what the output showed. Use hedging language ("no guard visible in the surrounding context", "appears to", "may") if confidence is less than certain, except for a claim about how the code behaves that Step 3.5 checked, which is stated as run or asked as a `?` row.]
 
 **2. `file:line` — [imperative: what to do]**
 
@@ -1233,15 +1237,10 @@ come back clean.]
 **Formatting rules:**
 
 - The table is a scannable index only — one row per finding, action phrased as an imperative.
-- Each finding's detail opens by naming the walkthrough part it affects, such as "In W2,", or
-  "In the approach," for a finding about the approach itself. On Step 1a's path there is no
-  walkthrough, so details open as the template's other text says.
-- When the Approach verdict is wrong, the approach finding is row 1 whatever its severity, and each
-  finding the alternative would remove gets `(moot if the approach changes)` after its action, so
-  nobody polishes code that is about to be replaced.
-- An approach finding is graded like any other, by the tier of the claim it breaks. A wrong
-  approach whose failed property no Must or ticket property binds is a `should` or a `?` row, not a
-  `must`.
+- When the Approach verdict is `rethink`, the approach finding is row 1 whatever its severity.
+- An approach finding is graded like any other, by the tier of the claim it breaks. A `rethink`
+  whose failed property no Must or ticket property binds is a `should` or a `?` row, not a `must`.
+  A `better option exists` verdict adds no finding: the Approach section carries it.
 - Severity column values: `must`, `should`, `consider`, `?` (open question). Order rows by severity.
   A finding an agent graded against a standards claim takes that claim's tier as its severity. A
   finding no claim covers, such as a broken project invariant or a defect no standard names, takes
@@ -1432,11 +1431,13 @@ On any answer other than "skip":
     as short and plain; never "at your discretion", "non-blocking", "entirely your call" or
     "optional suggestions". A bot made no
     choice to credit, so its PR gets the verdict alone.
-  - **The approach:** when Step 4's Approach verdict is `sound with gaps` or `wrong`, its reasons,
-    written for the author as the tone guidance below says. A `wrong` verdict comes before every
-    other part after the verdict, because fixing the rest is wasted work if the approach changes.
-    The What this change does section never goes in the body: the author wrote the PR and needs
-    no account of it.
+  - **The approach:** when Step 4's Approach verdict is not `sound`, the properties that decided it
+    and the option that wins, in plain sentences for the author as the tone guidance below says.
+    Under `better option exists` it is an option for later, not a request ("This works and leaves
+    the code better. If you come back to it, …"). Under `rethink` it comes before every other part
+    after the verdict, and any finding that supports the rethink, such as a false premise, goes
+    here as one of its reasons. The What this change does section never goes in the body: the
+    author wrote the PR and needs no account of it.
   - **What the approval rests on:** when the review approves a dependency update, one bullet per
     check that ran, with its result at the head the review is pinned to. These are Step 1a's
     checks, such as the releases adopted, the advisories fixed and introduced, breaking changes
@@ -1479,12 +1480,12 @@ On any answer other than "skip":
   PR. Which findings were re-checked after a head move goes in the report to the user, not the
   body.
 
-  The author never sees the walkthrough, so the body and inline comments carry none of its
-  labels: no "W2", and no `(moot if the approach changes)`. Say the part in plain words where it
-  matters, and say a moot finding's condition as a clause, such as "this only matters if you keep
-  the assertion".
-- Collect every finding whose line is in the PR's diff as an inline comment, except on a bot's PR,
-  where it goes in the body. GitHub accepts inline
+- **Under a `rethink` verdict, post the body alone, with no inline comments.** A line comment tells
+  the author "fix these and we're done", which contradicts asking them to rework the approach, and
+  it spends their time on code that is going away. Line-level notes belong to the next version.
+  The user still sees every finding in the Step 4 report.
+- Otherwise, collect every finding whose line is in the PR's diff as an inline comment, except on a
+  bot's PR, where it goes in the body. GitHub accepts inline
   comments only on lines the diff shows. The reviewer files no ticket for a gap the author can fix.
 - Pin the review to the saved head: the one from Step 1, or the new head once a head move has
   updated the saved state. The comments then stay on the code you reviewed, and the check above
@@ -1523,7 +1524,9 @@ uv run <skill-base-dir>/scripts/post_review.py <pr-number> <review.json> --repo 
   cannot land on a same-numbered PR in whatever repo the shell is in.
 - **After posting, offer tickets only for gaps the author cannot fix in this PR:** one that needs
   another repository, another team's code, or a decision the author cannot make. Left to the
-  author, such a gap has no owner, and the review comment is buried once the PR merges. Name each
+  author, such a gap has no owner, and the review comment is buried once the PR merges. The winning
+  option of a `better option exists` verdict, and anything under Deferred, count as such gaps. Name
+  each
   finding the offer covers, so the user can decline one at a time. Search the tracker first: when
   an open ticket already owns the area, offer a comment on it instead of a new ticket. Draft with
   `write-ticket-description`, and post nothing until the user approves the wording.
