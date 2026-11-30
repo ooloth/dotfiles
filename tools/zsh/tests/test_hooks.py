@@ -2,19 +2,24 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Tests for activate_venv in tools/zsh/config/hooks.zsh, which activates the nearest Python virtual
-environment when zsh starts and on every cd, for the Python search paths the shell leaves unset, and
-for warn_secret_in_history, which keeps lines holding a literal secret out of the history file.
+"""Tests for tools/zsh/config/hooks.zsh: activate_venv and find_venv, which activate the nearest
+Python virtual environment when zsh starts and on every cd; pause_highlighting_on_relative_pwd, the
+precmd hook that pauses syntax highlighting while zsh can't resolve its folder; the Python search
+paths the shell leaves unset; and warn_secret_in_history, which keeps lines holding a literal secret
+out of the history file.
 
 Run with: uv run tools/zsh/tests/test_hooks.py
 
 The venv tests build folders in a temporary directory, with fake activate scripts that set
 VIRTUAL_ENV, then start a bare zsh in one of them, source the real file, and print VIRTUAL_ENV. A
 few cd somewhere else afterwards, which runs the chpwd hook. Others start zsh in a folder it can't
-resolve, a deleted one or one under a parent it can't search, run find_venv for every short PWD,
-and run the precmd hook that pauses syntax highlighting while PWD is relative. The secret tests run
-the registered zshaddhistory hooks on given lines. One test for each drives a real interactive zsh
-on a pseudo-terminal.
+resolve, a deleted one or one under a parent it can't search, and run find_venv for every short PWD.
+Two trace the shell with xtrace: one pins the folders find_venv searches for an absolute PWD, and
+one shows that startup, cd and each prompt start no other process. The highlighting tests run the
+registered precmd hooks with PWD set directly, and one drives a real interactive zsh with
+zsh-syntax-highlighting loaded on a pseudo-terminal, started in a deleted folder. The secret tests
+run the registered zshaddhistory hooks on given lines, and one drives a real interactive zsh on a
+pseudo-terminal to read the history file it writes.
 """
 
 from __future__ import annotations
@@ -188,7 +193,8 @@ def run_or_fail_on_hang(
 
 class ShellWithoutAResolvableFolder(unittest.TestCase):
     """A real zsh whose folder can't be resolved, because only a real zsh shows what it puts in PWD
-    then. zsh 5.9 sets PWD to `.`, and walking up from `.` with ${dir:h} never reaches /."""
+        then. zsh 5.9 sets PWD to `.`. Walking up from `.` with ${dir:h} would never reach /, which is
+    why find_venv searches only absolute paths."""
 
     def setUp(self) -> None:
         directory = tempfile.TemporaryDirectory()
@@ -288,8 +294,8 @@ class ShellWithoutAResolvableFolder(unittest.TestCase):
     def test_a_shell_under_an_unsearchable_parent_activates_no_venv_from_its_folder(
         self,
     ) -> None:
-        # The activation this replaces never worked: VIRTUAL_ENV named a path through the parent
-        # the shell can't search
+        # Activating ./.venv here wouldn't work, because VIRTUAL_ENV would name a path through the
+        # parent the shell can't search
         parent = self.unsearchable_parent()
         self.venv("parent/child/.venv")
         self.assertEqual(
@@ -350,8 +356,8 @@ class FindVenvEndsForEveryPwd(unittest.TestCase):
         return {pwd: venv for pwd, venv in found.items() if not pwd.startswith("/") and venv}
 
     def test_find_venv_returns_for_every_short_pwd(self) -> None:
-        # A tree with no venv, because from a folder holding .venv today's code finds it and
-        # returns before it would cycle
+        # A loop that walked a relative PWD would find ./.venv and return before cycling, so a
+        # tree with no venv is what lets this test catch a walk that never ends
         with tempfile.TemporaryDirectory() as directory:
             start = Path(directory).resolve() / "plain"
             start.mkdir()
@@ -384,7 +390,7 @@ def letter_missing_at_root() -> str:
     raise unittest.SkipTest("every one-letter name exists under /")
 
 
-class FindVenvSearchesEveryFolderItSearchedBefore(unittest.TestCase):
+class FindVenvSearchesEveryFolderAboveAnAbsolutePwd(unittest.TestCase):
     """Traces the [[ -f ]] checks find_venv makes, so the folders it searches for an absolute PWD
     are pinned without a venv having to exist under /."""
 
@@ -394,21 +400,22 @@ class FindVenvSearchesEveryFolderItSearchedBefore(unittest.TestCase):
         self.letter = letter_missing_at_root()
 
     def searches(self, pwds: list[str]) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
-        """Return the paths find_venv checked for each PWD, and the folders the loop before #298
-        visited for it, which stopped at / or an empty path and searched every folder before."""
+        """Return the paths find_venv checked for each PWD, and the folders reference_search
+        visits for it. reference_search walks up with ${dir:h} and stops at / or an empty path,
+        the condition every absolute PWD must still be searched by."""
         script = (
             f"source '{UTILS}'\nsource '{HOOKS}'\n{TRACE_PS4}"
-            "previous_search() {\n"
+            "reference_search() {\n"
             '  local dir="${PWD}"\n'
             '  while [[ "${dir}" != "/" && -n "${dir}" ]]; do\n'
-            '    print -u2 -r -- "<before>${dir}"\n'
+            '    print -u2 -r -- "<reference>${dir}"\n'
             '    dir="${dir:h}"\n'
             "  done\n"
             "}\n"
             'for value in "$@"; do\n'
             '  print -u2 -r -- "<pwd>${value}"\n'
             '  PWD="${value}"\n'
-            "  previous_search\n"
+            "  reference_search\n"
             "  setopt xtrace\n"
             "  find_venv\n"
             "  unsetopt xtrace\n"
@@ -420,22 +427,24 @@ class FindVenvSearchesEveryFolderItSearchedBefore(unittest.TestCase):
             )
         self.assertEqual(result.returncode, 0, result.stderr)
         checked: dict[str, list[str]] = {}
-        before: dict[str, list[str]] = {}
+        reference: dict[str, list[str]] = {}
         pwd = ""
         for line in result.stderr.splitlines():
             if line.startswith("<pwd>"):
                 pwd = line.removeprefix("<pwd>")
-                checked[pwd], before[pwd] = [], []
-            elif line.startswith("<before>"):
-                before[pwd].append(line.removeprefix("<before>"))
+                checked[pwd], reference[pwd] = [], []
+            elif line.startswith("<reference>"):
+                reference[pwd].append(line.removeprefix("<reference>"))
             elif match := TRACED_CHECK.match(line):
                 checked[pwd].append(f"{match[1]}/{match[2]}")
         self.assertEqual(list(checked), pwds)
-        return checked, before
+        return checked, reference
 
-    def test_every_folder_above_an_absolute_pwd_is_searched_down_to_but_not_including_root(
+    def test_every_folder_above_an_absolute_pwd_is_searched_except_the_root_spelled_slash(
         self,
     ) -> None:
+        # The root is never searched as /, but // is, as the reference condition does: ${dir:h}
+        # of //a is //, and only / ends the walk
         top = f"/{self.letter}"
         expected_folders = {
             top: [top],
@@ -453,21 +462,28 @@ class FindVenvSearchesEveryFolderItSearchedBefore(unittest.TestCase):
             },
         )
 
-    def test_every_short_absolute_pwd_searches_the_folders_it_searched_before(self) -> None:
+    def test_every_short_absolute_pwd_searches_the_folders_the_reference_condition_visits(
+        self,
+    ) -> None:
         # Every absolute PWD of 1 to 6 characters from /, a missing one-letter name and .
         pwds = [
             "/" + "".join(rest)
             for length in range(6)
             for rest in itertools.product(("/", self.letter, "."), repeat=length)
         ]
-        checked, before = self.searches(pwds)
+        checked, reference = self.searches(pwds)
         self.assertEqual(
             checked,
             {
                 pwd: [path for folder in folders for path in (f"{folder}/.venv", f"{folder}/venv")]
-                for pwd, folders in before.items()
+                for pwd, folders in reference.items()
             },
         )
+
+
+# The precmd hook hooks.zsh adds so zsh-syntax-highlighting never runs its own walk up from a
+# relative PWD, which never ends
+HIGHLIGHT_HOOK = "pause_highlighting_on_relative_pwd"
 
 
 class NoSubprocessOnStartupCdOrPrompt(unittest.TestCase):
@@ -509,17 +525,14 @@ class NoSubprocessOnStartupCdOrPrompt(unittest.TestCase):
         self.assertEqual(forked, [])
 
 
-# The precmd hook hooks.zsh adds so zsh-syntax-highlighting never runs its own walk up from a
-# relative PWD, which hangs the same way find_venv did
-HIGHLIGHT_HOOK = "pause_highlighting_on_relative_pwd"
-
-
 class HighlightingPausesWhilePwdIsRelative(unittest.TestCase):
     """Runs the registered precmd hooks, as zsh does before each prompt, with PWD set directly, so
     it needs neither the plugin nor a deleted folder."""
 
-    def precmd_states(self, before: str, steps: list[str]) -> subprocess.CompletedProcess[str]:
-        script = f"source '{UTILS}'\n{before}source '{HOOKS}'\n"
+    def precmd_states(
+        self, before: str, steps: list[str], after: str = ""
+    ) -> subprocess.CompletedProcess[str]:
+        script = f"source '{UTILS}'\n{before}source '{HOOKS}'\n{after}"
         script += (
             f"(( ${{precmd_functions[(Ie){HIGHLIGHT_HOOK}]}} ))"
             " && print registered || print not-registered\n"
@@ -551,6 +564,30 @@ class HighlightingPausesWhilePwdIsRelative(unittest.TestCase):
             result.stderr,
         )
 
+    def test_highlighters_set_after_startup_survive_prompts_and_come_back_after_a_pause(
+        self,
+    ) -> None:
+        # A tool's shell.zsh sourced after hooks.zsh, or a command typed at the prompt, can change
+        # the list, and the hook keeps that change rather than the list it saw at startup
+        result = self.precmd_states(
+            "ZSH_HIGHLIGHT_HIGHLIGHTERS=(main)\n",
+            ["/", "/", ".", ".", "/", "/"],
+            after="ZSH_HIGHLIGHT_HIGHLIGHTERS=(main brackets pattern)\n",
+        )
+        self.assertEqual(
+            result.stdout.splitlines(),
+            [
+                "registered",
+                "/: [main,brackets,pattern]",
+                "/: [main,brackets,pattern]",
+                ".: []",
+                ".: []",
+                "/: [main,brackets,pattern]",
+                "/: [main,brackets,pattern]",
+            ],
+            result.stderr,
+        )
+
     def test_the_hook_runs_cleanly_in_a_shell_without_the_plugin(self) -> None:
         result = self.precmd_states("", [".", "/"])
         self.assertEqual(
@@ -560,13 +597,17 @@ class HighlightingPausesWhilePwdIsRelative(unittest.TestCase):
 
     def test_highlighting_is_paused_for_every_relative_pwd_not_only_dot(self) -> None:
         # zsh 5.9 sets PWD to ., but another version may set another relative value. The short
-        # values alternate between relative and absolute, so each pause and restore is exercised.
+        # values mix relative and absolute ones, so pauses and restores follow one another many
+        # times.
         result = self.precmd_states("ZSH_HIGHLIGHT_HIGHLIGHTERS=(main)\n", EVERY_SHORT_PWD)
         expected = [f"{pwd}: [{'main' if pwd.startswith('/') else ''}]" for pwd in EVERY_SHORT_PWD]
         self.assertEqual(result.stdout.split("\n")[1:-1], expected, result.stderr)
 
 
 PLUGIN = Path("/opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh")
+# core.zsh loads this one first. Both wrap the line editor's widgets, so the test loads it too where
+# it is installed.
+AUTOSUGGESTIONS = Path("/opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh")
 
 
 class TypingInADeletedFolder(unittest.TestCase):
@@ -591,9 +632,10 @@ class TypingInADeletedFolder(unittest.TestCase):
         deleted.mkdir()
         existing = root / "existing"
         existing.mkdir()
-        # In the order the real .zshrc loads them: core.zsh loads the plugin before hooks.zsh
+        # In the order the real .zshrc loads them: core.zsh loads both plugins before hooks.zsh
+        autosuggestions = f"source '{AUTOSUGGESTIONS}'\n" if AUTOSUGGESTIONS.exists() else ""
         (root / ".zshrc").write_text(
-            f"source '{UTILS}'\nsource '{PLUGIN}'\nsource '{HOOKS}'\nPS1='> '\n"
+            f"source '{UTILS}'\n{autosuggestions}source '{PLUGIN}'\nsource '{HOOKS}'\nPS1='> '\n"
         )
 
         leader, follower = pty.openpty()
@@ -626,6 +668,16 @@ class TypingInADeletedFolder(unittest.TestCase):
                         return False
             return True
 
+        def keep_reading(seconds: float) -> None:
+            deadline = time.monotonic() + seconds
+            while (remaining := deadline - time.monotonic()) > 0:
+                ready, _, _ = select.select([leader], [], [], min(remaining, 0.05))
+                if ready:
+                    try:
+                        screen.extend(os.read(leader, 4096))
+                    except OSError:
+                        return
+
         def type_keys(keys: str) -> int:
             mark = len(screen)
             os.write(leader, keys.encode())
@@ -637,10 +689,12 @@ class TypingInADeletedFolder(unittest.TestCase):
 
         # An unknown word is what reaches the plugin's path check, which walks up from PWD
         mark = type_keys("nosuchcommandxyz")
-        # Keys that arrive together are read without a redraw in between, so the line editor gets
-        # time to redraw the word, which runs the highlighter, before the next keys arrive. A
-        # frozen editor never draws the whole word, and the next assertion catches it.
+        # The highlighter skips a redraw while more keys are waiting, so the next keys wait until
+        # the word is drawn and then a little longer: with zsh-autosuggestions loaded the word
+        # appears before the highlighter checks it. A frozen editor never runs the next command,
+        # and the next assertion catches it.
         wait_for(b"nosuchcommandxyz", mark, seconds=1)
+        keep_reading(0.5)
         mark = type_keys("\nprint RAN-$((6*7))\n")
         self.assertTrue(
             wait_for(b"RAN-42", mark),

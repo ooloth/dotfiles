@@ -1,3 +1,7 @@
+# Sets up three things for every interactive shell: activating the nearest Python venv at startup
+# and on every cd, keeping lines that hold a literal secret out of the history file, and pausing
+# syntax highlighting while zsh can't resolve its folder.
+
 function chpwd() {
   activate_venv
 }
@@ -93,16 +97,21 @@ activate_venv
 
 # zsh-syntax-highlighting walks up from PWD to / when it checks whether a typed word is a path, so
 # with a relative PWD, set when zsh can't resolve its folder, the first word typed freezes the
-# shell. Before each prompt this turns highlighting off while PWD is relative and back on once it
-# is absolute. It keeps the highlighters core.zsh loaded, and does nothing without the plugin.
-typeset -ga highlighters_while_pwd_is_absolute=("${ZSH_HIGHLIGHT_HIGHLIGHTERS[@]}")
-
+# shell. Before each prompt this pauses highlighting when PWD turns relative: it saves the current
+# highlighters and empties the list. When PWD is absolute again it puts the saved list back. While
+# PWD stays absolute it leaves the list alone, so a change made after startup is kept. A shell
+# without the plugin has no ZSH_HIGHLIGHT_HIGHLIGHTERS, and the hook changes nothing there.
 pause_highlighting_on_relative_pwd() {
-  (( ${#highlighters_while_pwd_is_absolute} )) || return 0
-  if [[ "${PWD}" == /* ]]; then
-    ZSH_HIGHLIGHT_HIGHLIGHTERS=("${highlighters_while_pwd_is_absolute[@]}")
-  else
+  (( ${+ZSH_HIGHLIGHT_HIGHLIGHTERS} )) || return 0
+  if [[ "${PWD}" != /* ]]; then
+    # Saved only when the pause starts, so a second relative prompt doesn't save the empty list
+    if (( ! ${+highlighters_before_pause} )); then
+      typeset -ga highlighters_before_pause=("${ZSH_HIGHLIGHT_HIGHLIGHTERS[@]}")
+    fi
     ZSH_HIGHLIGHT_HIGHLIGHTERS=()
+  elif (( ${+highlighters_before_pause} )); then
+    ZSH_HIGHLIGHT_HIGHLIGHTERS=("${highlighters_before_pause[@]}")
+    unset highlighters_before_pause
   fi
 }
 
