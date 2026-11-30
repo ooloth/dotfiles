@@ -734,6 +734,10 @@ Skip and say nothing if execution went smoothly.
   file or directory") with or without `-c <dir>`, so a relative `cd backend` failed silently. The
   user watches with `tmux attach -t <name>`.
 
+  Send one command per `send-keys`, and wait for it to finish before sending the next: keystrokes
+  sent while a command runs can arrive garbled. Seen 2026-11-30, when six queued `source` commands
+  merged into one broken line.
+
 ## Shell
 
 - A branch always takes the default branch by merging it, never by rebasing onto it, even when a
