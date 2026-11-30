@@ -36,3 +36,38 @@ enabled = true
 [plugins."presentations@openai-primary-runtime"]
 enabled = true
 
+[hooks.state."/Users/michael/.codex/hooks.json:session_start:2:0"]
+enabled = true
+trusted_hash = "sha256:94b4d1a902ec6b5098ba63efae732f362d7348f600f2a83a4a710ea7db4a5545"
+
+[hooks.state."/Users/michael/.codex/hooks.json:user_prompt_submit:0:0"]
+enabled = true
+trusted_hash = "sha256:8ea1302cbe5790e03a4ef2956313c1dd48a55600551e062ee61c3b629e2a39d1"
+
+[hooks.state."/Users/michael/.codex/hooks.json:pre_tool_use:0:0"]
+enabled = true
+trusted_hash = "sha256:d340f2675d1df6ba85b244e63fb3694c8846e462df83f61eabf73f630e13ffc1"
+
+[hooks.state."/Users/michael/.codex/hooks.json:permission_request:0:0"]
+enabled = true
+trusted_hash = "sha256:7fb4c3c54bf4b64e94ec9419a803220f30b7e552dfb4a4806d194b439b58f3ca"
+
+[hooks.state."/Users/michael/.codex/hooks.json:post_tool_use:0:0"]
+enabled = true
+trusted_hash = "sha256:b0315c94b3f571e1c012f96f440d38fd05623315bd2b4e228ec279d88fbc9497"
+
+[hooks.state."/Users/michael/.codex/hooks.json:subagent_start:0:0"]
+enabled = true
+trusted_hash = "sha256:7ef9befd6593a9688b2d7af35fde4c75fad19fcfa18433e29a1d1f0fdff463b8"
+
+[hooks.state."/Users/michael/.codex/hooks.json:subagent_stop:0:0"]
+enabled = true
+trusted_hash = "sha256:a3ed7e150b979121fb95690f1afd082f04da0281adc1e63af79bf1236fa745bc"
+
+[hooks.state."/Users/michael/.codex/hooks.json:stop:0:0"]
+enabled = true
+trusted_hash = "sha256:d54c9f2b224964fbdf3781415e5be68f2d92f0be2d413ef527f679c06559603a"
+
+[hooks.state."/Users/michael/.codex/hooks.json:interrupt:0:0"]
+enabled = true
+trusted_hash = "sha256:67367d1424906a2466d515df86633a43e3f4c615de479bea4cb72265dd16b56c"

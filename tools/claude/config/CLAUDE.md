@@ -700,6 +700,7 @@ Skip and say nothing if execution went smoothly.
 
 - `gh` - NEVER run a `gh` command without first invoking the `use-gh` skill
 - `rex` - NEVER run a `rex` command without first invoking the `use-rex` skill
+- `orca` - NEVER run an `orca` command without first invoking the `use-orca` skill
 - Jira (the Atlassian MCP tools and `acli`) - NEVER call a Jira tool, reads included, without first
   invoking the `use-jira` skill
 - Slack (the Slack MCP tools) - NEVER call a Slack tool, reads included, without first invoking the
@@ -753,6 +754,26 @@ Skip and say nothing if execution went smoothly.
 - To edit Claude's own config (this file, skills, agents, settings), use the Edit tool on the real
   path under `~/Repos/ooloth/dotfiles/tools/`, not the `~/.claude/` symlink. `~/.claude/` is a
   protected path that auto mode may refuse. Edits to `settings.json` ask the user first.
+
+## In Orca
+
+When `ORCA_AGENT_SESSION_ID` is set, you are running inside Orca.app on my Mac. Only the points
+below change in Orca, and for each of them Orca's own skills win over the tool this file names
+elsewhere. Invoke `use-orca` before acting on any of them. Starting a new session, such as the
+review handoff, is not one of them: it stays as step 9 of "Work in Small Steps" says until
+ooloth/dotfiles#342 gives it an Orca path.
+
+- **Browser:** for anything a browser shows, use Orca's browser through the `orca-cli` skill
+  instead of `browser-automation-agent`.
+- **Workers:** fan code work out to Orca workers through the `orchestration` skill instead of
+  `orchestrate-rex` or Rex tabs. Searches and reads stay with your own subagents.
+- **Workers:** an Orca worker gets the same brief as an Agent-tool subagent under "Protect Your
+  Context Window": a named model, a bounded file list, its own scratch folder, and no workers of
+  its own. Its report is checked as "Validate What Subagents Tell You" says.
+- **Worktrees:** create a worktree with `orca worktree create`, as `orca-cli` describes, instead of
+  `git worktree add`, so Orca tracks it.
+- **Drafts:** show a draft for approval as plain Markdown, not inside a code fence, so Orca's chat
+  renders its tables. It is still the text of the file you will post from.
 
 ## In an Amp Orb
 

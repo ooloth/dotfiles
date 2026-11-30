@@ -179,7 +179,7 @@ any_broken_symlink_dirs() {
 # scripts/checks/link-scripts.bash fails when a link.bash links into a directory neither list covers.
 repo_symlink_dirs() {
   printf "%s\n" "${HOME}/.claude" "${HOME}/.agents" "${HOME}/.codex" "${HOME}/.local/bin" \
-    "${HOME}/.config/pi/agent"
+    "${HOME}/.config/pi/agent" "${HOME}/.orca"
 }
 
 # How many levels deep the sweep looks in a directory. ~/.config is swept two levels deep, so a

@@ -9,6 +9,9 @@
 Brewfile.lock.json
 node_modules/
 tools/agents/config/skills/synced/
+# Installed by tools/orca/update.bash from the Orca build on each Mac
+tools/agents/config/skills/orca-cli/
+tools/agents/config/skills/orchestration/
 
 # Mine
 .cache
