@@ -67,8 +67,9 @@ main() {
   local name="$1" dir="$2"
   shift 2
 
-  if [[ -z "${session}" && -z "${REX_SESSION:-}" ]]; then
-    refuse "REX_SESSION is not set; run from a Rex pane or pass -s <session>"
+  # Rex sets REX_BLOCK, the pane's id, in every pane it opens. It does not set REX_SESSION.
+  if [[ -z "${session}" && -z "${REX_BLOCK:-}" ]]; then
+    refuse "REX_BLOCK is not set; run from a Rex pane or pass -s <session>"
   fi
   [[ -d "${dir}" ]] || refuse "No such directory: ${dir}"
   [[ -f "${cc}" ]] || refuse "No cc.bash at ${cc}"

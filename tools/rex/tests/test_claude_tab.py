@@ -128,7 +128,7 @@ class Machine:
         self,
         *args: str,
         computer: str = "air",
-        session: str | None = "session:here",
+        pane: str | None = "block:here",
         sessions: str = WORKERS,
         list_fails: bool = False,
         window_json: str | None = None,
@@ -158,8 +158,9 @@ class Machine:
             env["REX_LIST_FAILS"] = "1"
         if window_json is not None:
             env["REX_WINDOW_JSON"] = window_json
-        if session is not None:
-            env["REX_SESSION"] = session
+        # Rex sets REX_BLOCK, the pane's id, in every pane it opens, and not REX_SESSION
+        if pane is not None:
+            env["REX_BLOCK"] = pane
         result = subprocess.run(
             ["/bin/bash", str(script or REPO / SCRIPT), *args],
             cwd=cwd or self.root,
@@ -269,7 +270,7 @@ class TabRequest(MachineTest):
         self.assertEqual(run.rex[:4], ["window", "new", "-s", "session:other"])
 
     def test_s_works_with_no_session_in_the_environment(self) -> None:
-        run = self.machine.run("-s", "session:other", "Review", str(self.machine.app), session=None)
+        run = self.machine.run("-s", "session:other", "Review", str(self.machine.app), pane=None)
 
         self.assertEqual(run.status, 0, run.stderr)
         assert run.rex is not None
@@ -613,15 +614,20 @@ class UsageErrors(MachineTest):
             self.machine.run("Review", str(missing)), f"No such directory: {missing}"
         )
 
-    def test_no_session(self) -> None:
-        run = self.machine.run("Review", str(self.machine.app), session=None)
+    def test_outside_a_rex_pane(self) -> None:
+        run = self.machine.run("Review", str(self.machine.app), pane=None)
 
-        self.assert_refused(run, "REX_SESSION is not set")
+        self.assert_refused(run, "REX_BLOCK is not set")
 
-    def test_empty_session(self) -> None:
-        run = self.machine.run("Review", str(self.machine.app), session="")
+    def test_empty_pane(self) -> None:
+        run = self.machine.run("Review", str(self.machine.app), pane="")
 
-        self.assert_refused(run, "REX_SESSION is not set")
+        self.assert_refused(run, "REX_BLOCK is not set")
+
+    def test_a_rex_pane_without_rex_session_opens_the_tab(self) -> None:
+        run = self.machine.run("Review", str(self.machine.app))
+
+        self.assertEqual(run.status, 0, run.stderr)
 
     def test_s_without_a_session(self) -> None:
         self.assert_refused(self.machine.run("-s"), "Usage:")
