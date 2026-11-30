@@ -173,16 +173,19 @@ step 5 found no record folder. Record the PR's URL in `run.md`.
 
 ## 8. Review the PR
 
-Spawn a fresh subagent and give it only the PR number and repo, not the ticket, the plan or anything
-from this run, so its review is independent of them. It runs `review-code` on the PR, posts nothing,
-and returns `review-code`'s report word for word.
+Spawn a fresh subagent and give it only the PR number and repo, nothing from this run, so its review
+is independent of the plan and the builder's reasoning. It still reads the PR description and the
+ticket with its comments, as `review-code`'s Step 2 does for any review. It runs `review-code` on
+the PR, posts nothing, and returns `review-code`'s report word for word.
 
 Send every finding to the builder in the reviewer's words. Settle each `?` question
 under "Decisions nobody made" first. A finding that the approach or design should change is a
 change to the plan: before sending it, post the ticket comment the global `CLAUDE.md` asks for,
 saying what changes and which step of the chain it changes. A finding the builder shows to be
 wrong, with a command it ran, is left unchanged, with that evidence beside it. Run the checks and
-step 6's proof again, and push. The review gets one round, as the global `CLAUDE.md` says, so no
+step 6's proof again. Run `wrap-up-codebase` on the fix commits, as the global `CLAUDE.md` does
+before every push, send its fixes to the builder, and settle each of its asks under "Decisions
+nobody made". Then push. The review gets one round, as the global `CLAUDE.md` says, so no
 review follows the fixes.
 
 Then post one comment on the PR headed `Automated review`, holding the report inside a collapsed
