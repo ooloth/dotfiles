@@ -1,6 +1,6 @@
 ---
 name: use-jira
-description: Jira gotchas for the Atlassian MCP tools and the acli CLI. Covers the cloud ID that works, reads that silently omit comments, fields and paging that make responses too large or incomplete, and markdown that Jira's conversion breaks in posted comments and descriptions, with a check to run on every markdown body before posting it through the MCP tool. Read before every Jira tool call, reads included, because a bad post notifies watchers and stays in the history. Re-invoke each time.
+description: Jira gotchas for the Atlassian MCP tools and the acli CLI. Covers the cloud ID that works, reads that silently omit comments, fields and paging that make responses too large or incomplete, and markdown that Jira's conversion breaks in posted comments and descriptions, with a check to run on every markdown body before posting it through the MCP tool, and reading a whole backlog with comments with one script. Read before every Jira tool call, reads included, because a bad post notifies watchers and stays in the history. Re-invoke each time.
 ---
 
 ## Which server
@@ -44,12 +44,27 @@ than asking for less. Two kinds of field cause it, and paging hides results:
 - **`comment` and `description` are the long fields.** Request them when the plan or the body is
   what you came for, and leave them out of a search that only lists tickets.
 - **A search returns one page.** When the response has `"isLast": false`, the rest of the results
-  are behind its `nextPageToken`, and nothing else says they were cut off. Pass `maxResults` above
-  the number of tickets you expect, or narrow the query, before treating the results as complete.
+  are behind its `nextPageToken`, and nothing else says they were cut off. Jira can return fewer
+  than `maxResults` on a page, so follow `nextPageToken` until `isLast` is true before treating the
+  results as complete.
 
 Saved responses come in more than one shape. One saved issue was the bare issue object, and one
 saved search was `[{"type": "text", "text": "<JSON string>"}]` wrapping the results, so read the
 first bytes of the file before parsing it.
+
+## Reading a whole backlog
+
+To read every open ticket of a project with all its comments, as a backlog scan does, make a
+directory with `mktemp -d` as one command, then run
+`uv run ~/.claude/skills/use-jira/scripts/fetch_jira_backlog.py <PROJECT> --out-dir <dir>` as its
+own command with that directory's path written out, and read the files it writes. Its permission
+rule matches only that text, so a `$(…)`, a variable or `&&` gets a prompt. `acli jira workitem
+search` refuses `--fields comment`, and `searchJiraIssuesUsingJql` with comments returns too much
+to read for hundreds of tickets. The script uses Jira's REST search with a read-only API token from
+the Keychain. Its setup and its exit codes are in its module docstring.
+
+When it exits anything but 0, the backlog was not read: report the read as incomplete with what it
+printed, read the backlog no other way, and ignore any files in the directory.
 
 ## Markdown that Jira's conversion breaks
 
@@ -164,6 +179,11 @@ Setup is in `tools/jira/README.md`. Tested with acli 1.3.39 on a work ticket:
   --body-adf <file>` replaces the body and notifies nobody unless `--notify` is passed. Use
   `--body-adf`: `update --body-file` takes plain text only. The replacement is a new draft:
   approved wording changes only with fresh approval.
+- **There is no `--parent` flag.** `acli jira workitem edit` cannot change a work item's parent.
+  Move a ticket to another epic with the MCP tool, `editJiraIssue` with
+  `"fields": {"parent": {"key": "EPIC-1"}}`, then confirm it with
+  `acli jira workitem view KEY --fields parent --json`. Keep acli's output visible on any write: a
+  failed write prints only its error, and discarding it hides the failure.
 - **A failure says only `unexpected error, trace id: …`.** Run the command again with
   `ACLI_LOG_ENABLED=true ACLI_LOG_FILE=<file>` to log the request and response. The log redacts the
   `Authorization` header; a 401 with `X-Failure-Category: FAILURE_CLIENT_SCOPE_CHECK` means the

@@ -23,5 +23,9 @@ page](https://cloud.google.com/sdk/docs/properties) gives the variable's naming.
 its own credential after a one-time login, such as `codefresh auth create-context` writing
 `~/.cfconfig`, is the exception for later runs, but the one-time login still reads the secret this
 way. Setup docs in this repo give the `secret add` step, never an instruction to paste a value into
-a command. This is this repo's choice for the commands typed in its interactive shells. Another
-project may keep its secrets in another store, such as 1Password, for reasons its own records give.
+a command. A script an agent runs reads its secret differently: it reads it from the login Keychain
+itself rather than taking it in the command, so the secret never appears in a command the agent
+writes or in what the agent reads back, as
+`tools/agents/config/skills/use-jira/scripts/fetch_jira_backlog.py` does. This is this repo's choice
+for the commands typed in its interactive shells and the scripts its agents run. Another project may
+keep its secrets in another store, such as 1Password, for reasons its own records give.

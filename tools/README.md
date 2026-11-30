@@ -27,7 +27,9 @@ The @new template directory groups all the related files for a particular tool/u
    tools. The exceptions are `tools/bash/` and `tools/macos/`, whose helpers other tools' scripts
    and Brewfiles load.
 3. **Discoverable**: The root level of `/tools` shows all available tools
-4. **Automatic integration**: Tools are automatically integrated with install and update features
+4. **Automatic integration**: `u` finds each tool's `Brewfile`, `preflight.bash`, `link.bash` and
+   `update.bash` without registering them, and every new zsh sources its `shell.zsh`. `i` only
+   lists the `install.bash` files, so a new tool's `install.bash` is run directly.
 5. **Shared formulae are fine**: The same formula may appear in multiple Brewfiles when it is both a
    standalone tool and a dependency of another tool (e.g. `jq` in `tools/jq/Brewfile` and
    `tools/yazi/Brewfile`). `brew bundle` deduplicates at install time.

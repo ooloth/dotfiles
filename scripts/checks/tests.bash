@@ -11,9 +11,9 @@
 # - every test, in one pytest run spread across the machine's cores by pytest-xdist: pytest collects
 #   every test_*.py at any depth under tools/, features/ and scripts/, which takes in the shared
 #   skills' tests, but only each tests/test_*.py one folder down, such as tools/<tool>/tests/, has
-#   its inline header installed. Finding no tests/test_*.py fails, and so does a
-#   test_*.py placed directly in such a folder, which breaks the layout in decision 001. pytest exits
-#   5 when it collects nothing. importlib mode keeps same-named test files, such as the two
+#   its inline header installed. Finding no tests/test_*.py fails, and so does a test_*.py one
+#   folder down without a tests/ folder, such as tools/<tool>/test_x.py, which breaks the layout in
+#   decision 001. pytest exits 5 when it collects nothing. importlib mode keeps same-named test files, such as the two
 #   tests/test_update.py, from colliding on import.
 #
 # pytest ignores each file's inline script header, so uv installs each tests/test_*.py file's header
@@ -22,7 +22,9 @@
 # scripts in-process or run them as a subprocess, and generate inputs for them. markdown-it-py is
 # installed because use-jira's check imports it and its tests run it under this Python; its range
 # matches the script's own header, which a test compares. youtube-transcript-api is installed for
-# use-youtube's transcript.py on the same terms.
+# use-youtube's transcript.py on the same terms. pydantic and truststore are pinned to the exact
+# versions use-jira's fetch_jira_backlog.py pins, which a test compares, and the other skill scripts'
+# pydantic ranges allow that version.
 set -uo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -51,8 +53,8 @@ if [[ ${#tests[@]} -eq 0 ]]; then
   exit 1
 fi
 
-with=(--with pytest --with pytest-xdist --with hypothesis --with pydantic --with 'markdown-it-py>=4,<5'
-  --with 'youtube-transcript-api>=1,<2')
+with=(--with pytest --with pytest-xdist --with hypothesis --with 'markdown-it-py>=4,<5'
+  --with 'youtube-transcript-api>=1,<2' --with 'truststore==0.10.5' --with 'pydantic==2.14.3')
 for test in "${tests[@]}"; do
   with+=(--with-requirements "${test}")
 done

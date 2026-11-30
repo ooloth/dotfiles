@@ -8,7 +8,6 @@ output="${DOTFILES}/tools/homebrew/Brewfile.generated"
 mapfile -t brewfiles < <(
   find "${DOTFILES}/tools" -maxdepth 2 -name "Brewfile" \
     ! -name "Brewfile.generated" \
-    ! -name "Brewfile.legacy" \
     ! -path "*/@new/*" \
     ! -path "*/@archive/*" |
     sort

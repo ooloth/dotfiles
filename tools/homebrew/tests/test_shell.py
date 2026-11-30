@@ -2,7 +2,7 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Tests for tools/homebrew/shell.zsh, which stops cask upgrades of self-updating apps on the work laptop.
+"""Tests for tools/homebrew/shell.zsh, which keeps greedy cask upgrades off and stops upgrades of self-updating apps on the work laptop.
 
 Run with: uv run tools/homebrew/tests/test_shell.py
 
@@ -43,8 +43,10 @@ class GreedyUpgradesTest(unittest.TestCase):
         # Apps updated as root can't be replaced without admin rights, which the work account lacks
         self.assertIsNone(value_after_sourcing(GREEDY, work=True, inherited="1"))
 
-    def test_other_machines_upgrade_greedily(self) -> None:
-        self.assertEqual(value_after_sourcing(GREEDY, work=False, inherited=None), "1")
+    def test_other_machines_drop_greedy_upgrades_inherited_from_tmux(self) -> None:
+        # Greedy compares the tap with the version brew installed, not the app's own, so it reinstalls
+        # apps that already updated themselves
+        self.assertIsNone(value_after_sourcing(GREEDY, work=False, inherited="1"))
 
 
 class AutoUpdatesCaskUpgradesTest(unittest.TestCase):

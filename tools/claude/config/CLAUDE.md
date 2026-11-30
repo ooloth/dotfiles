@@ -105,9 +105,10 @@ ticket comment about it, even in the same already-approved task — check separa
 four exceptions. One is "Working Through to a Draft PR" below: approving a task's approach and
 design also approves the commits, the push and the draft PR that section describes, the evidence
 uploaded into its description, the one-line comment linking that PR on its ticket, each entry in a
-repo's own `docs/invariants/` (or `docs/guarantees/`) or `docs/standards/` whose exact wording the
+repo's invariants or standards, as "These stop the loop" below defines them, whose exact wording the
 approved design shows, and applying the fixes `wrap-up-codebase` returns, on any branch, in the same
-turn as its questions. It approves nothing beyond them. Another is `merge-and-verify`, which starts
+turn as its questions, except a fix that edits a file "These stop the loop" lists, which is an ask.
+It approves nothing beyond them. Another is `merge-and-verify`, which starts
 only on my own words: a
 typed `/merge-and-verify`, a message of mine asking to merge one PR or saying I merged one, or my
 approval of that PR's merge in an orchestrator's session. Its description lists what does not start
@@ -453,7 +454,9 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
    draft PR as "Working
    Through to a Draft PR" describes. A PR you draft stays a draft until an independent self-review
    has run on it and the user has dealt with its findings. Only then is it marked ready for
-   teammates to review.
+   teammates to review. A PR an unattended routine opens is the exception: no session or user is
+   there to deal with findings, so its routine marks it ready, labelled `author:agent`, and my
+   review of the PR takes the self-review's place.
    - **Once every slice this session will complete is committed and its draft PR is open, start
      the review without asking; don't run it yourself.** The review comes before shipping, not
      after each slice, so thin slices don't each wait on one. Open a fresh session in whichever
@@ -576,14 +579,25 @@ a task's approach and design, carry it to a draft PR without stopping for me in 
       step that will show the rest. A report already made on the head commit's claim counts, unless
       a commit since changed what it proved.
    3. Run `wrap-up-codebase` once on the commits about to be pushed. Apply and commit each fix it
-      returns, and push them without running it again. If it returns any asks, stop and put them
-      to me in the session as numbered questions, then apply my answers and commit them before
-      going on. My answer to an ask is the approval it needed, including for an edit to agent
-      instructions. A question for me never goes in the PR instead.
+      returns, and push them without running it again. A fix that edits a file "These stop the
+      loop" lists, such as an invariant or a decision record, is an ask instead, unless the
+      approved design shows that exact wording: put its exact wording to me before applying it.
+      Each fix is judged on its own, however small the edit, such as a link or typo fix, so two
+      fixes in the same file can fall on either side of that rule. If it returns any asks, or a fix
+      became one, commit the fixes that need no answer first, then stop and put the asks to me in
+      the session as numbered questions, then apply my answers and commit them before going on.
+      Before the push, run the project's full checks again on the commits this step added, and
+      `prove-it-works` again only when one of them changed what it proved. My answer to an ask is
+      the approval it needed, including for an edit to agent instructions. A question for me never
+      goes in the PR instead.
 
    A commit that only adds a record a ticket comment must link may be pushed on its own before
    then.
-3. **Push the branch and open a draft PR** without asking, using `create-pr`.
+3. **Push the branch and open a draft PR** without asking, using `create-pr`. When the approach
+   splits the work into several PRs, open each one as soon as its own slices are ready, beside
+   the others, rather than waiting for an earlier one to merge. Every PR in the set starts with
+   the merge order, as `write-pr-description` says, so the order lives in the PRs and not in
+   who opened what when.
 4. **Start the independent review** as step 9 of "Work in Small Steps" describes. CI and the
    review run on the draft, and I review the PR with both in front of me.
 
@@ -592,9 +606,11 @@ a task's approach and design, carry it to a draft PR without stopping for me in 
 - Editing agent instructions or permissions: `CLAUDE.md`, `AGENTS.md`, skills (each `SKILL.md`;
   a skill's scripts and their tests are code), standards,
   subagent definitions, routines, `settings.json` and hooks, in any repo or under `~/.claude/` and
-  `~/.agents/`, and a repo's own `docs/invariants/` (or `docs/guarantees/`), `docs/standards/` and
-  `docs/decisions/`. An entry in a repo's own `docs/invariants/` (or `docs/guarantees/`) or
-  `docs/standards/` whose exact wording the approved design shows is approved with the design.
+  `~/.agents/`, and a repo's invariants, standards and decision records: every `docs/invariants/`,
+  `docs/guarantees/`, `docs/standards/`, `docs/decisions/` and `docs/adrs/` folder at any depth,
+  such as `neuro_usage_dashboard/docs/decisions/`, a top-level `adrs/` folder, and any other folder
+  the repo's context file says holds them. An entry in a repo's invariants or standards whose exact
+  wording the approved design shows is approved with the design.
 - Posting anything that notifies other people, such as a comment, a review, a request for reviewers
   or marking the PR ready. Opening the draft PR, and the one-line comment linking it on its ticket,
   are the exceptions.

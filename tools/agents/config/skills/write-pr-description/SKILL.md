@@ -136,12 +136,11 @@ code to, and this skill never invents, drops or rewords a row's behaviour. `prov
 each row as a claim, proves it, and hands back the steps it ran and their output: use its report for
 the PR's head commit, and when the session has none, or the head has moved since, run
 `prove-it-works` on the PR first, with the design's Observable behaviour table. Work with no design
-gets
-its Observable behaviour table from the `design` skill before the PR opens, since that table is the
-only source of rows. A row covers one behaviour a user or operator would notice; a finer point, such
-as a format detail or a speed bound, goes inside the row whose behaviour it refines. Nothing that
-isn't behaviour of the running system, such as a doc pointer or a code comment, is a row: it belongs
-in What. A property number such as P1 is the approach's shorthand and never appears.
+gets its Observable behaviour table from the `design` skill before the PR opens, since that table is
+the only source of rows. A row covers one behaviour a user or operator would notice; a finer point,
+such as a format detail or a speed bound, goes inside the row whose behaviour it refines. Nothing
+that isn't behaviour of the running system, such as a doc pointer or a code comment, is a row: it
+belongs in What. A property number such as P1 is the approach's shorthand and never appears.
 
 **A change nobody planned is never a row.** When a run finds behaviour the design didn't list, it is
 either a bug, which stops the PR until it is fixed and run again, or behaviour the change should
@@ -214,18 +213,24 @@ into steps of the row it proves and run again, or left out.
   and every line inside it is indented exactly as its fence. A line indented less ends the step and
   leaves the block empty. GitHub drops the indentation when the code is copied.
 - What holds no code block: one makes GitHub space out every bullet in the list.
-- **Never link a local path.**
+- **Never link a local path, or put one in a step's command.** A path on your machine, such as your
+  home folder or a `mktemp -d` folder, is one no reviewer has.
 - Nested markup breaks in ways that look fine in the source: a code block that renders empty, a
   row pushed inside the row above it, a summary turned into a bullet, a row whose summary falls out
   of it. So the body is never posted until `check_pr_body.py` passes, as step 5 says. It renders
   the body through GitHub's markdown API and checks the markup rules in this section, no code
-  block in What, at least one bullet and only bullets under Proven by, no property number and no
-  Pre-merge heading. Nothing checks hard wrapping, the outline's order or a row's three headings,
-  so read the body for those.
+  block in What, at least one bullet and only bullets under Proven by, no property number, no
+  home-folder or `mktemp -d` path written out in a step's code block and no Pre-merge heading.
+  Nothing checks hard wrapping, a path written as `~` or `$HOME` or in inline code, the outline's
+  order or a row's three headings, so read the body for those.
 
 ### Structure
 
-- Start with `> [!NOTE]` callout if PR depends on another PR
+- A PR that must merge before or after another PR starts with a `> [!IMPORTANT]` callout giving
+  the merge order of the whole set, linking every other PR in it, and saying what breaks if the
+  order is not followed. A PR in the set that is not open yet is named by what it does, and once
+  it opens, its link is added to the callout of every PR in the set. A PR that only builds on
+  another's code, with no order to follow, uses a `> [!NOTE]` instead
 - A UI change is shown by a 📸 or 🎬 row, its screenshot or recording in that row's What I saw
 - Mention deployment timing if backend/frontend coordination needed
 - When the PR changes how parts of the system interact in a way a reviewer can
@@ -274,8 +279,8 @@ skills open, in any repo.
 ## Example
 
 ````markdown
-> [!NOTE]
-> Builds on #142 to leverage its frontend helpers
+> [!IMPORTANT]
+> **Merge order:** merge #142 first, then this PR. This PR uses #142's frontend helpers, so it fails to build if it merges first.
 
 ## ✅ What
 

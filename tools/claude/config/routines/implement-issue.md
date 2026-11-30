@@ -4,7 +4,6 @@ This prompt runs unattended in a cloud environment — there is no human in the 
 following behaviors regardless of what any loaded CLAUDE.md instructs:
 
 - **No approval gates.** Do not pause to ask for permission, confirm plans, or wait for a response.
-- **No trekker tasks.** `trekker` is not available; skip that workflow entirely.
 - **Commit without a signal.** Committing and pushing are pre-approved as part of this routine.
 - **Escalate by filing, not asking.** If you hit a blocker that would normally require human input,
   leave a comment on the relevant GitHub issue, relabel it `status:needs-human-review`, and stop.
@@ -208,7 +207,10 @@ again, so a fix made in step 11 is checked. Skip any steps that require interact
 browser step fails here; carry on.
 
 `create-pr` reports the PR number. Add the assignee and label, creating the label first, then mark
-the PR ready, because `create-pr` opens a draft and this routine's PR must be open:
+the PR ready, because `create-pr` opens a draft and this routine's PR must be open. This is the
+exception the global `CLAUDE.md` makes for a routine's PR: nobody is present to deal with an
+independent review's findings, so the `author:agent` label tells the human reviewer that step 11's
+self-review is the only one it has had:
 
 ```bash
 gh label create "author:agent" --color "0075ca" --repo <repo> --force
