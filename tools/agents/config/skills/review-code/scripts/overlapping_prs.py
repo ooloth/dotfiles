@@ -8,7 +8,8 @@
 Another open PR may already fix what a review would flag in this one, or conflict with it on a
 shared file when either merges. This reads every open PR in the repository, drafts and PRs against
 other base branches included, and reports each one that shares a file with this PR. A rename counts
-under both its old and its new path, on either side.
+under both its old and its new path, on either side, and so does a copy's source where GitHub
+gives it.
 
 Two PRs can also break the merged tree without sharing a file: one deletes a package's
 `__init__.py` in a folder where the other adds a test, or both add a migration or decision record
@@ -28,10 +29,10 @@ Exit codes:
      this as 0.
 
 Open PRs and their first 100 files each come from a paged GraphQL listing, and a second GraphQL
-query pages through the rest of any PR with more. GraphQL gives a renamed file's new path only, so
-this PR's files, and those of any open PR that renames a file, come from REST, which also gives the
-old path. This PR is skipped in the listing. Every list, the listing included, is compared with the
-count GitHub reports for it, so a short read is never reported as no overlap.
+query pages through the rest of any PR with more. GraphQL gives a renamed or copied file's new path
+only, so this PR's files, and those of any open PR that renames or copies a file, come from REST,
+which also gives the old path. This PR is skipped in the listing. Every list, the listing included,
+is compared with the count GitHub reports for it, so a short read is never reported as no overlap.
 
 A PR whose head branch, in this repository, is this PR's base branch is the PR this one is stacked
 on. Its changes are this PR's base, so sharing its files is expected and not an overlap. It is named
@@ -115,8 +116,8 @@ class ChangeKind(Enum):
     MODIFIED = "modifies"
 
 
-# GitHub's names for a file's change, in REST (`status`) and GraphQL (`changeType`). A rename is
-# split into a delete and an add where its old path is known; a copy only adds a file.
+# GitHub's names for a file's change, in REST (`status`) and GraphQL (`changeType`). parse_rest_file
+# splits a rename into a delete and an add, and counts a copy's source as a path it touches.
 REST_KINDS = {
     "added": ChangeKind.ADDED,
     "copied": ChangeKind.ADDED,
@@ -294,7 +295,7 @@ def fetch_open_prs(repo: str, skip: PrNumber) -> list[OpenPr]:
             if number == skip:
                 continue
             files = graphql_paths(owner, name, number, node["files"])
-            if any(f["changeType"] == "RENAMED" for f in files):
+            if any(f["changeType"] in {"RENAMED", "COPIED"} for f in files):
                 changes = rest_changes(repo, number, len(files))
             else:
                 changes = frozenset(parse_graphql_file(number, f) for f in files)

@@ -114,7 +114,8 @@ block: an agent handed an earlier verdict tends to return it confirmed, and the 
 review is a read that isn't anchored on anyone else's. The one exception is a dry run that CI
 posted, which Step 2 carries to the agents.
 
-**For PR scope, also list the other open PRs that change the same files:**
+**For PR scope, also list the other open PRs that change the same files or add or delete files
+in the same folders:**
 
 ```bash
 uv run <skill-base-dir>/scripts/overlapping_prs.py <n> --repo <owner>/<repo>
@@ -122,12 +123,12 @@ uv run <skill-base-dir>/scripts/overlapping_prs.py <n> --repo <owner>/<repo>
 
 Another open PR may already fix what this one leaves open, conflict with it on a shared file, or
 break it without touching any of its files, such as by deleting a package's `__init__.py` in a
-folder this PR adds a test to. Only Agent 16 and Step 4 look at other PRs. The script lists every
-other open PR, drafts and PRs against other bases included, that changes a file this PR changes,
-counting a rename's old path, with the files each one shares. It also lists every PR that adds or
-deletes a file in a folder where this PR adds or deletes one, counting a rename in both its
-folders, with the folder and each side's files there. Exit 0 means none, 1 means some, and 2 means
-it could not tell, which is never read as none. Exit 1 also starts Agent 16.
+folder this PR adds a test to. The script lists every other open PR, drafts and PRs against other
+bases included, that changes a file this PR changes, counting a rename's old path, with the files
+each one shares. It also lists every PR that adds or deletes a file in a folder where this PR adds
+or deletes one, counting a rename in both its folders, with the folder and each side's files there.
+Only the exact folder counts, never its parents. Exit 0 means none, 1 means some, and 2 means it
+could not tell, which is never read as none. Exit 1 also starts Agent 16.
 
 The base ref for every other scope: `git merge-base <branch> HEAD` for a branch or for no
 argument on a feature branch (with the base branch as `<branch>`), `<oldest>^` for consecutive
@@ -894,7 +895,7 @@ both resolutions of every conflict to check. Shares beyond the harness's limit o
 subagents wait and are resent as Step 3 describes.
 
 ```
-Question: For each open PR in your share (the "Your overlapping PRs" line, or Context's Overlapping open PRs line when there is no share), once it and this PR are merged in either order, does any of this PR's edits disappear, conflict in a way whose likely resolution drops it, or stop working because the other PR changed what it relies on? And where the two only add or delete files in the same folder, does the merged tree still collect and pass the tests and checks that cover that folder?
+Question: For each open PR in your share (the "Your overlapping PRs" line, or Context's Overlapping open PRs line when there is no share), once it and this PR are merged in either order, does any of this PR's edits disappear, conflict in a way whose likely resolution drops it, or stop working because the other PR changed what it relies on? And where the two add or delete files in the same folder, does the merged tree still collect and pass the tests and checks that cover that folder?
 
 **Answer PR by PR first, then report every issue you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each.**
 
@@ -909,11 +910,12 @@ Instructions:
 2. For each overlapping PR, read its diff (`gh pr diff <n> -R <owner>/<repo>`) and fetch its head, taking its SHA from `git ls-remote origin refs/pull/<n>/head` and never from `FETCH_HEAD`, which other agents fetching in the same repository overwrite, then running `git fetch origin refs/pull/<n>/head` so that commit is stored locally. Merge it with this PR's head without touching any checkout: `git merge-tree --write-tree <this head> <other head>`. List each shared file that conflicts and each that merges cleanly.
 3. For each conflict, resolve it each way, taking this PR's side and the other PR's side, in a scratch worktree (run `mktemp -d`, then `git worktree add --detach <that folder>/wt <this head>` as a separate command, then `git merge --no-commit <other head>`), and say which side a resolver would most likely take and why, such as whose comment or wording is newer. For the likely side, read the result and check for each of this PR's edits.
 4. For a clean merge, read the merged tree's copy of each shared file (`git cat-file -p <tree>:<path>`) and check for each edit's text: a clean merge is not evidence the edit survived.
-5. For a PR listed under a shared folder, merge it with this PR's head in a scratch worktree as instruction 3 does, and run the project's test collection (for pytest, `pytest --collect-only -q <folder>`) and its checks over each listed folder, then run the same on each head alone. Two PRs that add files to one folder can also collide on a name or a number, such as two migrations or decision records with the same number: check the listed files for that. A merged tree that fails where each head passes is the most severe finding.
+5. For a PR listed under a shared folder, merge it with this PR's head in a scratch worktree as instruction 3 does, and run the project's test collection (for pytest, `pytest --collect-only -q <folder>`) and its checks over each listed folder, then run the same on each head alone, each in a scratch worktree of its own (`git worktree add --detach <that folder>/<name> <head>`). Two PRs that add files to one folder can also collide on a name or a number, such as two migrations or decision records with the same number: check the listed files for that. A merged tree that fails where each head passes is the most severe finding.
 6. Where a resolution drops an edit, run the tests that cover it in that worktree and say whether they still pass. An edit that disappears with every test green is the most severe finding, and the fix is usually a test in this PR that would fail.
 7. Remove every worktree you added.
 
 For each issue: this PR's file:line | the other PR | the merge or resolution that loses or breaks the edit | whether tests notice | what this PR could add so they would
+For each shared folder that breaks: the folder | the other PR | what fails in the merged tree, or the name or number both PRs add | whether each head alone passes
 ```
 
 ---
@@ -1159,8 +1161,10 @@ boilerplate when reconciling.
 already resolves stays in Findings, with "covered by #N" in its table row and its detail, once you
 have read that PR's diff and confirmed it does resolve it. The author then neither fixes it twice
 nor loses it if that PR stalls. Where this PR and another change a shared file in ways that cannot
-both land as written, that is a finding of its own, naming the other PR. When the check exited 2,
-the sentence under the verdict says overlapping PRs were not checked.
+both land as written, that is a finding of its own, naming the other PR. So is a shared folder where
+the merged tree fails a check that each head passes alone, or where both PRs add a file with the
+same name or number. When the check exited 2, the sentence under the verdict says overlapping PRs
+were not checked.
 
 ```
 ## Code Review

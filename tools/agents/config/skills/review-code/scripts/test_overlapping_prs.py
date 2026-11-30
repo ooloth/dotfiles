@@ -191,7 +191,7 @@ class Harness:
                     "repository": {"pullRequest": {"files": files_page(more_files, total=count)}}
                 }
             }
-        if any(isinstance(f, tuple) for f in everything):
+        if any(isinstance(f, tuple | Copied) for f in everything):
             self.table[f"api repos/{REPO}/pulls/{number}/files?per_page=100&page=1"] = [
                 rest_file(f) for f in everything
             ]
@@ -484,6 +484,15 @@ def test_the_stack_parent_adding_files_in_the_targets_folder_is_not_counted(h: H
     result = h.run()
     assert result.returncode == 0, result.stdout
     assert listed(result.stdout) == set()
+
+
+def test_a_pr_copying_a_file_the_target_edits_is_listed(h: Harness) -> None:
+    h.target(["src.py"])
+    h.open_pr(8, [Copied("src.py", "dst.py")])
+    result = h.run()
+    assert result.returncode == 1, result.stderr
+    assert listed(result.stdout) == {8}
+    assert "    src.py" in result.stdout
 
 
 def test_a_pr_editing_the_source_of_a_file_the_target_copies_is_listed(h: Harness) -> None:
