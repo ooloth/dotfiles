@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import itertools
 import os
+import re
+import string
 import subprocess
 import tempfile
 import unittest
@@ -105,6 +107,36 @@ class ActivateVenv(unittest.TestCase):
         self.venv("one/.venv")
         two = self.venv("two/.venv")
         self.assertEqual(self.virtual_env(self.root / "one", then=self.root / "two"), str(two))
+
+    def test_leaving_a_project_runs_its_venvs_deactivate_and_restores_path(self) -> None:
+        # Like a real activate script: puts the venv's bin first on PATH, and defines a deactivate
+        # that puts PATH back and removes itself. Unsetting VIRTUAL_ENV alone would leave both.
+        venv = self.root / "project" / ".venv"
+        (venv / "bin").mkdir(parents=True)
+        (venv / "bin" / "activate").write_text(
+            f'_OLD_PATH="${{PATH}}"\nexport PATH="{venv}/bin:${{PATH}}"\n'
+            f'export VIRTUAL_ENV="{venv}"\n'
+            'deactivate() { export PATH="${_OLD_PATH}"; unset _OLD_PATH; unset -f deactivate; }\n'
+        )
+        script = (
+            f"source '{UTILS}'\nsource '{HOOKS}'\n"
+            'print -r -- "active PATH=${PATH}"\n'
+            f"cd '{self.folder('elsewhere')}'\n"
+            'print -r -- "left PATH=${PATH} deactivate=${+functions[deactivate]}"\n'
+        )
+        result = subprocess.run(
+            ["zsh", "-f", "-c", script],
+            cwd=self.root / "project",
+            env=BARE_ENV,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        )
+        self.assertEqual(
+            result.stdout.splitlines(),
+            [f"active PATH={venv}/bin:/usr/bin:/bin", "left PATH=/usr/bin:/bin deactivate=0"],
+        )
 
 
 # How long a bare zsh may take to source hooks.zsh before the test calls it hung. Sourcing takes
@@ -269,7 +301,7 @@ class ShellWithoutAResolvableFolder(unittest.TestCase):
 # Every PWD of 0 to 6 characters from these, 5,461 in all: relative, the root, repeated slashes,
 # dot segments and spaces
 PWD_ALPHABET = ("/", "a", ".", " ")
-EVERY_SHORT_PWD = [
+EVERY_SHORT_PWD: list[str] = [
     "".join(characters)
     for length in range(7)
     for characters in itertools.product(PWD_ALPHABET, repeat=length)
@@ -336,6 +368,147 @@ class FindVenvEndsForEveryPwd(unittest.TestCase):
         self.assertEqual(self.relative_pwds_with_a_venv(found), {})
 
 
+# zsh prints each command it runs to stderr under xtrace, prefixed with PS4. Putting ZSH_SUBSHELL in
+# PS4 shows which commands ran in a forked process: a command substitution, a subshell, or an
+# external command, each of which counts 1 or more where the shell itself counts 0.
+TRACE_PS4 = "PS4='+<${ZSH_SUBSHELL}>'\nsetopt prompt_subst\n"
+TRACED_CHECK = re.compile(r"\+<\d+>\[\[ -f (.+)/(\.venv|venv)/bin/activate \]\]$")
+
+
+def letter_missing_at_root() -> str:
+    """A one-letter folder name that doesn't exist under /, so searching it reads / and finds no
+    venv there, and writes nothing."""
+    for letter in string.ascii_lowercase:
+        if not Path(f"/{letter}").exists():
+            return letter
+    raise unittest.SkipTest("every one-letter name exists under /")
+
+
+class FindVenvSearchesEveryFolderItSearchedBefore(unittest.TestCase):
+    """Traces the [[ -f ]] checks find_venv makes, so the folders it searches for an absolute PWD
+    are pinned without a venv having to exist under /."""
+
+    def setUp(self) -> None:
+        if Path("/.venv").exists() or Path("/venv").exists():
+            self.skipTest("a venv under / would end every search there, before the folders checked")
+        self.letter = letter_missing_at_root()
+
+    def searches(self, pwds: list[str]) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+        """Return the paths find_venv checked for each PWD, and the folders the loop before #298
+        visited for it, which stopped at / or an empty path and searched every folder before."""
+        script = (
+            f"source '{UTILS}'\nsource '{HOOKS}'\n{TRACE_PS4}"
+            "previous_search() {\n"
+            '  local dir="${PWD}"\n'
+            '  while [[ "${dir}" != "/" && -n "${dir}" ]]; do\n'
+            '    print -u2 -r -- "<before>${dir}"\n'
+            '    dir="${dir:h}"\n'
+            "  done\n"
+            "}\n"
+            'for value in "$@"; do\n'
+            '  print -u2 -r -- "<pwd>${value}"\n'
+            '  PWD="${value}"\n'
+            "  previous_search\n"
+            "  setopt xtrace\n"
+            "  find_venv\n"
+            "  unsetopt xtrace\n"
+            "done\n"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            result = run_or_fail_on_hang(
+                self, ["zsh", "-f", "-c", script, "zsh", *pwds], directory, BARE_ENV
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        checked: dict[str, list[str]] = {}
+        before: dict[str, list[str]] = {}
+        pwd = ""
+        for line in result.stderr.splitlines():
+            if line.startswith("<pwd>"):
+                pwd = line.removeprefix("<pwd>")
+                checked[pwd], before[pwd] = [], []
+            elif line.startswith("<before>"):
+                before[pwd].append(line.removeprefix("<before>"))
+            elif match := TRACED_CHECK.match(line):
+                checked[pwd].append(f"{match[1]}/{match[2]}")
+        self.assertEqual(list(checked), pwds)
+        return checked, before
+
+    def test_every_folder_above_an_absolute_pwd_is_searched_down_to_but_not_including_root(
+        self,
+    ) -> None:
+        top = f"/{self.letter}"
+        expected_folders = {
+            top: [top],
+            f"{top}/b": [f"{top}/b", top],
+            f"/{top}": [f"/{top}", "//"],
+            f"{top}/./b": [f"{top}/./b", f"{top}/.", top],
+            f"{top}/": [f"{top}/"],
+        }
+        checked, _ = self.searches(list(expected_folders))
+        self.assertEqual(
+            checked,
+            {
+                pwd: [path for folder in folders for path in (f"{folder}/.venv", f"{folder}/venv")]
+                for pwd, folders in expected_folders.items()
+            },
+        )
+
+    def test_every_short_absolute_pwd_searches_the_folders_it_searched_before(self) -> None:
+        # Every absolute PWD of 1 to 6 characters from /, a missing one-letter name and .
+        pwds = [
+            "/" + "".join(rest)
+            for length in range(6)
+            for rest in itertools.product(("/", self.letter, "."), repeat=length)
+        ]
+        checked, before = self.searches(pwds)
+        self.assertEqual(
+            checked,
+            {
+                pwd: [path for folder in folders for path in (f"{folder}/.venv", f"{folder}/venv")]
+                for pwd, folders in before.items()
+            },
+        )
+
+
+class NoSubprocessOnStartupCdOrPrompt(unittest.TestCase):
+    """Startup, every cd and every prompt run this code, so it must not fork: a command
+    substitution or an external command adds a process start to each of them."""
+
+    def test_starting_changing_folder_and_each_prompt_fork_nothing(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name).resolve()
+        venv = root / "project" / ".venv"
+        (venv / "bin").mkdir(parents=True)
+        (venv / "bin" / "activate").write_text(
+            f'export VIRTUAL_ENV="{venv}"\ndeactivate() {{ unset -f deactivate; }}\n'
+        )
+        deep = root / "project" / "src" / "module"
+        deep.mkdir(parents=True)
+        (root / "elsewhere").mkdir()
+        script = (
+            f"source '{UTILS}'\n{TRACE_PS4}ZSH_HIGHLIGHT_HIGHLIGHTERS=(main)\n"
+            "setopt xtrace\n"
+            # Startup, walking up two folders to the venv
+            f"source '{HOOKS}'\n"
+            # cd out of the project, which deactivates, and back in, which activates
+            f"cd '{root / 'elsewhere'}'\n"
+            f"cd '{deep}'\n"
+            # A prompt with a relative PWD and one with an absolute PWD, and the venv search in a
+            # folder zsh can't resolve
+            "PWD=.\nfor hook in $precmd_functions; do $hook; done\nactivate_venv\n"
+            f"PWD='{deep}'\nfor hook in $precmd_functions; do $hook; done\n"
+            "unsetopt xtrace\n"
+        )
+        result = run_or_fail_on_hang(self, ["zsh", "-f", "-c", script], deep, BARE_ENV)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        # The trace covers each part, so a run that traced nothing can't pass
+        for traced in ("find_venv", "activate_venv", HIGHLIGHT_HOOK, "source"):
+            self.assertIn(traced, result.stderr)
+        forked = [line for line in result.stderr.splitlines() if re.search(r"\+<[1-9]", line)]
+        self.assertEqual(forked, [])
+
+
 # The precmd hook hooks.zsh adds so zsh-syntax-highlighting never runs its own walk up from a
 # relative PWD, which hangs the same way find_venv did
 HIGHLIGHT_HOOK = "pause_highlighting_on_relative_pwd"
@@ -384,6 +557,13 @@ class HighlightingPausesWhilePwdIsRelative(unittest.TestCase):
             (result.returncode, result.stdout.splitlines(), result.stderr),
             (0, ["registered", ".: []", "/: []"], ""),
         )
+
+    def test_highlighting_is_paused_for_every_relative_pwd_not_only_dot(self) -> None:
+        # zsh 5.9 sets PWD to ., but another version may set another relative value. The short
+        # values alternate between relative and absolute, so each pause and restore is exercised.
+        result = self.precmd_states("ZSH_HIGHLIGHT_HIGHLIGHTERS=(main)\n", EVERY_SHORT_PWD)
+        expected = [f"{pwd}: [{'main' if pwd.startswith('/') else ''}]" for pwd in EVERY_SHORT_PWD]
+        self.assertEqual(result.stdout.split("\n")[1:-1], expected, result.stderr)
 
 
 PLUGIN = Path("/opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh")
