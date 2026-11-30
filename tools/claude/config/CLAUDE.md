@@ -421,7 +421,8 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
    5. If the green implementation is obviously rough, refactor — keeping tests green throughout.
 5. Run all automated checks
 6. Check: does any behavior this change introduces lack test coverage that the approved test plan
-   calls for, or that no plan covered? If so, add a test before moving on. Then run all tests.
+   calls for, or that no plan covered? If so, add a test before moving on. Then run all tests,
+   unless the change is one the `commit` skill's `check_unread.py` lets skip them.
 7. Manually verify the change works with `prove-it-works`, giving it the claim to prove. Do not
    rely on tests alone — run the CLI, hit the endpoint, trigger the event, eyeball the output,
    whatever applies. The status report must include one of:

@@ -82,6 +82,7 @@ starts no further review, as the global rule that a change gets one review round
 
 - The commands that check a change, and how to run what you changed, are in
   [CONTRIBUTING.md](CONTRIBUTING.md). Read it before running anything, and run every check it lists
-  before reporting a change as done.
+  before reporting a change as done, except the test suite for a change the `commit` skill's
+  `check_unread.py` lets skip it.
 - Search with `git grep` or the Grep tool. A plain `grep -r` also reads the other sessions'
   worktrees under `.claude/worktrees/`, which hold older copies of these files.
