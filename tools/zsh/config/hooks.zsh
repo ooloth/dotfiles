@@ -56,7 +56,9 @@ find_venv() {
   local dir="${PWD}"
   venv=""
 
-  while [[ "${dir}" != "/" && -n "${dir}" ]]; do # don't go past the root directory
+  # Only an absolute path is searched. Each step up one is shorter until it reaches /, which ends
+  # the loop. zsh sets PWD to . when it can't resolve its folder, so nothing is found there.
+  while [[ "${dir}" == /?* ]]; do
     if [[ -f "${dir}/.venv/bin/activate" ]]; then
       venv="${dir}/.venv"
       return
@@ -88,3 +90,20 @@ activate_venv() {
 
 # Automatically activate appropriate venv when zsh first loads (called again in chpwd hook whenever cwd changes)
 activate_venv
+
+# zsh-syntax-highlighting walks up from PWD to / when it checks whether a typed word is a path, so
+# with a relative PWD, set when zsh can't resolve its folder, the first word typed freezes the
+# shell. Before each prompt this turns highlighting off while PWD is relative and back on once it
+# is absolute. It keeps the highlighters core.zsh loaded, and does nothing without the plugin.
+typeset -ga highlighters_while_pwd_is_absolute=("${ZSH_HIGHLIGHT_HIGHLIGHTERS[@]}")
+
+pause_highlighting_on_relative_pwd() {
+  (( ${#highlighters_while_pwd_is_absolute} )) || return 0
+  if [[ "${PWD}" == /* ]]; then
+    ZSH_HIGHLIGHT_HIGHLIGHTERS=("${highlighters_while_pwd_is_absolute[@]}")
+  else
+    ZSH_HIGHLIGHT_HIGHLIGHTERS=()
+  fi
+}
+
+add-zsh-hook precmd pause_highlighting_on_relative_pwd

@@ -10,12 +10,16 @@ Run with: uv run tools/zsh/tests/test_hooks.py
 
 The venv tests build folders in a temporary directory, with fake activate scripts that set
 VIRTUAL_ENV, then start a bare zsh in one of them, source the real file, and print VIRTUAL_ENV. A
-few cd somewhere else afterwards, which runs the chpwd hook. The secret tests run the registered
-zshaddhistory hooks on given lines, and one drives a real interactive zsh on a pseudo-terminal.
+few cd somewhere else afterwards, which runs the chpwd hook. Others start zsh in a folder it can't
+resolve, a deleted one or one under a parent it can't search, run find_venv for every short PWD,
+and run the precmd hook that pauses syntax highlighting while PWD is relative. The secret tests run
+the registered zshaddhistory hooks on given lines. One test for each drives a real interactive zsh
+on a pseudo-terminal.
 """
 
 from __future__ import annotations
 
+import itertools
 import os
 import subprocess
 import tempfile
@@ -101,6 +105,378 @@ class ActivateVenv(unittest.TestCase):
         self.venv("one/.venv")
         two = self.venv("two/.venv")
         self.assertEqual(self.virtual_env(self.root / "one", then=self.root / "two"), str(two))
+
+
+# How long a bare zsh may take to source hooks.zsh before the test calls it hung. Sourcing takes
+# milliseconds, so this only needs to outlast a busy machine.
+SOURCING_TIMEOUT = 5
+
+BARE_ENV = {
+    "HOME": os.environ["HOME"],
+    "PATH": "/usr/bin:/bin",
+    "TERM": "dumb",
+    "COMPUTER_NAME": "Air",
+    "DOTFILES": str(REPO),
+}
+
+# Starts zsh in a folder that is deleted after the shell's parent enters it, as when a tmux server
+# keeps a worktree's folder after the worktree is removed
+IN_A_DELETED_FOLDER = 'cd "$1" && rmdir "$1" && exec zsh -f -c "$2"'
+
+# Starts zsh in "$1/child" after taking search permission off "$1", so the shell can't resolve the
+# path of its own folder but can still read the folder itself
+UNDER_AN_UNSEARCHABLE_PARENT = 'cd "$1/child" && chmod 600 "$1" && exec zsh -f -c "$2"'
+
+
+def as_text(output: str | bytes | None) -> str:
+    if isinstance(output, bytes):
+        return output.decode(errors="replace")
+    return output or ""
+
+
+def run_or_fail_on_hang(
+    test: unittest.TestCase,
+    argv: list[str],
+    cwd: Path | str,
+    env: dict[str, str],
+    timeout: float = SOURCING_TIMEOUT,
+) -> subprocess.CompletedProcess[str]:
+    """Run argv, failing the test by name when it is still running after the timeout, because a
+    hang is the failure these tests look for, and a timeout error would hide that."""
+    try:
+        return subprocess.run(
+            argv, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout
+        )
+    except subprocess.TimeoutExpired as hung:
+        test.fail(
+            f"zsh hung: still running {timeout} s after it started, with output"
+            f" {as_text(hung.stdout)!r} and errors {as_text(hung.stderr)!r}"
+        )
+
+
+class ShellWithoutAResolvableFolder(unittest.TestCase):
+    """A real zsh whose folder can't be resolved, because only a real zsh shows what it puts in PWD
+    then. zsh 5.9 sets PWD to `.`, and walking up from `.` with ${dir:h} never reaches /."""
+
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name).resolve()
+
+    def venv(self, path: str) -> Path:
+        venv = self.root / path
+        (venv / "bin").mkdir(parents=True)
+        (venv / "bin" / "activate").write_text(
+            f'export VIRTUAL_ENV="{venv}"\ndeactivate() {{ unset -f deactivate; }}\n'
+        )
+        return venv
+
+    def deleted_folder(self) -> Path:
+        return self.root / "deleted"
+
+    def unsearchable_parent(self) -> Path:
+        if os.geteuid() == 0:
+            self.skipTest("root can search any folder, so it can always resolve its own folder")
+        parent = self.root / "parent"
+        (parent / "child").mkdir(parents=True)
+        # Runs before the temporary directory's cleanup, which can't delete inside the parent
+        self.addCleanup(parent.chmod, 0o700)
+        return parent
+
+    def zsh(
+        self, setup: str, folder: Path, script: str, env: dict[str, str] | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        """Run script in a zsh that setup starts in folder."""
+        # Undo what the previous run's setup did to the folder, so each run starts the same way
+        if setup == IN_A_DELETED_FOLDER:
+            folder.mkdir(exist_ok=True)
+        elif setup == UNDER_AN_UNSEARCHABLE_PARENT:
+            folder.chmod(0o700)
+        return run_or_fail_on_hang(
+            self,
+            ["/bin/sh", "-c", setup, "sh", str(folder), script],
+            cwd=self.root,
+            env={**BARE_ENV, **(env or {})},
+        )
+
+    def assert_folder_is_unresolved(self, setup: str, folder: Path) -> None:
+        """Check the setup reproduces the condition, so a passing test can't come from a shell
+        that resolved its folder after all."""
+        result = self.zsh(setup, folder, 'print -r -- "${PWD}"')
+        if result.stdout.strip().startswith("/"):
+            self.skipTest(f"this zsh resolved its folder to {result.stdout.strip()!r}")
+
+    def source_hooks(
+        self, setup: str, folder: Path, then: str = "", env: dict[str, str] | None = None
+    ) -> str:
+        self.assert_folder_is_unresolved(setup, folder)
+        script = (
+            f"source '{UTILS}'\nsource '{HOOKS}'\n{then}"
+            'print -r -- "PWD=${PWD} VIRTUAL_ENV=${VIRTUAL_ENV-<none>}'
+            ' VIRTUAL_ENV_PROMPT=${VIRTUAL_ENV_PROMPT-<none>}"\n'
+        )
+        result = self.zsh(setup, folder, script, env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout.strip()
+
+    def test_a_shell_in_a_deleted_folder_finishes_starting_with_no_venv(self) -> None:
+        self.assertEqual(
+            self.source_hooks(IN_A_DELETED_FOLDER, self.deleted_folder()),
+            "PWD=. VIRTUAL_ENV=<none> VIRTUAL_ENV_PROMPT=<none>",
+        )
+
+    def test_a_venv_inherited_by_a_shell_in_a_deleted_folder_is_unset(self) -> None:
+        inherited = self.venv("project/.venv")
+        self.assertEqual(
+            self.source_hooks(
+                IN_A_DELETED_FOLDER,
+                self.deleted_folder(),
+                env={"VIRTUAL_ENV": str(inherited), "VIRTUAL_ENV_PROMPT": "(project) "},
+            ),
+            "PWD=. VIRTUAL_ENV=<none> VIRTUAL_ENV_PROMPT=<none>",
+        )
+
+    def test_a_shell_in_a_deleted_folder_activates_a_venv_after_cd_into_its_project(
+        self,
+    ) -> None:
+        venv = self.venv("project/.venv")
+        self.assertEqual(
+            self.source_hooks(
+                IN_A_DELETED_FOLDER, self.deleted_folder(), then=f"cd '{self.root / 'project'}'\n"
+            ),
+            f"PWD={self.root / 'project'} VIRTUAL_ENV={venv} VIRTUAL_ENV_PROMPT=<none>",
+        )
+
+    def test_a_shell_under_an_unsearchable_parent_finishes_starting(self) -> None:
+        self.assertEqual(
+            self.source_hooks(UNDER_AN_UNSEARCHABLE_PARENT, self.unsearchable_parent()),
+            "PWD=. VIRTUAL_ENV=<none> VIRTUAL_ENV_PROMPT=<none>",
+        )
+
+    def test_a_shell_under_an_unsearchable_parent_activates_no_venv_from_its_folder(
+        self,
+    ) -> None:
+        # The activation this replaces never worked: VIRTUAL_ENV named a path through the parent
+        # the shell can't search
+        parent = self.unsearchable_parent()
+        self.venv("parent/child/.venv")
+        self.assertEqual(
+            self.source_hooks(UNDER_AN_UNSEARCHABLE_PARENT, parent),
+            "PWD=. VIRTUAL_ENV=<none> VIRTUAL_ENV_PROMPT=<none>",
+        )
+
+
+# Every PWD of 0 to 6 characters from these, 5,461 in all: relative, the root, repeated slashes,
+# dot segments and spaces
+PWD_ALPHABET = ("/", "a", ".", " ")
+EVERY_SHORT_PWD = [
+    "".join(characters)
+    for length in range(7)
+    for characters in itertools.product(PWD_ALPHABET, repeat=length)
+]
+
+
+class FindVenvEndsForEveryPwd(unittest.TestCase):
+    """Runs find_venv once for each short PWD in one zsh. Each value is printed before its call,
+    so a hang names the value that caused it."""
+
+    def find_venv_for_every_pwd(self, start: Path) -> dict[str, str]:
+        script = (
+            f"source '{UTILS}'\nsource '{HOOKS}'\n"
+            "print -r -- '<sourced>'\n"
+            'for value in "$@"; do\n'
+            "  print -rn -- \"${value}\"$'\\t'\n"
+            '  PWD="${value}"\n'
+            "  find_venv\n"
+            '  print -r -- "${venv}"\n'
+            "done\n"
+        )
+        try:
+            result = subprocess.run(
+                ["zsh", "-f", "-c", script, "zsh", *EVERY_SHORT_PWD],
+                cwd=start,
+                env=BARE_ENV,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+        except subprocess.TimeoutExpired as hung:
+            output = as_text(hung.stdout)
+            if "<sourced>\n" not in output:
+                self.fail(f"zsh hung sourcing hooks.zsh in {start}, before any PWD was tried")
+            last = output.rsplit("\n", 1)[-1].removesuffix("\t")
+            self.fail(f"find_venv never returned for PWD {last!r}")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = result.stdout.split("\n")[:-1]
+        self.assertEqual(lines[:1], ["<sourced>"], result.stderr)
+        found = dict(line.split("\t", 1) for line in lines[1:])
+        self.assertEqual(len(found), len(EVERY_SHORT_PWD))
+        return found
+
+    def relative_pwds_with_a_venv(self, found: dict[str, str]) -> dict[str, str]:
+        # An absolute value probes the real filesystem from /, so only relative ones are checked
+        return {pwd: venv for pwd, venv in found.items() if not pwd.startswith("/") and venv}
+
+    def test_find_venv_returns_for_every_short_pwd(self) -> None:
+        # A tree with no venv, because from a folder holding .venv today's code finds it and
+        # returns before it would cycle
+        with tempfile.TemporaryDirectory() as directory:
+            start = Path(directory).resolve() / "plain"
+            start.mkdir()
+            found = self.find_venv_for_every_pwd(start)
+        self.assertEqual(self.relative_pwds_with_a_venv(found), {})
+
+    def test_no_relative_pwd_finds_a_venv_beside_or_below_the_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            start = Path(directory).resolve()
+            for venv in (start / ".venv", start / "a" / ".venv"):
+                (venv / "bin").mkdir(parents=True)
+                (venv / "bin" / "activate").write_text(f'export VIRTUAL_ENV="{venv}"\n')
+            found = self.find_venv_for_every_pwd(start)
+        self.assertEqual(self.relative_pwds_with_a_venv(found), {})
+
+
+# The precmd hook hooks.zsh adds so zsh-syntax-highlighting never runs its own walk up from a
+# relative PWD, which hangs the same way find_venv did
+HIGHLIGHT_HOOK = "pause_highlighting_on_relative_pwd"
+
+
+class HighlightingPausesWhilePwdIsRelative(unittest.TestCase):
+    """Runs the registered precmd hooks, as zsh does before each prompt, with PWD set directly, so
+    it needs neither the plugin nor a deleted folder."""
+
+    def precmd_states(self, before: str, steps: list[str]) -> subprocess.CompletedProcess[str]:
+        script = f"source '{UTILS}'\n{before}source '{HOOKS}'\n"
+        script += (
+            f"(( ${{precmd_functions[(Ie){HIGHLIGHT_HOOK}]}} ))"
+            " && print registered || print not-registered\n"
+        )
+        for pwd in steps:
+            script += f"PWD='{pwd}'\nfor hook in $precmd_functions; do $hook; done\n"
+            script += 'print -r -- "${PWD}: [${(j:,:)ZSH_HIGHLIGHT_HIGHLIGHTERS}]"\n'
+        with tempfile.TemporaryDirectory() as directory:
+            return run_or_fail_on_hang(self, ["zsh", "-f", "-c", script], directory, BARE_ENV)
+
+    def test_highlighters_are_emptied_on_a_relative_pwd_and_restored_on_an_absolute_one(
+        self,
+    ) -> None:
+        # Two relative prompts in a row, so a hook that saved the list on every pause would save
+        # the empty one and never restore the original
+        result = self.precmd_states(
+            "ZSH_HIGHLIGHT_HIGHLIGHTERS=(main brackets)\n", [".", ".", "/", ".", "/"]
+        )
+        self.assertEqual(
+            result.stdout.splitlines(),
+            [
+                "registered",
+                ".: []",
+                ".: []",
+                "/: [main,brackets]",
+                ".: []",
+                "/: [main,brackets]",
+            ],
+            result.stderr,
+        )
+
+    def test_the_hook_runs_cleanly_in_a_shell_without_the_plugin(self) -> None:
+        result = self.precmd_states("", [".", "/"])
+        self.assertEqual(
+            (result.returncode, result.stdout.splitlines(), result.stderr),
+            (0, ["registered", ".: []", "/: []"], ""),
+        )
+
+
+PLUGIN = Path("/opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh")
+
+
+class TypingInADeletedFolder(unittest.TestCase):
+    """Drives a real interactive zsh with zsh-syntax-highlighting loaded on a pseudo-terminal,
+    because the plugin's hang happens only while the line editor redraws a typed buffer."""
+
+    def test_typed_commands_run_and_highlighting_returns_after_cd(self) -> None:
+        import pty
+        import select
+        import time
+
+        if not PLUGIN.exists():
+            self.skipTest(
+                f"zsh-syntax-highlighting isn't installed at {PLUGIN}, where core.zsh loads it"
+                " from, as on CI, which doesn't install it"
+            )
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name).resolve()
+        deleted = root / "deleted"
+        deleted.mkdir()
+        existing = root / "existing"
+        existing.mkdir()
+        # In the order the real .zshrc loads them: core.zsh loads the plugin before hooks.zsh
+        (root / ".zshrc").write_text(
+            f"source '{UTILS}'\nsource '{PLUGIN}'\nsource '{HOOKS}'\nPS1='> '\n"
+        )
+
+        leader, follower = pty.openpty()
+        shell = subprocess.Popen(
+            ["/bin/sh", "-c", 'cd "$1" && rmdir "$1" && exec zsh -i', "sh", str(deleted)],
+            stdin=follower,
+            stdout=follower,
+            stderr=follower,
+            env={**BARE_ENV, "ZDOTDIR": str(root), "TERM": "xterm-256color"},
+            cwd=root,
+        )
+        os.close(follower)
+        self.addCleanup(os.close, leader)
+        self.addCleanup(shell.wait, 5)
+        self.addCleanup(shell.kill)
+
+        screen = bytearray()
+
+        def wait_for(expected: bytes, since: int, seconds: float = 5) -> bool:
+            deadline = time.monotonic() + seconds
+            while expected not in screen[since:]:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return False
+                ready, _, _ = select.select([leader], [], [], min(remaining, 0.05))
+                if ready:
+                    try:
+                        screen.extend(os.read(leader, 4096))
+                    except OSError:
+                        return False
+            return True
+
+        def type_keys(keys: str) -> int:
+            mark = len(screen)
+            os.write(leader, keys.encode())
+            return mark
+
+        self.assertTrue(
+            wait_for(b"> ", 0), f"no prompt after starting in a deleted folder: {bytes(screen)!r}"
+        )
+
+        # An unknown word is what reaches the plugin's path check, which walks up from PWD
+        mark = type_keys("nosuchcommandxyz")
+        # Keys that arrive together are read without a redraw in between, so the line editor gets
+        # time to redraw the word, which runs the highlighter, before the next keys arrive. A
+        # frozen editor never draws the whole word, and the next assertion catches it.
+        wait_for(b"nosuchcommandxyz", mark, seconds=1)
+        mark = type_keys("\nprint RAN-$((6*7))\n")
+        self.assertTrue(
+            wait_for(b"RAN-42", mark),
+            f"a command typed after an unknown word never ran: {bytes(screen[mark:])!r}",
+        )
+
+        mark = type_keys(f"cd '{existing}'\n")
+        self.assertTrue(wait_for(b"> ", mark), f"no prompt after cd: {bytes(screen[mark:])!r}")
+        # The plugin draws a builtin such as print in green
+        mark = type_keys("print")
+        self.assertTrue(
+            wait_for(b"\x1b[32m", mark),
+            f"typing print after cd to an existing folder wasn't highlighted:"
+            f" {bytes(screen[mark:])!r}",
+        )
+        type_keys("\x15exit\n")
 
 
 class PythonSearchPaths(unittest.TestCase):
