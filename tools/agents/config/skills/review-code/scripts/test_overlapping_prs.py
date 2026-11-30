@@ -356,7 +356,7 @@ def test_a_file_list_shorter_than_its_count_exits_2_naming_the_pr(h: Harness) ->
 
 
 def test_a_target_file_list_shorter_than_changed_files_exits_2(h: Harness) -> None:
-    h.target(["app.py"], changed_files=3001)
+    h.target(["app.py"], changed_files=5)
     h.open_pr(8, ["lib.py"])
     result = h.run()
     assert result.returncode == 2
