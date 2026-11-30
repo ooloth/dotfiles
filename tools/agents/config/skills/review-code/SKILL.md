@@ -123,12 +123,12 @@ uv run <skill-base-dir>/scripts/overlapping_prs.py <n> --repo <owner>/<repo>
 
 Another open PR may already fix what this one leaves open, conflict with it on a shared file, or
 break it without touching any of its files, such as by deleting a package's `__init__.py` in a
-folder this PR adds a test to. The script lists every other open PR, drafts and PRs against other
-bases included, that changes a file this PR changes, counting a rename's old path, with the files
-each one shares. It also lists every PR that adds or deletes a file in a folder where this PR adds
-or deletes one, counting a rename in both its folders, with the folder and each side's files there.
-Only the exact folder counts, never its parents. Exit 0 means none, 1 means some, and 2 means it
-could not tell, which is never read as none. Exit 1 also starts Agent 16.
+folder this PR adds a test to. The script's docstring says which PRs it lists. A shared folder
+counts only where a delete or two files with the same leading number could collide, and only the
+exact folder counts, never its parents, so a break that reaches across folders is Agent 16's
+question, not the script's. Each listed PR shows its author's association with the repository,
+which Agent 16 needs before running any of its code. Exit 0 means none, 1 means some, and 2 means
+it could not tell, which is never read as none. Exit 1 also starts Agent 16.
 
 The base ref for every other scope: `git merge-base <branch> HEAD` for a branch or for no
 argument on a feature branch (with the base branch as `<branch>`), `<oldest>^` for consecutive
@@ -248,7 +248,7 @@ Build a context block that every agent receives. Gather from these sources in pr
    so when that is older than the PR's head. Save the whole dry run to a file in a new
    `mktemp -d` directory, because the attribute values it shows answer questions that the action
    lines alone leave open.
-7. **Open PRs that change the same files**: from Step 1's list. Like the dry run, they report what
+7. **Open PRs that share files or folders**: from Step 1's list. Like the dry run, they report what
    other changes do, not anyone's opinion of this one, so they go to every agent.
 
 Consider everything in the ticket for inclusion in the block below, and carry what binds the
@@ -276,8 +276,8 @@ Recorded costs: [each estimate of what a path or store the change adds will cost
 Dry-run output: [each planned action and the summary line, verbatim, then the path of a file
   holding the full dry run, attribute lines included, for agents to read; "none posted" when CI
   posted none]
-Overlapping open PRs: [each PR from Step 1's list with its number, title, base and the files or
-  folders it shares with this one; "none" when the check found none; "not checked" and the reason when it
+Overlapping open PRs: [each PR from Step 1's list with its number, title, author, author
+  association, base and the files or folders it shares with this one, folder lines verbatim; "none" when the check found none; "not checked" and the reason when it
   exited 2; "not applicable: not a PR review" outside PR scope. An agent may run `gh pr diff <n> -R <owner>/<repo>` on any PR listed here]
 Base moved: [`base_moved.py`'s output from Step 1, verbatim, on exit 0 or 1; "not checked:
   <reason from stderr>" and `mergeable` on exit 2; "not applicable: not a PR review" outside PR
@@ -895,7 +895,7 @@ both resolutions of every conflict to check. Shares beyond the harness's limit o
 subagents wait and are resent as Step 3 describes.
 
 ```
-Question: For each open PR in your share (the "Your overlapping PRs" line, or Context's Overlapping open PRs line when there is no share), once it and this PR are merged in either order, does any of this PR's edits disappear, conflict in a way whose likely resolution drops it, or stop working because the other PR changed what it relies on? And where the two add or delete files in the same folder, does the merged tree still collect and pass the tests and checks that cover that folder?
+Question: For each open PR in your share (the "Your overlapping PRs" line, or Context's Overlapping open PRs line when there is no share), once it and this PR are merged in either order, does any of this PR's edits disappear, conflict in a way whose likely resolution drops it, or stop working because the other PR changed what it relies on? And where the two add or delete files in the same folder, does the merged tree still pass the tests and checks that cover that folder?
 
 **Answer PR by PR first, then report every issue you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each.**
 
@@ -910,12 +910,13 @@ Instructions:
 2. For each overlapping PR, read its diff (`gh pr diff <n> -R <owner>/<repo>`) and fetch its head, taking its SHA from `git ls-remote origin refs/pull/<n>/head` and never from `FETCH_HEAD`, which other agents fetching in the same repository overwrite, then running `git fetch origin refs/pull/<n>/head` so that commit is stored locally. Merge it with this PR's head without touching any checkout: `git merge-tree --write-tree <this head> <other head>`. List each shared file that conflicts and each that merges cleanly.
 3. For each conflict, resolve it each way, taking this PR's side and the other PR's side, in a scratch worktree (run `mktemp -d`, then `git worktree add --detach <that folder>/wt <this head>` as a separate command, then `git merge --no-commit <other head>`), and say which side a resolver would most likely take and why, such as whose comment or wording is newer. For the likely side, read the result and check for each of this PR's edits.
 4. For a clean merge, read the merged tree's copy of each shared file (`git cat-file -p <tree>:<path>`) and check for each edit's text: a clean merge is not evidence the edit survived.
-5. For a PR listed under a shared folder, merge it with this PR's head in a scratch worktree as instruction 3 does, and run the project's test collection (for pytest, `pytest --collect-only -q <folder>`) and its checks over each listed folder, then run the same on each head alone, each in a scratch worktree of its own (`git worktree add --detach <that folder>/<name> <head>`). Two PRs that add files to one folder can also collide on a name or a number, such as two migrations or decision records with the same number: check the listed files for that. A merged tree that fails where each head passes is the most severe finding.
-6. Where a resolution drops an edit, run the tests that cover it in that worktree and say whether they still pass. An edit that disappears with every test green is the most severe finding, and the fix is usually a test in this PR that would fail.
-7. Remove every worktree you added.
+5. For a PR listed under a shared folder, check its folder line for files both PRs number the same, such as two migrations or decision records; the line names the number when it found one. Then, only when the other PR's author association on its line is `owner` or `member`, run the folder's tests and checks three times, each in a scratch worktree of its own: on this PR's head merged with the other (from instruction 3's worktree, taking its likely resolution when the merge conflicts), and on each head alone (`git worktree add --detach <scratch dir>/<name> <head>`). For pytest that is `pytest -q <folder>`. Install what the repo's docs say in each worktree first. Run locally only: never reach a deployed environment, send real email or messages, or write to anything shared. A folder a head no longer has, or one that holds no tests (pytest exits 4 or 5), has no run to compare, so say so and rely on the name and number check. A run that cannot start, such as from a missing dependency, is reported as "could not run" and why, never as a pass. For any other association, run nothing from the other PR or the merged tree: read the merged tree's copy of the folder (`git ls-tree <tree> <folder>/`, `git cat-file -p`) and say what you would have run.
+6. Where a resolution drops an edit, run the tests that cover it in instruction 3's worktree for that resolution, under the same association rule and local-only limit as instruction 5, and say whether they still pass.
+7. Order the findings: an edit that disappears with every test green comes first, and its fix is usually a test in this PR that would fail; a merged tree that fails where each head passes comes next.
+8. Remove every worktree you added.
 
 For each issue: this PR's file:line | the other PR | the merge or resolution that loses or breaks the edit | whether tests notice | what this PR could add so they would
-For each shared folder that breaks: the folder | the other PR | what fails in the merged tree, or the name or number both PRs add | whether each head alone passes
+For each shared folder that breaks: the folder | the other PR | what fails in the merged tree, or the name or number both PRs add | whether each head alone passes, or "could not run" and why, or "not run: outside author"
 ```
 
 ---
@@ -1408,8 +1409,9 @@ On any answer other than "skip":
   `--land-on` to `base_moved.py` for a stacked PR as Step 1 does. When `base_moved.py` lists a
   commit the saved Base moved line did not, or newly reports a conflict, run Agent 15 on the new
   output
-  and fold its findings in before posting. When `overlapping_prs.py` names a PR the saved
-  Overlapping open PRs line did not, run Agent 16 on that PR and fold its findings in too.
+  and fold its findings in before posting. When `overlapping_prs.py` names a PR, or a file
+  or folder under a PR, that the saved Overlapping open PRs line did not, run Agent 16 on that PR
+  and fold its findings in too.
   Re-check each "covered by #N" finding against its new list, and take "covered by" off any whose
   PR is no longer open. Check each PR the list newly names as Step 4 does. When it exits 2, the
   overlaps were not re-checked, and the report to the user says so.

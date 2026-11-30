@@ -8,25 +8,28 @@
 Another open PR may already fix what a review would flag in this one, or conflict with it on a
 shared file when either merges. This reads every open PR in the repository, drafts and PRs against
 other base branches included, and reports each one that shares a file with this PR. A rename counts
-under both its old and its new path, on either side, and so does a copy's source where GitHub
-gives it.
+under both its old and its new path, on either side, and so does a copy's source. GitHub has been
+seen to list a file git detects as a copy as a plain `added` entry (ooloth/dotfiles commit
+5ec227f4, read 2026-11-30), and then its source is not matched.
 
 Two PRs can also break the merged tree without sharing a file: one deletes a package's
 `__init__.py` in a folder where the other adds a test, or both add a migration or decision record
-with the same number. So a PR that adds or deletes a file in a folder where this PR adds or deletes
-one is reported too, with the folder and each side's files there. A rename counts as a delete in
-its old folder and an add in its new one. Only the exact folder counts, never its parents, and a
-folder where either side only modifies files is not reported.
+with the same number. So a folder where both PRs add or delete files is reported too, with each
+side's files there, when either side deletes a file in it or both add files with the same leading
+number (`017-a.md` and `17-b.md`; dates such as `2026-11-30` compare whole). Two PRs that each add
+a file whose names cannot collide, such as changeset fragments, are not reported. A rename counts as
+a delete in its old folder and an add in its new one. Only the exact folder counts, never its
+parents: counting parents would match every add at the repository root against every other PR.
 
 Usage:
   overlapping_prs.py <pr-number> --repo OWNER/NAME
 
 Exit codes:
-  0  no other open PR, the stack parent aside, changes a file this PR changes, and none adds or
-     deletes a file in a folder where this PR adds or deletes one
-  1  at least one does; each is listed with the files and folders it shares
-  2  the check could not be made, or GitHub's answer was cut short; stderr says why. Never read
-     this as 0.
+  0  no other open PR, the stack parent aside, shares a file or a folder as described above
+  1  at least one does; each is listed with its author association and the files and folders it
+     shares
+  2  the check could not be made, GitHub's answer was cut short or malformed, or the script hit an
+     error it did not expect; stderr says why. Never read this as 0 or 1.
 
 Open PRs and their first 100 files each come from a paged GraphQL listing, and a second GraphQL
 query pages through the rest of any PR with more. GraphQL gives a renamed or copied file's new path
@@ -41,12 +44,15 @@ in the output, and a commit it gains after this PR forked is base_moved.py's to 
 
 import argparse
 import json
+import re
 import subprocess
 import sys
+import traceback
+from collections.abc import Mapping
 from dataclasses import dataclass
-from enum import Enum
+from enum import Enum, auto
 from pathlib import PurePosixPath
-from typing import Any, NewType, NoReturn
+from typing import Any, NewType, NoReturn, assert_never
 
 FilePath = NewType("FilePath", str)
 Folder = NewType("Folder", str)  # "." for the repository root
@@ -65,6 +71,7 @@ query($owner: String!, $name: String!, $cursor: String) {
       nodes {
         number title isDraft baseRefName headRefName isCrossRepository
         author { login }
+        authorAssociation
         files(first: 100) {
           totalCount
           pageInfo { hasNextPage endCursor }
@@ -111,16 +118,17 @@ def gh_json(args: list[str]) -> Any:
 
 
 class ChangeKind(Enum):
-    ADDED = "adds"
-    DELETED = "deletes"
-    MODIFIED = "modifies"
+    ADDED = auto()
+    DELETED = auto()
+    MODIFIED = auto()
 
 
 # GitHub's names for a file's change, in REST (`status`) and GraphQL (`changeType`). parse_rest_file
-# splits a rename into a delete and an add, and counts a copy's source as a path it touches.
+# splits a rename into a delete and an add, and counts a copy's source as a path it touches. A
+# PR whose GraphQL listing holds a rename or a copy is read from REST, so GraphQL never shows one.
+NEEDS_REST = {"RENAMED", "COPIED"}
 REST_KINDS = {
     "added": ChangeKind.ADDED,
-    "copied": ChangeKind.ADDED,
     "removed": ChangeKind.DELETED,
     "modified": ChangeKind.MODIFIED,
     "changed": ChangeKind.MODIFIED,
@@ -128,7 +136,6 @@ REST_KINDS = {
 }
 GRAPHQL_KINDS = {
     "ADDED": ChangeKind.ADDED,
-    "COPIED": ChangeKind.ADDED,
     "DELETED": ChangeKind.DELETED,
     "MODIFIED": ChangeKind.MODIFIED,
     "CHANGED": ChangeKind.MODIFIED,
@@ -145,20 +152,95 @@ class FileChange:
         return Folder(str(PurePosixPath(self.path).parent))
 
 
-def membership_folders(changes: frozenset[FileChange]) -> frozenset[Folder]:
-    """Every folder in which these changes add or delete a file."""
-    return frozenset(c.folder for c in changes if c.kind is not ChangeKind.MODIFIED)
+@dataclass(frozen=True)
+class FolderSide:
+    """The names of the files one PR adds and deletes in one folder."""
+
+    added: frozenset[str]
+    deleted: frozenset[str]
+
+
+@dataclass(frozen=True)
+class PrChanges:
+    """A PR's changes, with the paths and the per-folder adds and deletes worked out once."""
+
+    paths: frozenset[FilePath]
+    by_folder: Mapping[Folder, FolderSide]
+
+    @classmethod
+    def of(cls, changes: frozenset[FileChange]) -> "PrChanges":
+        added: dict[Folder, set[str]] = {}
+        deleted: dict[Folder, set[str]] = {}
+        for c in changes:
+            match c.kind:
+                case ChangeKind.ADDED:
+                    added.setdefault(c.folder, set()).add(PurePosixPath(c.path).name)
+                case ChangeKind.DELETED:
+                    deleted.setdefault(c.folder, set()).add(PurePosixPath(c.path).name)
+                case ChangeKind.MODIFIED:
+                    pass
+                case _:
+                    assert_never(c.kind)
+        by_folder = {
+            f: FolderSide(frozenset(added.get(f, ())), frozenset(deleted.get(f, ())))
+            for f in added.keys() | deleted.keys()
+        }
+        return cls(frozenset(c.path for c in changes), by_folder)
+
+
+# A leading number such as "017" in "017-a.md", or "2026-11-30" in "2026-11-30-post.md".
+LEADING_NUMBER = re.compile(r"^\d+(?:[-_.]\d+)*")
+
+
+def leading_number(name: str) -> tuple[int, ...] | None:
+    """The leading number of a file name, compared as integers so padding does not matter."""
+    m = LEADING_NUMBER.match(name)
+    return tuple(int(g) for g in re.split(r"[-_.]", m.group())) if m else None
+
+
+@dataclass(frozen=True)
+class Deletes:
+    """A side deletes a file in the folder, which can break what the other side adds there."""
+
+
+@dataclass(frozen=True)
+class SameNumber:
+    """Both sides add a file with this leading number, as two migrations or records might."""
+
+    number: str
+
+
+FolderRisk = Deletes | SameNumber
+
+
+@dataclass(frozen=True)
+class SharedFolder:
+    folder: Folder
+    ours: FolderSide
+    theirs: FolderSide
+    risk: FolderRisk
+
+
+def shared_folder(folder: Folder, ours: FolderSide, theirs: FolderSide) -> SharedFolder | None:
+    """The folder as an overlap when the two sides' adds and deletes there could collide. A shared
+    number is named even beside a delete, since the delete already shows in each side's files."""
+    their_numbers = {leading_number(n) for n in theirs.added} - {None}
+    for name in sorted(ours.added):
+        number = leading_number(name)
+        if number in their_numbers:
+            text = LEADING_NUMBER.match(name)
+            assert text, "a name with a leading number matches the pattern"
+            return SharedFolder(folder, ours, theirs, SameNumber(text.group()))
+    if ours.deleted or theirs.deleted:
+        return SharedFolder(folder, ours, theirs, Deletes())
+    return None
 
 
 @dataclass(frozen=True)
 class TargetPr:
     number: PrNumber
     base: str
-    changes: frozenset[FileChange]
-
-    @property
-    def paths(self) -> frozenset[FilePath]:
-        return frozenset(c.path for c in self.changes)
+    changes: PrChanges
 
 
 @dataclass(frozen=True)
@@ -166,15 +248,12 @@ class OpenPr:
     number: PrNumber
     title: str
     author: str
+    association: str  # GitHub's authorAssociation, such as MEMBER or CONTRIBUTOR
     is_draft: bool
     base: str
     head: str
     is_cross_repository: bool
-    changes: frozenset[FileChange]
-
-    @property
-    def paths(self) -> frozenset[FilePath]:
-        return frozenset(c.path for c in self.changes)
+    changes: PrChanges
 
     def is_stack_parent_of(self, target: TargetPr) -> bool:
         """True when this PR's branch, in this repository, is the branch `target` is based on."""
@@ -185,7 +264,7 @@ class OpenPr:
 class Overlap:
     pr: OpenPr
     shared_files: frozenset[FilePath]
-    shared_folders: frozenset[Folder]
+    shared_folders: tuple[SharedFolder, ...]
 
 
 def parse_rest_file(number: int, f: dict[str, Any]) -> list[FileChange]:
@@ -197,19 +276,21 @@ def parse_rest_file(number: int, f: dict[str, Any]) -> list[FileChange]:
         if not old:
             cannot_check(f"GitHub listed a rename to {path} in #{number} without its old path.")
         return [FileChange(FilePath(old), ChangeKind.DELETED), FileChange(path, ChangeKind.ADDED)]
-    if status not in REST_KINDS:
-        cannot_check(f"GitHub gave {path} in #{number} the unknown status {status!r}.")
-    source = f.get("previous_filename")
-    if status == "copied" and source:
+    if status == "copied":
+        source = f.get("previous_filename")
+        if not source:
+            cannot_check(f"GitHub listed a copy to {path} in #{number} without its source.")
         return [
             FileChange(FilePath(source), ChangeKind.MODIFIED),
             FileChange(path, ChangeKind.ADDED),
         ]
+    if status not in REST_KINDS:
+        cannot_check(f"GitHub gave {path} in #{number} the unknown status {status!r}.")
     return [FileChange(path, REST_KINDS[status])]
 
 
 def parse_graphql_file(number: int, node: dict[str, Any]) -> FileChange:
-    """One GraphQL file node, which is never a rename: those are read from REST instead."""
+    """One GraphQL file node, which is never a rename or a copy: those are read from REST."""
     kind = node.get("changeType")
     if kind not in GRAPHQL_KINDS:
         cannot_check(f"GitHub gave {node['path']} in #{number} the unknown change type {kind!r}.")
@@ -244,7 +325,7 @@ def fetch_target(repo: str, number: int) -> TargetPr:
     return TargetPr(
         number=PrNumber(pr["number"]),
         base=pr["base"]["ref"],
-        changes=rest_changes(repo, number, pr["changed_files"]),
+        changes=PrChanges.of(rest_changes(repo, number, pr["changed_files"])),
     )
 
 
@@ -295,7 +376,7 @@ def fetch_open_prs(repo: str, skip: PrNumber) -> list[OpenPr]:
             if number == skip:
                 continue
             files = graphql_paths(owner, name, number, node["files"])
-            if any(f["changeType"] in {"RENAMED", "COPIED"} for f in files):
+            if any(f.get("changeType") in NEEDS_REST for f in files):
                 changes = rest_changes(repo, number, len(files))
             else:
                 changes = frozenset(parse_graphql_file(number, f) for f in files)
@@ -304,11 +385,12 @@ def fetch_open_prs(repo: str, skip: PrNumber) -> list[OpenPr]:
                     number=PrNumber(number),
                     title=node["title"],
                     author=(node.get("author") or {}).get("login", "ghost"),
+                    association=node.get("authorAssociation") or "UNKNOWN",
                     is_draft=node["isDraft"],
                     base=node["baseRefName"],
                     head=node["headRefName"],
                     is_cross_repository=node["isCrossRepository"],
-                    changes=changes,
+                    changes=PrChanges.of(changes),
                 )
             )
         if not connection["pageInfo"]["hasNextPage"]:
@@ -322,13 +404,20 @@ def fetch_open_prs(repo: str, skip: PrNumber) -> list[OpenPr]:
     cannot_check(f"{repo} has more than {MAX_PR_PAGES * 50} open PRs to page through.")
 
 
+def shared_folders(ours: PrChanges, theirs: PrChanges) -> tuple[SharedFolder, ...]:
+    candidates = (
+        shared_folder(f, ours.by_folder[f], theirs.by_folder[f])
+        for f in sorted(ours.by_folder.keys() & theirs.by_folder.keys())
+    )
+    return tuple(s for s in candidates if s is not None)
+
+
 def find_overlaps(target: TargetPr, others: list[OpenPr]) -> list[Overlap]:
-    target_folders = membership_folders(target.changes)
     candidates = (
         Overlap(
             pr=pr,
-            shared_files=target.paths & pr.paths,
-            shared_folders=target_folders & membership_folders(pr.changes),
+            shared_files=target.changes.paths & pr.changes.paths,
+            shared_folders=shared_folders(target.changes, pr.changes),
         )
         for pr in others
         if pr.number != target.number and not pr.is_stack_parent_of(target)
@@ -340,22 +429,32 @@ def find_overlaps(target: TargetPr, others: list[OpenPr]) -> list[Overlap]:
     return overlaps
 
 
-def describe_side(changes: frozenset[FileChange], folder: Folder) -> str:
+def describe_side(side: FolderSide) -> str:
     """What one PR adds and deletes in a folder, such as "adds a.py, deletes b.py"."""
-    parts = []
-    for kind in (ChangeKind.ADDED, ChangeKind.DELETED):
-        names = sorted(
-            PurePosixPath(c.path).name for c in changes if c.folder == folder and c.kind is kind
-        )
-        if names:
-            parts.append(f"{kind.value} {', '.join(names)}")
+    parts = [
+        f"{verb} {', '.join(sorted(names))}"
+        for verb, names in (("adds", side.added), ("deletes", side.deleted))
+        if names
+    ]
     return ", ".join(parts)
 
 
+def describe_risk(risk: FolderRisk) -> str:
+    match risk:
+        case Deletes():
+            return ""
+        case SameNumber(number):
+            return f" (both add number {number})"
+        case _:
+            assert_never(risk)
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("pr", type=int)
-    parser.add_argument("--repo", required=True)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("pr", type=int, help="the PR to check, by number")
+    parser.add_argument("--repo", required=True, help="the repository, as OWNER/NAME")
     args = parser.parse_args()
     if "/" not in args.repo:
         cannot_check(f"--repo must be OWNER/NAME, not {args.repo!r}.")
@@ -366,7 +465,7 @@ def main() -> None:
 
     noun = "PR" if len(others) == 1 else "PRs"
     print(
-        f"PR #{target.number} (base {target.base}) changes {len(target.paths)} paths. "
+        f"PR #{target.number} (base {target.base}) changes {len(target.changes.paths)} paths. "
         f"Checked {len(others)} other open {noun}."
     )
     for parent in (pr for pr in others if pr.is_stack_parent_of(target)):
@@ -377,23 +476,30 @@ def main() -> None:
     print()
     if not overlaps:
         print(
-            "None of them changes a file this PR changes, and none adds or deletes a file in a "
-            "folder where this PR adds or deletes one."
+            "None of the counted PRs changes a file this PR changes, and none adds or deletes "
+            "files beside this PR's in a way that could collide."
         )
         raise SystemExit(0)
     for o in sorted(overlaps, key=lambda o: o.pr.number):
         draft = ", draft" if o.pr.is_draft else ""
-        print(f"#{o.pr.number} {o.pr.title} ({o.pr.author}{draft}, base {o.pr.base})")
+        who = f"{o.pr.author}, {o.pr.association.lower()}{draft}"
+        print(f"#{o.pr.number} {o.pr.title} ({who}, base {o.pr.base})")
         for path in sorted(o.shared_files):
             print(f"    {path}")
-        for folder in sorted(o.shared_folders):
-            name = "(repo root)" if folder == "." else folder
+        for s in o.shared_folders:
+            name = "(repo root)" if s.folder == "." else s.folder
             print(
-                f"    folder {name}: this PR {describe_side(target.changes, folder)}; "
-                f"#{o.pr.number} {describe_side(o.pr.changes, folder)}"
+                f"    folder {name}: this PR {describe_side(s.ours)}; "
+                f"#{o.pr.number} {describe_side(s.theirs)}{describe_risk(s.risk)}"
             )
     raise SystemExit(1)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        raise
+    except Exception as e:  # noqa: BLE001 - any surprise means the check could not be made
+        traceback.print_exc()
+        cannot_check(f"unexpected {type(e).__name__}: {e}")
