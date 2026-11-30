@@ -2,15 +2,18 @@
 number: 016
 status: proposed
 date: 2026-11-27
+amended: 2026-11-29
 ---
 
 # 016 — An unwatched session sends data out only when everyone it read could already act
 
 ## Forced by
 
-The Must on untrusted text in `tools/agents/config/standards/security.md` says each action outside
-the text author's permissions waits for a person who wrote none of the text. Two kinds of session
-run with nobody watching and send data out with no such approval:
+The Musts on agent sessions in `tools/agents/config/standards/security.md` say each action outside
+the text authors' permissions waits for a person who wrote none of the untrusted text, and that a
+session which can read private data sends nothing out while untrusted text is in its context unless
+a person approves each send. Two kinds of session run with nobody watching and send data out with
+no such approval:
 
 - `factory-ticket-to-pr` reads a ticket and its comments, then pushes, opens a draft PR and
   comments, and its Authority section says "No pauses for approval".
@@ -19,9 +22,10 @@ run with nobody watching and send data out with no such approval:
   steered.
 
 #338 tracks the gap and leaves open how a person approves an unwatched session's outbound action.
-The Must binds only when someone outside the organisation could have written the text, so most runs
-are unaffected: the text is mine, or a colleague's on a work repository. It binds when a stranger
-comments on one of my public repositories, or when a session fetches a web page.
+The Musts bind only when someone outside the organisation could have written the text, so most runs
+are unaffected: the text is mine, or a colleague's on a work repository. They bind when a stranger
+comments on one of my public repositories, when a session fetches a web page, or when text I or a
+colleague wrote quotes a stranger's.
 
 ## Decision
 
@@ -64,3 +68,21 @@ afterwards whether a run could have sent anything.
 - The author lookup reads GitHub's API before the run starts. A lookup that fails counts as an
   author outside, so the run is draft-only rather than unguarded.
 - An unwatched session in the sending mode holds no web-fetch permission.
+
+## Addendum (2026-11-29) — gaps from the security.md refinement
+
+The refined Musts count three more inputs as untrusted, and the author lookup above does not yet
+see them:
+
+- Text an owner, member or collaborator wrote that quotes or carries outside text, such as a ticket
+  comment pasting a stranger's issue, counts as written by the stranger. The lookup counts it as
+  inside.
+- Text a model wrote while untrusted text was in its context, such as a factory run record a
+  planning session wrote with a ticket in context (decision 014), counts as untrusted. The lookup
+  never lists it.
+- `COLLABORATOR` includes outside collaborators, who are not the organisation's own people.
+
+Turning off web fetch also leaves one outbound path in the sending mode: an image in rendered
+markdown, in a PR body or comment the session posts, is a web request when a reader's browser loads
+it. Whether the launcher handles each of these, or treats such runs as draft-only, is open with
+#338.
