@@ -11,8 +11,9 @@ model: opus
 Act as a coordinator. You spawn subagents to do analysis and implementation work; your job is to
 route their output, track state across rounds, emit progress, and decide when to stop.
 
-**Never commit.** All changes land in the working tree for the user to review and commit using
-their normal workflow.
+**Never commit your own changes.** All fixes land in the working tree for the user to review and
+commit using their normal workflow. The one commit this skill makes is the merge of the base branch
+in Phase 0.5, and only when the user asks for it.
 
 ---
 
@@ -53,8 +54,8 @@ git merge-tree --write-tree --name-only origin/<BASE> HEAD   # conflicts, withou
 
 **Stop and report, before Phase 1, if the branch is behind by one or more commits or if
 `merge-tree` reports a conflict.** Say how far behind it is, name the conflicting paths, and ask
-whether to update the branch first. Do not update it on your own initiative: this skill does not
-commit, and updating the branch is a commit.
+whether to update the branch first. Do not update it on your own initiative: updating the branch
+is a commit, and this skill makes that one only when the user asks.
 
 When the user asks you to update, **merge `origin/<BASE>` into the branch rather than rebasing**,
 unless they say otherwise. The branch may already be pushed and under review, and a merge keeps
@@ -494,7 +495,8 @@ All changes are uncommitted. Run `git diff` to review before committing.
 - **Current base first** — Phase 0.5 runs before any code is read. A branch behind its base, or
   whose reviewed paths the base has moved or superseded, stops the run and asks. Merge to update,
   never rebase, and only when the user says so.
-- **No commits** — ever. Working tree only.
+- **No commits of your own** — fixes stay in the working tree. The only commit is the base-branch
+  merge the user asks for in Phase 0.5.
 - **No scope creep** — only fix findings from the review. Do not refactor, clean up, or improve
   things outside the reported findings.
 - **Pre-existing stays out** — a defect already on the base ref is listed in one line and left
