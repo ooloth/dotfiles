@@ -766,6 +766,9 @@ ooloth/dotfiles#342 gives it an Orca path.
   instead of `browser-automation-agent`.
 - **Workers:** fan code work out to Orca workers through the `orchestration` skill instead of
   `orchestrate-rex` or Rex tabs. Searches and reads stay with your own subagents.
+- **Workers:** an Orca worker gets the same brief as an Agent-tool subagent under "Protect Your
+  Context Window": a named model, a bounded file list, its own scratch folder, and no workers of
+  its own. Its report is checked as "Validate What Subagents Tell You" says.
 - **Worktrees:** create a worktree with `orca worktree create`, as `orca-cli` describes, instead of
   `git worktree add`, so Orca tracks it.
 - **Drafts:** show a draft for approval as plain Markdown, not inside a code fence, so Orca's chat
