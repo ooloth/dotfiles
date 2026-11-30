@@ -29,16 +29,17 @@ this commit will contain, condition (c) is met instead when `HEAD` is still that
 `git diff HEAD -- <path>...` for the commit's paths is identical to what the worktree held. Changes
 to other files since then do not matter, because the worktree did not contain them.
 
-**A commit no test can see skips step 2, and the script alone decides that.** Before step 2, run
-`uv run <skill-base-dir>/scripts/check_unread.py <path>...` from the repository that holds the
-changes, with the paths the commit will contain. It exits 0 only when every path is a Markdown file
-and nothing outside Markdown could see the change. For a file that existed before and still exists,
-that means nothing names the file itself in a string. For a file added, deleted or renamed, it means
-nothing names it or a directory above it in a string, and nothing reads Markdown files by extension.
-Then skip step 2, and quote the script's output in the report so the reader can see
-why. Step 1 still runs, because linters and formatters can read Markdown. Exit 1 or 2 means step 2
-runs as usual. Nothing else skips step 2: a change that looks small, safe or documentation-only
-still runs the full suite unless the script says otherwise.
+**A commit the script finds no reader for skips step 2, and the script alone decides that.** Before
+step 2, run `uv run <skill-base-dir>/scripts/check_unread.py <path>...` from the repository that
+holds the changes, with the paths the commit will contain, a rename's old path included. It exits 0
+only when every path is a Markdown file and nothing outside Markdown could see the change. For a
+file that existed before and still exists, that means nothing names the file itself in a string. For
+a file added, deleted or renamed, it means nothing names it or a directory above it in a string, and
+nothing reads Markdown files by extension. Then skip step 2, and quote the script's output in the
+report so the reader can see why. Step 1 still runs, because linters and formatters can read
+Markdown. Exit 1 or 2 means step 2 runs as usual. Nothing else skips step 2, apart from the earlier
+full run described above: a change that looks small, safe or documentation-only still runs the full
+suite unless the script says otherwise.
 
 1. Run all relevant checks. Fix any errors that are mechanical and contained to files this commit
    will contain (e.g. formatting, unused imports, trivial lint), never to another session's files.
