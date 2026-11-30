@@ -34,6 +34,7 @@ Before writing any files:
 that `tools/homebrew/update.bash` generates and bundles, so it needs no `utils.bash`,
 `install.bash` or `update.bash`. Skip to step 7. Examples: `eza`, `sd`, `logcli`. Add an
 `install.bash` only for setup brew can't do, as `tools/neovim/install.bash` clones its config repo.
+Add an `update.bash` only for upkeep brew can't do, such as installing something the app ships.
 
 **A cask or formula from a third-party tap** gets a `tap "owner/repo"` line and its full name, as
 `tools/orca/Brewfile` does. On a Mac without the tap, a bare name means Homebrew's own repo, which
