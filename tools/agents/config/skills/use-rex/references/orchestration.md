@@ -118,12 +118,19 @@ tell the user exactly what to type in the worker's tab, and don't retry it yours
   (`git worktree add --detach "$(mktemp -d)/review-<n>" <head-sha>`) and the tab label
   `PR <n> (<author>): review-code`, started with `--command '/review-code …'`, whose arguments say
   any bar the user has set for the review and to post, edit and commit nothing. The worker sends its
-  report by message. A worker whose PR it is may already have started a review of it itself, so list
-  the ticket's session's tabs first and use an open `PR <n> (<author>): review-code` tab rather than
-  opening a second. Remove each review worktree once its tab is closed.
+  report by message. A review before a PR is marked ready is the author's own, so its arguments also
+  say that every finding is a fix or a question for the user, never one left for a later reviewer. A
+  worker leaves its PR's review to you, as its rules say. A review tab for the PR that you didn't
+  start doesn't report back: close it and start one of your own. Remove each review worktree once
+  its tab is closed.
+- **A review posted under the user's name,** of someone else's PR: start it the same way, with
+  arguments that say to stop at its posting question. Relay its drafts to the user, and send their
+  answer to the worker, quoted, so `review-code`'s own Step 5 posts it.
 - **A commit:** the worker that made a change runs `/commit` in its own session, where the skill's
   `git status` reads the right repo. For a change you made yourself, start a worker in that repo
-  with `--command '/commit'`, so its checks don't block you and the user can watch.
+  with `--command '/commit'` only once the user has given the commit signal for it, quoting their
+  signal in the command's arguments, so its checks don't block you and the user can watch. The
+  signal covers only the tree they reviewed.
 - **`merge-and-verify`:** open it in the ticket's session, labelled `PR <n> (<author>):
   merge-and-verify`, in the repo's main checkout rather than the PR's worktree, so its cleanup step
   can remove that worktree, with `--command '/merge-and-verify <owner>/<repo>#<n> approved by the

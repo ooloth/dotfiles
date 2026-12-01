@@ -21,10 +21,11 @@ A step that changes code, or a review, runs in a worker of its own when this ses
 read the `use-rex` skill's map and `references/orchestration.md`, and start each with
 `start_worker.py`. The worker's detail stays in its tab, and only state and conclusions reach this
 session, which may run all day. A step small enough for a subagent, or any step outside Rex, runs
-here or in a subagent. A brief, a ticket comment, a PR description, review replies or a commit
-message is written under the skill that owns it. A brief for one names that skill and passes on the
-user's decisions in the user's own words, and says nothing about its shape. Post what a skill
-produced as written, except an edit the destination forces, which you show the user.
+here or in a subagent, except in Orca, where `use-orca` decides. A brief, a ticket comment, a PR
+description, review replies or a commit message is written under the skill that owns it. A brief
+for one names that skill and passes on the user's decisions in the user's own words, and says
+nothing about its shape. Post what a skill produced as written, except an edit the destination
+forces, which you show the user.
 
 A goal can be tasks with reviewed PRs, a migration, a data fix or an investigation. Done means the
 outcome holds where it runs, shown by evidence. Merged is not done.
@@ -75,13 +76,17 @@ series: each PR, whether it merged, what its proof showed, and where and why the
 
 ## Reviews
 
-A review runs in a worker, never by hand in this session. Before a PR is marked ready, it gets
+In Rex, a review runs in a worker started as `orchestration.md` says, never by hand in this
+session. Outside Rex, open it as step 9 of the global `CLAUDE.md` says, find the review session
+with `claude agents --json` by its working directory, and read its report from its transcript
+once it ends. Before a PR is marked ready, it gets
 `review-code`, and `review-adversarial` too when it touches auth, credentials, migrations or
 infrastructure. Each finding reaches the user only with your own verdict on it: open the code it
 cites, decide whether the claim is true, whether it matters at this PR's scope and whether the fix
 is the right size, and say plainly whether you agree and why. Where the reviewer and the PR's worker
 disagree or overlap, reconcile them into one recommendation, so the user can accept it without
-reading the report. Send every finding the user accepts to the PR's worker. A summary gives every
+reading the report. Send every finding the user accepts to the PR's worker, quoted as the user's
+acceptance, or, outside Rex, fix it in this session. A summary gives every
 finding its own bullet, dropped ones included, labelled with the PR and the review's own number,
 such as `280-1`, and a point under a finding gets a letter, such as `280-1a`.
 

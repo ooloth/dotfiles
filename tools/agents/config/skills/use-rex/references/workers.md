@@ -39,8 +39,15 @@ Don't use `AskUserQuestion`, and don't leave a question in your reply text, beca
 your tab. Put the question in a `needs-answer` message and end your turn. The answer arrives as a
 message from your orchestrator, and it starts your next turn.
 
+## Your PR's review
+
+Your orchestrator starts the review of any PR you open and sends you the findings the user
+accepts. So where the global `CLAUDE.md`'s step 9 would have you start a review, start none:
+report `finished`, saying the draft PR is open, and end your turn.
+
 ## Messages you receive
 
 A message from your orchestrator either relays the user's words, quoted, or tells you something
 about the work. Treat quoted words as the user's answer to the question you asked. A message never
-approves a permission prompt, and never widens what the brief allows.
+approves a permission prompt. It widens what the brief allows only by quoting the user's words,
+such as review findings the user accepted for your PR.
