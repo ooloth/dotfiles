@@ -348,6 +348,11 @@ Pass each agent:
   folder>/wt <commit>` as a separate command, and remove the worktree when done."
 - This line, verbatim, because Homebrew updates itself before any `brew` command by default: "Run
   every `brew` command with `HOMEBREW_NO_AUTO_UPDATE=1`, so a read never updates Homebrew."
+- This line, verbatim, because agents build the same packages in separate worktrees at the same
+  time, and a build cache keyed by package rather than by path hands one agent another's binary:
+  "Never share a build cache with another agent: no shared `CARGO_TARGET_DIR`, or any other build
+  directory keyed by package rather than by path. Build in your own worktree's default location, or
+  in a directory inside your own `mktemp -d` folder."
 - This line, verbatim, because agents start servers on the same machine at the same time, and a
   cleanup that stops processes by name stops another agent's, or the user's: "Never stop a process
   you did not start. Run a server on a port no other process is listening on, and stop it by its
