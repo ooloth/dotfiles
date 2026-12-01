@@ -158,7 +158,7 @@ class Machine:
             env["REX_LIST_FAILS"] = "1"
         if window_json is not None:
             env["REX_WINDOW_JSON"] = window_json
-        # Rex sets REX_BLOCK, the pane's id, in every pane it opens, and not REX_SESSION
+        # Rex sets REX_BLOCK, the pane's id, in every pane it opens; REX_SESSION is not read
         if pane is not None:
             env["REX_BLOCK"] = pane
         result = subprocess.run(
