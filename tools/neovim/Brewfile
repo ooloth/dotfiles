@@ -5,7 +5,6 @@
 brew "neovim"
 
 brew "ast-grep"                     # for grug-far: https://ast-grep.github.io/guide/quick-start.html
-brew "basedpyright"                 # python (lsp): https://docs.basedpyright.com/latest/installation/command-line-and-language-server/
 brew "bash-language-server"         # bash: https://formulae.brew.sh/formula/bash-language-server
 brew "bufbuild/buf/buf"             # protobuf: ...
 brew "dockerfile-language-server"   # dockerfile: https://formulae.brew.sh/formula/dockerfile-language-server
