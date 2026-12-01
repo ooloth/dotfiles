@@ -10,17 +10,17 @@ changes. Never conclude anything about a worker from its screen.
 
 ## Run in auto mode
 
-Workers always run in auto mode. A message between two sessions in different permission modes is
-held for approval in the receiving tab, which nobody watches, and expires undelivered. So a session
-that starts workers runs in auto mode too: on a Mac where `cc` starts in bypass mode, the user
-starts it with `cc --permission-mode auto`. A worker's message arrives marked
-`from-mode="prompting"`, which is how auto mode shows, not a sign that the modes differ.
-`start_worker.py` refuses to start a worker from a session whose transcript last recorded another
-mode, and says how to switch. A caller that never messages its workers, such as the factory's
-planner, which skips every question, passes `--watch-only` and may start them from any mode: the
-watch and the worker's transcript, below, work across modes, and only messages are held. If a
-`SendMessage` result or a `[Cross-session delivery notice]` says a message was held, tell the user,
-start no more workers, and don't resend.
+Workers always run in auto mode. A message between two sessions in different permission modes waits
+in the receiving tab for its user to approve it, and nobody watches a worker's tab, so it is never
+delivered. Claude Code's own notice says such a hold can also expire. So a session that starts
+workers runs in auto mode too: on a Mac where `cc` starts in bypass mode, the user starts it with
+`cc --permission-mode auto`. A worker's message arrives marked `from-mode="prompting"`, which is how
+auto mode shows, not a sign that the modes differ. `start_worker.py` refuses to start a worker from
+a session whose transcript last recorded another mode, and says how to switch. A caller that never
+messages its workers, such as the factory's planner, which skips every question, passes
+`--watch-only` and may start them from any mode: the watch and the worker's transcript, below, work
+across modes, and only messages are held. If a `SendMessage` result or a `[Cross-session delivery
+notice]` says a message was held, tell the user, start no more workers, and don't resend.
 
 ## Where a worker works
 
@@ -72,7 +72,7 @@ including workers started after it began:
 
 | Line | What it means | What you do |
 | --- | --- | --- |
-| `<name> blocked:question <text>` | Waiting at a question in its own tab | Bring the question to the user |
+| `<name> blocked:question <text>` | Waiting at a question in its own tab | Bring the question to the user, unless the skill driving you says to hold it |
 | `<name> blocked:permission <text>` | Waiting at a permission prompt, a held message or the folder-trust prompt | Tell the user which tab and what it waits on. Never answer it yourself |
 | `<name> blocked:<other reason> <text>` | Waiting on something else Rex names, such as a login | Tell the user which tab and what it waits on |
 | `<name> turn-ended` | Ended a turn. Never means its work is finished | Wait for its `STATUS:` message. If none came with the turn, read its last message (below) |
@@ -93,8 +93,9 @@ Don't ask a worker to repeat or save its report, because its model can refuse th
 message, stop messaging it: close its tab and start a fresh worker in the same worktree with the
 original brief and the old worker's last report, saved to a file in the run folder.
 
-While any worker is unfinished and no question to the user is open, keep your turn open and let the
-monitor's lines and the workers' messages wake you. Before every reply, run
+While any worker is unfinished, end your turn rather than waiting in it: the monitor's lines and the
+workers' messages start your next turn, and so do the one-shot checks you scheduled, which fire only
+while the session is idle. Before every reply, run
 `uv run ~/.claude/skills/use-rex/scripts/show_workers.py <run>`, so the reply covers whatever
 changed in between.
 
@@ -104,13 +105,11 @@ When the user answers a worker's question in your session, send the answer to th
 `SendMessage`, quoted word for word, addressed to the worker's name. Never type into a worker's tab,
 and never answer a worker's question on the user's behalf.
 
-The user's settings allow commits, pushes, `gh pr comment`, Jira comments and the `create-pr` skill,
+Some approved actions are allowed outright in `permissions.allow` in `~/.claude/settings.json`,
 because the auto-mode classifier can't see an approval given in another session and would block
-them. Opening a PR with `gh` directly, `gh issue close` and Linear comments are not on the list,
-so a `merge-and-verify` tab that posts its report on a GitHub issue, or closes one, can be blocked
-there.
-A rule reaches only sessions started after it was added. If an approved action is still blocked,
-tell the user exactly what to type in the worker's tab, and don't retry it yourself.
+them. One that isn't can be blocked in a worker's tab. A rule reaches only sessions started after it
+was added. If an approved action is still blocked, tell the user exactly what to type in the
+worker's tab, and don't retry it yourself.
 
 ## Tabs that run one skill
 

@@ -1,6 +1,6 @@
 ---
 name: factory-ticket-to-pr
-description: Take a ticket to a draft PR with nobody watching. Planning reconciles three independent approach runs and three design runs, posts both on the ticket, and starts the build in a new tmux window and worktree, which takes the design through tests, mutants, proof and one independent review to a draft PR. Decides what it would otherwise ask, and lists each decision a triage test held for, stops only where a PR review would come too late, and keeps a private record of the run for factory-learn.
+description: Take a ticket to a draft PR with nobody watching. Planning reconciles three independent approach runs and three design runs, posts both on the ticket, and starts the build in a new tmux window or Rex tab, and a worktree, which takes the design through tests, mutants, proof and one independent review to a draft PR. Decides what it would otherwise ask, and lists each decision a triage test held for, stops only where a PR review would come too late, and keeps a private record of the run for factory-learn.
 argument-hint: '<owner/repo#issue> [plan-only] | build <owner/repo#issue> <run-id>'
 disable-model-invocation: true
 ---

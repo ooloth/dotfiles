@@ -33,13 +33,17 @@ outcome holds where it runs, shown by evidence. Merged is not done.
 ## Taking stock
 
 Read before asking. For each task, read its ticket, PRs, review state, CI and what is already
-deployed, and the instruction files (`CLAUDE.md`, `AGENTS.md`) of every repo the goal touches.
-Claude Code loads them only from a session's working directory and the folders above it, and a
-subagent sees only the ones loaded when it started, so name the files, and the rules from them that
-apply, in every brief that touches that repo. A PR's feedback is in three places, each needing its
-own read: each review's body, the inline comments and the conversation comments, bots included.
-Any feedback, approved or not, makes that PR's next step `review-pr-comments-converge`. Find what
-orders the work:
+deployed, and the instruction files (`CLAUDE.md`, `AGENTS.md`) of every repo the goal touches. A
+session loads a repo's instruction files only when it started there, works with a file in that
+repo's folders, or was given the folder with `--add-dir` while
+`CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD` is set, and some subagents start without them (see
+Claude Code's memory docs), so name the files, and the rules from them that apply, in every brief
+that touches that repo. A PR's feedback is in three places, each needing its own read: each review's
+body, the inline comments and the conversation comments, bots included. Read them with
+`gh api --paginate repos/<owner>/<repo>/pulls/<n>/reviews`,
+`gh api --paginate repos/<owner>/<repo>/pulls/<n>/comments` and
+`gh pr view <n> -R <owner>/<repo> --json comments`. Any feedback, approved or not, makes that PR's
+next step `review-pr-comments-converge`. Find what orders the work:
 
 - a change stacked on another
 - a deploy one change needs before another
@@ -60,6 +64,9 @@ except work that runs in parallel without taking the user's attention from the t
 the top item will need. Their approach and design wait too, because what lands first can reverse
 them. An item is one PR, even when the user groups several. A problem with how the goal is being
 run, such as a broken relay or a confusing report, comes before the next item.
+
+When the top item waits only on someone other than the user, such as its author, the next item is
+the focus until it moves.
 
 When the goal has several items and nobody has given their order, show the table with a proposed
 order and the reason for each dependency, and start nothing until the user agrees. Otherwise do the
@@ -99,8 +106,8 @@ such as `280-1`, and a point under a finding gets a letter, such as `280-1a`.
    clicked: check a hand-built link against the target app's own rules for valid links before
    giving it.
 3. **Questions** last, numbered, each with your recommendation and phrased so a bare "yes" has one
-   meaning. They are about the top item only: a later item's question waits in its worker until the
-   item reaches the top, because what lands first can change its answer. With none, say so.
+   meaning. They are about the top item only: a later item's question waits in this session until
+   the item reaches the top, because what lands first can change its answer. With none, say so.
 
 ## Pace and timing
 
@@ -127,7 +134,8 @@ who deployed it, and bring that to the user. Another person's deploy is theirs t
 
 There is no plan file. The state lives in the systems themselves (tracker, PRs, CI, deployments) and
 in the table each reply repeats. A resumed session rebuilds the table by reading those systems
-again.
+again. Workers are the exception: only the run folder's `workers.json` records them, so name the run
+folder's path under the table in every reply.
 
 Before a session ends with work unfinished, find what exists only in it: reasoning, discoveries and
 decisions no ticket or PR records, a review nobody has judged yet, and a worker's open question.
