@@ -28,8 +28,8 @@ page snapshots stay out of your context. Use it instead of `browser-automation-a
 
 ## Workers
 
-Fan code work out to Orca workers through the `orchestration` skill instead of `rex-orchestrator`
-or Rex tabs. Searches and reads stay with your own subagents.
+Fan code work out to Orca workers through the `orchestration` skill instead of `use-rex`'s
+`start_worker.py` or Rex tabs. Searches and reads stay with your own subagents.
 
 An Orca worker gets the same brief as an Agent-tool subagent under "Protect Your Context Window" in
 the global `CLAUDE.md`: a named model, a bounded file list, its own scratch folder, and no workers

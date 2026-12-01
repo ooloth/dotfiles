@@ -12,7 +12,7 @@ many seconds ago its transcript last changed, which shows a worker that is busy 
 Exit status: 0, or 1 when workers.json can't be read.
 
 Usage:
-  uv run ~/.claude/skills/rex-orchestrator/scripts/show_workers.py <run>
+  uv run ~/.claude/skills/use-rex/scripts/show_workers.py <run>
 """
 
 import json

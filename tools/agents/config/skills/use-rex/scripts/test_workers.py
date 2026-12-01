@@ -1,8 +1,8 @@
-"""Tests for the rex-orchestrator scripts, which start Claude Code workers in Rex tabs and watch
+"""Tests for use-rex's worker scripts, which start Claude Code workers in Rex tabs and watch
 them.
 
 Run with: /bin/bash scripts/checks/tests.bash \
-  tools/agents/config/skills/rex-orchestrator/scripts/test_workers.py
+  tools/agents/config/skills/use-rex/scripts/test_workers.py
 
 The scripts run as subprocesses through their real entry points, with the real Rex launcher. Only
 the programs at the boundary are faked: `rex`, which would open real tabs, and `claude`, which
@@ -323,14 +323,18 @@ def test_start_records_a_worker_with_the_address_and_transcript_chosen_before_it
 
     window_new = next(c for c in rex_calls(env) if c[:2] == ["window", "new"])
     claude_args = window_new[window_new.index("--") + 3 :]
+    rules = tmp_path / "system-fix-7.md"
     assert claude_args == [
         "--unattended",
         "--session-id",
         started["claude_session_id"],
         "--name",
         "fix-7",
-        f"/rex-worker lead-7 {brief.resolve()}",
+        "--append-system-prompt-file",
+        str(rules),
+        f"Read {brief.resolve()} and do what it asks.",
     ]
+    assert rules.read_text().startswith("You are a worker for the Claude Code session named lead-7")
 
 
 def test_start_refuses_a_second_worker_with_the_same_name(
@@ -526,12 +530,12 @@ def test_report_includes_what_the_worker_sent_its_orchestrator(
 # start_worker.py --command
 
 
-RULES_HEADING = "## Nobody reads your tab"
-REX_WORKER = SCRIPTS.parent.parent / "rex-worker" / "SKILL.md"
+RULES_HEADING = "## Report with SendMessage"
+WORKER_RULES = SCRIPTS.parent / "references" / "workers.md"
 
 
-def test_the_rex_worker_skill_still_holds_the_rules_start_worker_copies() -> None:
-    assert RULES_HEADING in REX_WORKER.read_text()
+def test_the_worker_rules_start_worker_copies_still_say_how_to_report() -> None:
+    assert RULES_HEADING in WORKER_RULES.read_text()
 
 
 def test_start_with_a_command_makes_it_the_first_prompt_and_puts_the_rules_in_the_system_prompt(
@@ -571,8 +575,7 @@ def test_start_with_a_command_makes_it_the_first_prompt_and_puts_the_rules_in_th
     assert text.splitlines()[0].startswith(
         "You are a worker for the Claude Code session named lead-7"
     )
-    assert RULES_HEADING in text
-    assert "## Report with SendMessage" in text
+    assert text.endswith(WORKER_RULES.read_text())
 
 
 def test_start_refuses_a_command_that_is_not_a_slash_command(

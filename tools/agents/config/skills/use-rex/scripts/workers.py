@@ -1,4 +1,4 @@
-"""What the rex-orchestrator scripts share: the run's record of its workers, Rex's events, and the
+"""What use-rex's worker scripts share: the run's record of its workers, Rex's events, and the
 workers' transcripts.
 
 Imported by start_worker.py, watch_workers.py, show_workers.py and read_worker_report.py, which sit
@@ -37,8 +37,9 @@ class Refusal:
 
 @dataclass(frozen=True)
 class Worker:
-    """A worker starts either on a brief file, through the rex-worker skill, or on a slash command
-    with the rex-worker rules in its system prompt. Exactly one of `brief` and `command` is set."""
+    """A worker's first prompt either tells it to read a brief file or is a slash command, and
+    exactly one of `brief` and `command` is set. Both kinds get the worker rules in their system
+    prompt."""
 
     name: WorkerName
     label: str

@@ -14,7 +14,7 @@ This check fails:
   - a Bash allow rule naming a skill script (a path with /skills/<skill>/scripts/) that is not in
     that shape, such as one with an absolute home folder or the repo path;
   - a rule whose skill or script does not exist;
-  - a rule whose own skill never writes its command;
+  - a rule whose own skill never writes its command in any of its Markdown files;
   - any skill Markdown file that writes the ruled script another way, such as
     `<skill-base-dir>/scripts/<file>` or `<skill-base-dir>/../<skill>/scripts/<file>`;
   - a settings file it was told to read that is missing or not readable;
@@ -110,11 +110,16 @@ def rule_problems(
             if not (skills_dir / name / "scripts" / script).is_file():
                 return [f"no such script: {name}/scripts/{script}"]
             found = other_spellings(rule, skills_dir, documents)
-            if rule.command() not in skill_md.read_text(encoding="utf-8"):
+            # A skill can keep a procedure in a Markdown file it loads on demand, such as
+            # references/<topic>.md, so any of its own Markdown files may write the command
+            own = [
+                d for d in documents if d.is_relative_to(skills_dir / name) and d.suffix == ".md"
+            ]
+            if not any(rule.command() in d.read_text(encoding="utf-8") for d in own):
                 found.insert(
                     0,
-                    f"{name}/SKILL.md never writes `{rule.command()}`, so an agent types another "
-                    "command and gets a permission prompt",
+                    f"{name} never writes `{rule.command()}` in its Markdown files, so an agent "
+                    "types another command and gets a permission prompt",
                 )
             return found
         case _:

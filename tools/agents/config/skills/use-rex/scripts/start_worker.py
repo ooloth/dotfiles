@@ -8,10 +8,10 @@
 The worker opens through the Rex launcher, tools/rex/claude-tab.bash, with --unattended, so it runs
 in auto mode like every tab nobody watches. This script chooses its Claude session ID, which names
 its transcript, and its peer name, which SendMessage takes, so both are known before it starts.
-Given a brief file, the worker's first prompt runs the rex-worker skill with this session's peer
-name and the brief. Given --command instead, the command is the worker's first prompt, as if the
-user had typed it, which a skill such as merge-and-verify needs, and the rex-worker skill's rules
-for reporting go into its system prompt, from <run>/system-<name>.md.
+Every worker gets the rules in ../references/workers.md in its system prompt, from
+<run>/system-<name>.md, under a line naming this session. Its first prompt tells it to read the
+brief file, or, given --command instead, is that slash command, as if the user had typed it, which a
+skill such as merge-and-verify needs.
 
 The worker is recorded in <run>/workers.json, which watch_workers.py, show_workers.py and
 read_worker_report.py read. Prints the worker's record as one JSON line.
@@ -19,7 +19,7 @@ read_worker_report.py read. Prints the worker's record as one JSON line.
 Exit status: 0 started, 1 not started (the reason is printed), 2 usage error.
 
 Usage:
-  uv run ~/.claude/skills/rex-orchestrator/scripts/start_worker.py <run> <name> <tab label> \
+  uv run ~/.claude/skills/use-rex/scripts/start_worker.py <run> <name> <tab label> \
     <directory> (<brief file> | --command '<slash command>') [--session <rex session>]
 """
 
@@ -47,21 +47,18 @@ from workers import (
 LAUNCHER = Path(__file__).resolve().parents[5] / "rex" / "claude-tab.bash"
 
 
-REX_WORKER = Path(__file__).resolve().parents[2] / "rex-worker" / "SKILL.md"
-RULES_HEADING = "## Nobody reads your tab"
+WORKER_RULES = Path(__file__).resolve().parents[1] / "references" / "workers.md"
 
 
 def worker_rules(orchestrator: WorkerName) -> str | Refusal:
-    """The rex-worker skill's rules for reporting, for a worker that starts on a command."""
-    skill = REX_WORKER.read_text() if REX_WORKER.is_file() else ""
-    if RULES_HEADING not in skill:
-        return Refusal(f"{REX_WORKER} has no '{RULES_HEADING}' section to give the worker")
-    rules = skill[skill.index(RULES_HEADING) :]
+    """The rules every worker gets in its system prompt, under a line naming its orchestrator."""
+    if not WORKER_RULES.is_file():
+        return Refusal(f"No worker rules at {WORKER_RULES}")
     lead = (
         f"You are a worker for the Claude Code session named {orchestrator}, which started you to "
         f"run your first prompt. Address every message below to {orchestrator}."
     )
-    return f"{lead}\n\n{rules}"
+    return f"{lead}\n\n{WORKER_RULES.read_text()}"
 
 
 def start(args: argparse.Namespace) -> Worker | Refusal:
@@ -92,15 +89,13 @@ def start(args: argparse.Namespace) -> Worker | Refusal:
     if args.session:
         command += ["-s", args.session]
     command += [args.label, args.directory, "--unattended", "--session-id", session, "--name", name]
-    if brief:
-        command += [f"/rex-worker {orchestrator} {brief}"]
-    else:
-        rules = worker_rules(orchestrator)
-        if isinstance(rules, Refusal):
-            return rules
-        rules_file = run / f"system-{name}.md"
-        rules_file.write_text(rules)
-        command += ["--append-system-prompt-file", str(rules_file), args.command]
+    rules = worker_rules(orchestrator)
+    if isinstance(rules, Refusal):
+        return rules
+    rules_file = run / f"system-{name}.md"
+    rules_file.write_text(rules)
+    first_prompt = f"Read {brief} and do what it asks." if brief else args.command
+    command += ["--append-system-prompt-file", str(rules_file), first_prompt]
     launched = subprocess.run(command, capture_output=True, text=True)
     if launched.returncode != 0:
         return Refusal(f"The launcher opened no tab: {launched.stderr.strip()}")

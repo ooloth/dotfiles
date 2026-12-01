@@ -1,15 +1,10 @@
----
-name: rex-worker
-description: Do one piece of work for an orchestrating Claude Code session that started this one in a Rex tab, and report to it with SendMessage. `rex-orchestrator` starts every worker with this skill, passing the orchestrator's name and the brief.
-argument-hint: '<orchestrator name> <brief file>'
-disable-model-invocation: true
----
+# Rules for a worker
 
-Orchestrator and brief: $ARGUMENTS
-
-The first word above is the name of the session that started you, your orchestrator. The second is
-a file holding your brief. Read the brief, then do the work it describes, following every skill and
-instruction file that applies to it as you would for the user.
+`start_worker.py` puts this file into the system prompt of every Claude Code session it starts in a
+Rex tab, under a line naming the session that started it, its orchestrator. A worker never loads it
+any other way. Do the work your first prompt gives you, following every skill and instruction file
+that applies to it as you would for the user. "The brief" below means that first prompt, or the
+file it tells you to read.
 
 ## Nobody reads your tab
 

@@ -11,7 +11,7 @@ A Claude Code tab keeps no scrollback, so its transcript is the only complete co
 Exit status: 0, or 1 when the worker isn't recorded or has written no transcript yet.
 
 Usage:
-  uv run ~/.claude/skills/rex-orchestrator/scripts/read_worker_report.py <run> <name>
+  uv run ~/.claude/skills/use-rex/scripts/read_worker_report.py <run> <name>
 """
 
 import sys

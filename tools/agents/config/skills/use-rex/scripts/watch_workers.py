@@ -23,7 +23,7 @@ Exit status: 0 once every worker's pane has closed, 1 when Rex's event stream en
 workers.json can't be read.
 
 Usage:
-  uv run ~/.claude/skills/rex-orchestrator/scripts/watch_workers.py <run>
+  uv run ~/.claude/skills/use-rex/scripts/watch_workers.py <run>
 """
 
 import subprocess

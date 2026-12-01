@@ -1,11 +1,19 @@
 ---
 name: use-rex
-description: Rex gotchas, and the one way to start a Claude Code session in a Rex tab. Read before every rex command, because a tab started the wrong way stalls at a permission prompt nobody sees, and a failed step in a chained command can leave you reading your own pane. Re-invoke each time.
+description: The map to working in Rex, its gotchas, and the one way to start a Claude Code session in a Rex tab, including workers that report back to your session. Read before every rex command and before starting a Claude Code session in another Rex tab or pane, because a tab started the wrong way stalls at a prompt nobody sees, a worker started without its rules never reports back, and a failed step in a chained command can leave you reading your own pane. Re-invoke each time.
 allowed-tools: [Bash, Read]
 ---
 
 Read the `rex` skill's guide for the commands themselves. This skill holds what that guide doesn't
-say.
+say, and points to the file for each job:
+
+| Job | Read |
+| --- | --- |
+| Run a `rex` command: tabs, panes, capture, send | The `rex` skill's guide |
+| Open a Claude Code tab that is handed to the user, such as a review handoff | This file |
+| Read what a Claude Code tab is doing | This file: `program_status`, and the transcript |
+| Start Claude Code workers that report back to your session, and hear from them | `references/orchestration.md` |
+| Be a worker | Nothing: `start_worker.py` puts `references/workers.md` in a worker's system prompt |
 
 ## Start Claude in a tab only through the launcher
 
@@ -18,7 +26,7 @@ the repo's related folders. Never start `claude` in a tab yourself, with or with
 `--permission-mode`. The right mode differs between machines, and a session started in the default
 mode stops at its first skill prompt, where nobody is watching.
 
-A tab nobody will watch work, such as one `monitor-prs` or `rex-orchestrator` opens, passes
+A tab nobody will watch work, such as one `monitor-prs` or `start_worker.py` opens, passes
 `--unattended` as its first Claude argument, before the prompt. `cc.bash` then starts it in auto
 mode on every machine, never in bypass mode.
 
@@ -33,9 +41,10 @@ the tab's Claude Code is doing: `rex block call -s <session_id> -b <pane> progra
 the state it reports, such as `working`, `done` at the end of a turn, or `blocked` with a `kind`
 of `question` or `permission` and a `msg` such as `trust this folder`.
 
-To start Claude Code sessions that work for yours and report back, use the `rex-orchestrator`
-skill's `start_worker.py` rather than the launcher alone. It also chooses the worker's session ID
-and `SendMessage` name, and its `watch_workers.py` tells you each time a worker's state changes.
+A session that works for yours and reports back starts through `scripts/start_worker.py` rather
+than the launcher alone, as `references/orchestration.md` says. It also chooses the worker's session
+ID and `SendMessage` name and gives it the rules to report by, and `scripts/watch_workers.py` tells
+you each time a worker's state changes.
 
 A tab's name says what is happening in it: `<subject> (<person>): <activity>`. The subject is what
 the tab works on, such as `PR 123`, `Issue 412` or `ENG-45`. The person is the login of whoever

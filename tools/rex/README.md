@@ -100,23 +100,21 @@ bash "$DOTFILES/tools/rex/claude-tab.bash" [-s <session>] '<tab name>' <director
 
 The tab opens in the session for its directory's repository, labelled `Workers (<repo>)`, where
 `<repo>` is the name the repository's `origin` remote ends in, so every checkout and worktree of a
-repository shares one session whatever its folder is called
-([decision 011](../../docs/decisions/011-claude-tabs-open-in-their-repositorys-rex-session.md)). A
-directory outside any repository, or a repository with no `origin`, uses `Workers`, and `-s` names
-another session instead. When the session doesn't exist, the launcher creates it with this tab as
-its first window. The tab opens
-without taking focus: Rex.app would keep showing its own tab anyway, and key bindings such as cmd+g
-would then act on the new tab out of sight, because they go to the server's focused pane. Rex's JSON
-for the new tab goes to stdout, with its pane at `.block_ids[0]` and its session at `.session_id`.
-Capture that pane with `rex capture -s <session_id> -b <pane>`, because Rex looks for a pane only in
-the caller's own session otherwise. Tab names start with a word, not an emoji. Agents start
-every Claude tab this way, as the `use-rex` skill says, so no skill opens a tab in a permission mode
-of its own choosing.
-An orchestrating session starts its workers through the `rex-orchestrator` skill's
-`start_worker.py`, which uses this launcher and also chooses each worker's Claude session ID and
-`SendMessage` name. Its `watch_workers.py` follows `rex events --all` and reports each worker's
-state from the status Claude Code reports to Rex, such as `blocked:question` or
-`blocked:permission trust this folder`, so the orchestrator never reads a worker's screen.
-A first Claude argument of `--unattended`, which `monitor-prs` and `rex-orchestrator` pass for the
-tabs they open, reaches `cc.bash`, which then starts the tab in auto mode on every machine. Tests:
-`uv run tools/rex/tests/test_claude_tab.py`.
+repository shares one session whatever its folder is called ([decision
+011](../../docs/decisions/011-claude-tabs-open-in-their-repositorys-rex-session.md)). A directory
+outside any repository, or a repository with no `origin`, uses `Workers`, and `-s` names another
+session instead. When the session doesn't exist, the launcher creates it with this tab as its first
+window. The tab opens without taking focus: Rex.app would keep showing its own tab anyway, and key
+bindings such as cmd+g would then act on the new tab out of sight, because they go to the server's
+focused pane. Rex's JSON for the new tab goes to stdout, with its pane at `.block_ids[0]` and its
+session at `.session_id`. Capture that pane with `rex capture -s <session_id> -b <pane>`, because
+Rex looks for a pane only in the caller's own session otherwise. Tab names start with a word, not an
+emoji. Agents start every Claude tab this way, as the `use-rex` skill says, so no skill opens a tab
+in a permission mode of its own choosing. A session starts workers that report back to it through
+the `use-rex` skill's `scripts/start_worker.py`, which uses this launcher and also chooses each
+worker's Claude session ID and `SendMessage` name. Its `watch_workers.py` follows `rex events --all`
+and reports each worker's state from the status Claude Code reports to Rex, such as
+`blocked:question` or `blocked:permission trust this folder`, so the session never reads a worker's
+screen. A first Claude argument of `--unattended`, which `monitor-prs` and `start_worker.py` pass
+for the tabs they open, reaches `cc.bash`, which then starts the tab in auto mode on every machine.
+Tests: `uv run tools/rex/tests/test_claude_tab.py`.
