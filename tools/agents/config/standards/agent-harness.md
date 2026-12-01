@@ -100,6 +100,18 @@ shows the chain gets as far as doing its work. When that run is impossible, the
 change is reported as unproven on the real system, with what to run and what to
 look for.
 
+**A session that starts other sessions learns their state from what their harness reports, never
+from their screen, and never reads a turn ending as their work finishing.**
+A full-screen agent's screen holds only what shows now, so a report longer than the screen, or a
+question asked since the last look, is lost to a screen read, and the parent concludes from whatever
+happened to be showing. The child's harness reports each change of state as it happens, such as
+working, waiting at a question or a permission prompt, ending a turn or exiting, and its transcript
+holds everything it said. A turn ending says only that the child stopped for now: a child that asks
+a question or finishes one step ends its turn the same way as one that finished the work. So the
+child names its outcome in the first line of a message to the parent, the parent wakes on each
+reported change rather than checking on a schedule, and the parent checks a finished child's result
+itself before relying on it.
+
 **The sandbox and permission rules around an unattended session are shown to hold by what the
 running session is refused, not by the settings written for it.**
 A check of the settings file a script wrote shows only what that file says. The session runs with
