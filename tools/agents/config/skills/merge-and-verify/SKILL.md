@@ -7,6 +7,10 @@ Input: $ARGUMENTS
 
 If the PR has already merged, skip to "Watching the rollout" once you have worked out what is below.
 
+Started in a worker tab by an `achieve-goal` session, this skill's input quotes the user's
+approval after `approved by the user:`. Merge only when that quote names this PR. Without one,
+stop before the merge and report that no approval for this PR reached this session.
+
 ## What invoking this skill approves
 
 Invoking this skill is the user's instruction to merge the PR and verify it in production. Take
@@ -154,7 +158,7 @@ once you know the merge commit, or under the PR's head commit until then.
 Then merge through the gate, passing the full head commit you checked:
 
 ```sh
-uv run <skill-base-dir>/scripts/merge.py <pr> --repo <owner>/<repo> --head <sha> [--check-only]
+uv run ~/.claude/skills/merge-and-verify/scripts/merge.py <pr> --repo <owner>/<repo> --head <sha> [--check-only]
 ```
 
 It refuses unless every condition the docstring at the top of `scripts/merge.py` lists holds

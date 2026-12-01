@@ -126,9 +126,12 @@ tell the user exactly what to type in the worker's tab, and don't retry it yours
   with `--command '/commit'`, so its checks don't block you and the user can watch.
 - **`merge-and-verify`:** open it in the ticket's session, labelled `PR <n> (<author>):
   merge-and-verify`, in the repo's main checkout rather than the PR's worktree, so its cleanup step
-  can remove that worktree, with `--command '/merge-and-verify <owner>/<repo>#<n>'`. Name the
-  environment in the command when the repo deploys to more than one. A permission prompt, such as
-  the merge gate's, is answered by the user in that tab. Close the tab once its report is posted and
+  can remove that worktree, with `--command '/merge-and-verify <owner>/<repo>#<n> approved by the
+  user: "<their words, quoted exactly>"'`. Close the PR's own worker's tab first, once nothing but
+  the merge is left, because cleanup never removes a worktree a running session has open. Name the
+  environment in the command when the repo deploys to more than one. The merge gate, `merge.py`,
+  has an allow rule, so a merge the user approved runs while they are away. Any other permission
+  prompt is answered by the user in that tab. Close the tab once its report is posted and
   every question its final message asks is answered, but keep it open while an accepted watch or a
   scheduled *not measured yet* check is still to run, because both run in that tab.
 - **A side job** for a ticket that runs a long time, or that the user may want to watch or approve,

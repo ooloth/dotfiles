@@ -64,10 +64,14 @@ When the goal has several items and nobody has given their order, show the table
 order and the reason for each dependency, and start nothing until the user agrees. Otherwise do the
 unblocked, approved steps at once.
 
-Merges go in the agreed order. The next PR's `merge-and-verify` starts only after the previous one
-ends in "everything proven, and every row met". Any other ending stops the goal until the user
-decides. An approval the user gave ahead of time, such as "merge #10 and #11 in that order once
-they're approved", starts each PR's `merge-and-verify` when its turn comes.
+Merges go in the agreed order, but agreeing an order approves no merge: only the user's own words
+do, given ahead of time or when the PR's turn comes, such as "merge #10 and #11 in that order once
+they're approved". The next PR's `merge-and-verify` starts only after the previous one ends in
+"everything proven, and every row met". Any other ending stops the series until the user decides.
+An approval given ahead of time starts each PR's `merge-and-verify` when its turn comes, with the
+user's words quoted in its command, so the series runs while the user is away. When the series
+ends, whether every PR is proven or one stopped it, the next reply is one report on the whole
+series: each PR, whether it merged, what its proof showed, and where and why the series stopped.
 
 ## Reviews
 
