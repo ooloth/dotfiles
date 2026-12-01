@@ -353,6 +353,9 @@ Pass each agent:
   "Never share a build cache with another agent: no shared `CARGO_TARGET_DIR`, or any other build
   directory keyed by package rather than by path. Build in your own worktree's default location, or
   in a directory inside your own `mktemp -d` folder."
+- This line, verbatim, because the agents share the session's scratchpad, and two that pick the
+  same file name overwrite each other's work without either noticing: "Write scratch files only in
+  a folder you create with `mktemp -d`, never in a shared scratchpad or bare `/tmp`."
 - This line, verbatim, because agents start servers on the same machine at the same time, and a
   cleanup that stops processes by name stops another agent's, or the user's: "Never stop a process
   you did not start. Run a server on a port no other process is listening on, and stop it by its
