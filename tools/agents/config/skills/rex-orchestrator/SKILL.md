@@ -1,6 +1,6 @@
 ---
-name: orchestrate-rex
-description: Oversee a batch of related work items (tickets, PRs and what blocks them) through to done from one session. Keeps a status table, sets the order, watches slow external runs, and starts Rex sessions for workers when code needs changing. Use when the user hands over a batch of work to coordinate.
+name: rex-orchestrator
+description: Oversee a batch of related work items (tickets, PRs and what blocks them) through to done from one session. Keeps a status table, sets the order, watches slow external runs, and starts workers in Rex tabs when code needs changing. Use when the user hands over a batch of work to coordinate.
 argument-hint: '<tickets, PRs, or a description of the batch>'
 disable-model-invocation: true
 ---
@@ -79,53 +79,77 @@ confusing report, comes before the next work item. Resolve it with the user befo
 
 - **Slow external runs** (CI, Spacelift, deploys): sleep for about as long as the run usually
   takes, check once, and repeat until it finishes.
-- **Code changes:** start a worker in Rex, one session per ticket, named after the ticket key.
-  Each PR branch has its own worktree, and the worker for that PR opens there. A ticket with two
-  PRs in one repo gets two worktrees and two tabs. Two agents never work in the same worktree at
-  once, and you never edit a worktree a worker owns. Your own scratch work, such as test-merging a
-  branch with trunk, goes in a worktree under `mktemp -d` that you remove afterwards. Before a
-  worker opens in a new worktree, run whatever the repo's CLAUDE.md or CONTRIBUTING.md says a
-  fresh checkout needs, such as linking private modules or a first build. A worktree without it
-  fails the repo's checks for reasons that have nothing to do with the change, and the worker
-  stops at its first commit. Tell the worker the ticket, the PR, what to do, and what to report
-  back. See the `rex` and `use-rex` skills for the commands. Start every tab you open with the
-  launcher `use-rex` names, passing `--unattended` as the first Claude argument, before the prompt.
-  `cc.bash` then starts the tab in auto mode on every machine, never in bypass mode, because nobody
-  watches a worker work. Never start a
-  worker in the default mode: it stops at a prompt before it loads its first skill, and you can't
-  answer that prompt for the user.
-- **Hearing from workers:** don't subscribe to idle notices. Each notice starts a new turn, and a
-  run of them buries the user's open questions under several overlapping lists. Instead, only the
-  user's messages start your turns. Before every reply, read every worker's pane and every
-  external system the table depends on, so the reply covers whatever finished in between. When no
-  question to the user is open and work is in flight, stay in the turn: check every few minutes,
-  and end the turn only when something needs the user. A message the user sends meanwhile reaches
-  you at your next tool call, or at once if they press ctrl-enter. Capture panes with
-  `--format=vt` and ignore dim text (`ESC[2m`) on the input line: it is Claude Code's suggested
-  next prompt, which nobody typed. A capture holds only the current screen, so a report longer
-  than the screen has scrolled out of reach. Read it from the worker's transcript instead: the
-  newest `.jsonl` file in `~/.claude/projects/<worktree path with each / replaced by ->/`, whose
-  assistant messages hold the text the worker showed. Don't ask the worker to repeat or save its
-  report: its model can refuse that as `reasoning_extraction`, the refusal stays in its context,
-  and later messages, even ones that ask for nothing to be repeated, can then be refused too. So
-  once a worker's model refuses a message, stop messaging it. Close
-  its tab and start a fresh worker in the same worktree, giving it the original brief and the
-  last report from the old transcript, saved to a file in your scratch directory.
-- **Relaying answers:** when the user answers a worker's question in your session, type the answer
-  into the worker's pane word for word with `rex send`, then `rex send-key enter`. Keep it on one
-  line, since a newline may submit early. `rex send` can drop the start of a long message, so an
-  instruction longer than a line or two goes in a file in your scratch directory, and the text you
-  send is one line telling the worker to read that file and follow it. Never answer a worker's
-  question yourself. The user's settings allow commits, pushes, `gh pr comment`, Jira comments and
-  the `create-pr` skill, because the auto-mode classifier can't see an approval given in another
-  session and would block them. Opening a PR with `gh` directly, `gh issue comment`, `gh issue
-  close` and Linear comments are not on the list, so a `merge-and-verify` tab that posts its
-  report on a GitHub issue, or closes one, can be blocked there. A
-  rule only reaches sessions started after it was added, so restart a running worker with
-  `claude --continue` to pick one up. If an approved action is still blocked, tell the user exactly
-  what to type in the worker's tab, and don't retry it yourself. A question from the worker of a
-  later item waits until that item is at the top. The same holds for a decision the user makes in
-  your session about a worker's work: quote it rather than restating it.
+- **Code changes:** start a worker in Rex, one session per ticket, named after the ticket key. Each
+  PR branch has its own worktree, and the worker for that PR opens there. A ticket with two PRs in
+  one repo gets two worktrees and two tabs. Two agents never work in the same worktree at once, and
+  you never edit a worktree a worker owns. Your own scratch work, such as test-merging a branch with
+  trunk, goes in a worktree under `mktemp -d` that you remove afterwards. Before a worker opens in a
+  new worktree, run whatever the repo's CLAUDE.md or CONTRIBUTING.md says a fresh checkout needs,
+  such as linking private modules or a first build. A worktree without it fails the repo's checks
+  for reasons that have nothing to do with the change, and the worker stops at its first commit.
+- **Starting a worker:** make one run folder for the batch with `mktemp -d`, and write each
+  worker's brief to its own file there: the ticket, the PR, what to do, and what to report back.
+  Then start the worker:
+
+  ```sh
+  uv run ~/.claude/skills/rex-orchestrator/scripts/start_worker.py <run> <name> '<tab label>' <worktree> <run>/brief-<name>.md --session <rex session>
+  ```
+
+  `<name>` is the worker's address for `SendMessage`, such as `eng-45-fix`. The script opens the
+  tab through the launcher `use-rex` names, with `--unattended`, so the worker runs in auto mode
+  and never stops at a prompt before its first skill. It chooses the worker's Claude session ID,
+  records the worker in `<run>/workers.json`, and starts it on the `rex-worker` skill with your
+  name and the brief. Never open a worker's tab any other way: a worker started without
+  `rex-worker` doesn't know it must report to you.
+- **This session runs in auto mode,** as the workers do: the user starts it with
+  `cc --permission-mode auto`. A message between two sessions in different permission modes is
+  held for approval in the receiving tab, which nobody watches, and expires undelivered. If a
+  `SendMessage` result or a `[Cross-session delivery notice]` says a message was held, say so to
+  the user rather than resending. A worker's message arrives marked `from-mode="prompting"`, which
+  is how auto mode shows, not a sign that the modes differ.
+- **Hearing from workers:** as soon as the first worker starts, run `Monitor` on
+  `uv run ~/.claude/skills/rex-orchestrator/scripts/watch_workers.py <run>` with the longest
+  timeout it allows, and re-arm it each time it expires while any worker is unfinished. It prints
+  one line each time a worker's state changes, including workers started after it began:
+
+  | Line | What it means | What you do |
+  | --- | --- | --- |
+  | `<name> blocked:question <text>` | Waiting at a question in its own tab | Bring the question to the user |
+  | `<name> blocked:permission <text>` | Waiting at a permission prompt, a held message or the folder-trust prompt | Tell the user which tab and what it waits on. Never answer it yourself |
+  | `<name> turn-ended` | Ended a turn. Never means its work is finished | Wait for its `STATUS:` message. If none came with the turn, read its last message (below) |
+  | `<name> error <text>` | Claude Code reported an error | Read its last message and tell the user |
+  | `<name> exited <code>` or `<name> closed` | The worker is gone | Unless it reported `finished`, its work isn't done. Tell the user |
+  | `<name> working` | Back at work after another state | Nothing |
+  | `<name> unknown-state <text>` | The first line for a worker that has reported nothing yet, or a Rex failure | Run `show_workers.py`, and tell the user if it persists |
+
+  A worker reports to you with `SendMessage`, and its message starts your next turn even when
+  your turn has ended. The first line is `STATUS: finished`, `needs-answer`, `blocked` or `failed`,
+  followed by one sentence. Check a `finished` worker's result yourself, such as its commit, its
+  PR or its test run, before you call the work done. To read what a worker last showed in its
+  tab, run `uv run ~/.claude/skills/rex-orchestrator/scripts/read_worker_report.py <run> <name>`.
+  Never read a Claude Code tab through `rex capture`: it holds only the visible screen. Don't ask a
+  worker to repeat or save its report, because its model can refuse that as
+  `reasoning_extraction`, and the refusal stays in its context. Once a worker's model refuses a
+  message, stop messaging it: close its tab and start a fresh worker in the same worktree with the
+  original brief and the old worker's last report, saved to a file in the run folder.
+- **Staying in the turn:** while any worker is unfinished and no question to the user is open,
+  keep the turn open and let the monitor's lines and the workers' messages wake you. End the turn
+  only when something needs the user. Before every reply, run
+  `uv run ~/.claude/skills/rex-orchestrator/scripts/show_workers.py <run>` and read every
+  external system the table depends on, so the reply covers whatever finished in between.
+- **Relaying answers:** when the user answers a worker's question in your session, send the answer
+  to the worker with `SendMessage`, quoted word for word, addressed to the worker's name. Never
+  type into a worker's tab, and never answer a worker's question yourself. The user's settings
+  allow commits, pushes, `gh pr comment`, Jira comments and the `create-pr` skill, because the
+  auto-mode classifier can't see an approval given in another session and would block them.
+  Opening a PR with `gh` directly, `gh issue close` and Linear comments are not on the list, so a
+  `merge-and-verify` tab that posts its report on a GitHub issue, or closes one, can be blocked
+  there. A rule only reaches sessions started after it was added, so restart a
+  running worker with `claude --continue` to pick one up. If an approved action is still blocked,
+  tell the user exactly what to type in the worker's tab, and don't retry it yourself. A question
+  from the worker of a later item waits until that item is at the top. The same holds for a
+  decision the user makes in your session about a worker's work: quote it rather than restating
+  it.
 - **Review feedback:** when a PR has review comments to assess or answer, tell its worker to run
   `/review-pr-comments-converge <pr-number>` rather than handle the comments one by one, so a
   single skill defines how feedback is assessed, fixed and answered. Relay the skill's escalations
@@ -143,8 +167,8 @@ confusing report, comes before the next work item. Resolve it with the user befo
   yourself, invoke its skill first and follow it, as a worker would.
 - **Review before a PR is marked ready:** after a worker pushes a draft PR, and before it is marked
   ready or anyone is asked to review it, review it with review-code. The worker's global
-  instructions also tell it to start this review itself, so first read the worker's pane and its
-  session's tabs: if a `PR <n> (<author>): review-code` tab already exists, use that one and open
+  instructions also tell it to start this review itself, so first list the worker's session's
+  tabs: if a `PR <n> (<author>): review-code` tab already exists, use that one and open
   no second. Otherwise create a detached worktree at the PR's head
   (`git worktree add --detach "$(mktemp -d)/review-<n>" <head-sha>`) and open a new tab there
   named `PR <n> (<author>): review-code`, started with the `use-rex` launcher, with a prompt that
