@@ -44,7 +44,11 @@ find: a publisher different from the previous release's, install scripts that we
 before, new dependencies, provenance the previous release had and this one lacks, and a publish
 date only hours or days old. A release showing any of them is read before it is adopted. An update
 tool's cooldown, which holds new releases back for a few days, keeps most compromised releases out
-before anyone reviews them, because they are usually found and pulled within that time.
+before anyone reviews them, because they are usually found and pulled within that time. A cooldown
+works only where the registry says when each release was published. uv's `exclude-newer` refuses to
+resolve at all against an index that serves no upload dates, as a private mirror may not (seen with
+uv 0.13.10), so there the safeguard is a version bound below the new release, with a comment saying
+to lift it once the release has been out a week and been read.
 
 **Third-party code loaded at runtime is pinned and verified too.**
 A script fetched from a CDN when a page loads has no manifest, no lockfile
