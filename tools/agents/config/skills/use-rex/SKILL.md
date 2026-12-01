@@ -1,7 +1,7 @@
 ---
 name: use-rex
 description: The map to working in Rex, its gotchas, and the one way to start a Claude Code session in a Rex tab, including workers that report back to your session. Read before every rex command and before starting a Claude Code session in another Rex tab or pane, because a tab started the wrong way stalls at a prompt nobody sees, a worker started without its rules never reports back, and a failed step in a chained command can leave you reading your own pane. Re-invoke each time.
-allowed-tools: [Bash, Read]
+allowed-tools: Read Bash(uv run ~/.claude/skills/use-rex/scripts/watch_workers.py *) Bash(uv run ~/.claude/skills/use-rex/scripts/show_workers.py *) Bash(uv run ~/.claude/skills/use-rex/scripts/read_worker_report.py *)
 ---
 
 Read the `rex` skill's guide for the commands themselves. This skill holds what that guide doesn't

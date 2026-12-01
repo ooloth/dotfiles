@@ -48,6 +48,9 @@ ticket, the PR, what to do, and what to report back. Then start the worker:
 uv run ~/.claude/skills/use-rex/scripts/start_worker.py <run> <name> '<tab label>' <directory> <run>/brief-<name>.md --session <rex session>
 ```
 
+No allow rule covers `start_worker.py`, so in auto mode Claude Code's classifier checks each
+start against what the user asked for.
+
 A tab that runs one skill starts the same way with `--command '<the slash command and its
 arguments>'` in place of the brief file. The command is then the worker's first prompt, as if the
 user had typed it, which `merge-and-verify` needs to count it as the user starting it.
