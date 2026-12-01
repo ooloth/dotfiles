@@ -10,8 +10,10 @@ For now, manually download macOS application here: https://www.superlogical.com/
 run, so a Rex update changes what agents are told without touching either file. The files change
 only when setup runs again, so `update.bash` runs `rex skill status --json` and fails, naming each
 agent and file, when any item Rex installed for an agent it found is neither `current` nor
-`unsupported`. Run `rex skill setup` then, and commit what it changes. Tests:
-`uv run tools/rex/tests/test_update.py`.
+`unsupported`. Run `rex skill setup` then, and commit what it changes. Only a Rex pane puts `rex`
+on `PATH`, so elsewhere the script finds it inside Rex's own folder under
+`~/Library/Application Support/`, and fails, naming the path, when that folder exists without it.
+Tests: `uv run tools/rex/tests/test_update.py`.
 
 ## Keybindings
 
