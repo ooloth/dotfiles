@@ -9,12 +9,13 @@ it replies to the user.
 Each line holds the worker's name and tab label, its state in watch_workers.py's words, and how
 many seconds ago its transcript last changed, which shows a worker that is busy but quiet.
 
-Exit status: 0, or 1 when workers.json can't be read.
+Exit status: 0, 1 when the run folder or workers.json can't be read, 2 usage error.
 
 Usage:
   uv run ~/.claude/skills/use-rex/scripts/show_workers.py <run>
 """
 
+import argparse
 import json
 import sys
 import time
@@ -24,10 +25,12 @@ from workers import Refusal, current_state, describe, load_workers, transcript_p
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
-        print(__doc__, file=sys.stderr)
-        return 2
-    workers = load_workers(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("run", help="the folder holding workers.json")
+    args = parser.parse_args()
+    workers = load_workers(Path(args.run))
     if isinstance(workers, Refusal):
         print(workers.message, file=sys.stderr)
         return 1

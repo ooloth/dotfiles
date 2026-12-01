@@ -3,17 +3,20 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Print the last message a worker showed in its tab, read from its transcript.
+"""Print the last thing a worker said, read from its transcript: the text of its newest
+assistant message, or the body of a SendMessage it sent, whichever came later.
 
 An orchestrator reads it when a worker's turn ended without a report, or to see a report in full.
 A Claude Code tab keeps no scrollback, so its transcript is the only complete copy.
 
-Exit status: 0, or 1 when the worker isn't recorded or has written no transcript yet.
+Exit status: 0, 1 when the run folder or workers.json can't be read, or the worker isn't
+recorded or has written no transcript yet, 2 usage error.
 
 Usage:
   uv run ~/.claude/skills/use-rex/scripts/read_worker_report.py <run> <name>
 """
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -21,10 +24,13 @@ from workers import Refusal, WorkerName, last_assistant_text, load_workers, tran
 
 
 def main() -> int:
-    if len(sys.argv) != 3:
-        print(__doc__, file=sys.stderr)
-        return 2
-    run, name = Path(sys.argv[1]), WorkerName(sys.argv[2])
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("run", help="the folder holding workers.json")
+    parser.add_argument("name", help="the worker's name")
+    args = parser.parse_args()
+    run, name = Path(args.run), WorkerName(args.name)
     workers = load_workers(run)
     if isinstance(workers, Refusal):
         print(workers.message, file=sys.stderr)

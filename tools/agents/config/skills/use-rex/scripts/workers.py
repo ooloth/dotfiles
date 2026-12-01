@@ -10,10 +10,14 @@ which names its transcript, its peer name, which `SendMessage` takes, and its Re
 events say what state it is in.
 """
 
+import fcntl
 import json
 import os
 import subprocess
-from dataclasses import asdict, dataclass
+import tempfile
+from collections.abc import Generator
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import NewType, assert_never
 
@@ -36,27 +40,79 @@ class Refusal:
 
 
 @dataclass(frozen=True)
+class Brief:
+    """A file the worker's first prompt tells it to read and act on."""
+
+    path: str
+
+
+@dataclass(frozen=True)
+class Command:
+    """A slash command that is the worker's first prompt, as if the user had typed it."""
+
+    text: str
+
+
+FirstPrompt = Brief | Command
+
+
+@dataclass(frozen=True)
 class Worker:
-    """A worker's first prompt either tells it to read a brief file or is a slash command, and
-    exactly one of `brief` and `command` is set. Both kinds get the worker rules in their system
-    prompt."""
+    """Every worker gets the worker rules in its system prompt, whichever first prompt it has."""
 
     name: WorkerName
     label: str
     directory: str
-    brief: str | None
+    first: FirstPrompt
     claude_session_id: ClaudeSessionId
     rex_session: RexSessionId
     window: WindowId
     block: BlockId
-    command: str | None = None
 
-    def __post_init__(self) -> None:
-        # start_worker refuses anything but exactly one, so a record with both or neither can only
-        # come from a bug in these scripts
-        assert (self.brief is None) != (self.command is None), (
-            f"{self.name} needs a brief or a command"
-        )
+
+TEXT_FIELDS = ("name", "label", "directory", "claude_session_id", "rex_session", "window", "block")
+
+
+def worker_record(worker: Worker) -> dict[str, str | None]:
+    """The worker as workers.json holds it, and as start_worker.py prints it."""
+    return {
+        "name": worker.name,
+        "label": worker.label,
+        "directory": worker.directory,
+        "brief": worker.first.path if isinstance(worker.first, Brief) else None,
+        "command": worker.first.text if isinstance(worker.first, Command) else None,
+        "claude_session_id": worker.claude_session_id,
+        "rex_session": worker.rex_session,
+        "window": worker.window,
+        "block": worker.block,
+    }
+
+
+def worker_from_record(record: object) -> Worker | Refusal:
+    if not isinstance(record, dict):
+        return Refusal("its record is not an object")
+    for field in TEXT_FIELDS:
+        if not isinstance(record.get(field), str):
+            return Refusal(f"its {field} is not a string")
+    brief, command = record.get("brief"), record.get("command")
+    if brief is not None and command is not None:
+        return Refusal("it has both a brief and a command")
+    if isinstance(brief, str):
+        first: FirstPrompt = Brief(brief)
+    elif isinstance(command, str):
+        first = Command(command)
+    else:
+        return Refusal("it has neither a brief nor a command")
+    return Worker(
+        name=WorkerName(record["name"]),
+        label=record["label"],
+        directory=record["directory"],
+        first=first,
+        claude_session_id=ClaudeSessionId(record["claude_session_id"]),
+        rex_session=RexSessionId(record["rex_session"]),
+        window=WindowId(record["window"]),
+        block=BlockId(record["block"]),
+    )
 
 
 # The run's record of its workers
@@ -67,26 +123,53 @@ def registry_path(run: Path) -> Path:
 
 
 def load_workers(run: Path) -> dict[WorkerName, Worker] | Refusal:
+    if not run.is_dir():
+        return Refusal(
+            f"No run folder at {run}; start_worker.py records workers in a folder made with mktemp -d"
+        )
     path = registry_path(run)
     if not path.exists():
         return {}
     try:
         raw = json.loads(path.read_text())
-        workers = {WorkerName(name): Worker(**record) for name, record in raw.items()}
-    except (json.JSONDecodeError, TypeError) as error:
-        return Refusal(f"{path} is not a record this script wrote ({error}); fix or remove it")
-    blocks = [worker.block for worker in workers.values()]
-    # start_worker refuses a second worker with the same name, and Rex never gives two tabs one
-    # pane, so two workers sharing a pane can only come from a bug in these scripts
-    assert len(blocks) == len(set(blocks)), f"two workers share a pane in {path}"
+    except json.JSONDecodeError as error:
+        return Refusal(f"{path} is not JSON ({error}); fix or remove it")
+    if not isinstance(raw, dict):
+        return Refusal(f"{path} is not an object of workers by name; fix or remove it")
+    workers: dict[WorkerName, Worker] = {}
+    for name, record in raw.items():
+        worker = worker_from_record(record)
+        if isinstance(worker, Refusal):
+            return Refusal(
+                f"In {path}, {name} is not a record these scripts wrote: {worker.message}"
+            )
+        workers[WorkerName(name)] = worker
+    panes = [worker.block for worker in workers.values()]
+    if len(panes) != len(set(panes)):
+        return Refusal(f"In {path}, two workers share a pane; fix or remove it")
     return workers
 
 
+@contextmanager
+def registry_lock(run: Path) -> Generator[None]:
+    """Held from reading workers.json to writing it, so two starts into one run folder take turns
+    and neither loses the other's worker."""
+    with (run / "workers.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
 def save_workers(run: Path, workers: dict[WorkerName, Worker]) -> None:
-    path = registry_path(run)
-    partial = path.with_suffix(".json.partial")
-    partial.write_text(json.dumps({name: asdict(w) for name, w in workers.items()}, indent=2))
-    partial.replace(path)
+    """Writes through a file of its own, so a reader never sees half a record."""
+    text = json.dumps({name: worker_record(w) for name, w in workers.items()}, indent=2)
+    with tempfile.NamedTemporaryFile(
+        "w", dir=run, prefix="workers.", suffix=".partial", delete=False
+    ) as partial:
+        partial.write(text)
+    os.replace(partial.name, registry_path(run))
 
 
 # Rex's events
@@ -119,6 +202,27 @@ class Unrelated:
 RexEvent = StatusReported | ProcessExited | PaneClosed | Unrelated
 
 
+def as_object(value: object) -> dict:
+    """A JSON object as itself, and anything else as an empty one, so reading a level Rex shaped
+    differently finds nothing instead of raising."""
+    return value if isinstance(value, dict) else {}
+
+
+def text_or_none(value: object) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def status_from_record(block: BlockId, record: object) -> StatusReported:
+    """One of Claude Code's status records, as Rex reports it in an event or in program_status."""
+    fields = as_object(record)
+    return StatusReported(
+        block,
+        str(fields.get("state")),
+        text_or_none(fields.get("kind")),
+        text_or_none(fields.get("msg")),
+    )
+
+
 def parse_event(line: str) -> RexEvent:
     """Reads one line of `rex events --all --json`. A line in any shape this doesn't expect is
     Unrelated, because the stream also carries clients joining and leaving and other sessions'
@@ -127,10 +231,8 @@ def parse_event(line: str) -> RexEvent:
         outer = json.loads(line)
     except json.JSONDecodeError:
         return Unrelated()
-    if not isinstance(outer, dict):
-        return Unrelated()
-    inner = (outer.get("payload") or {}).get("event") or {}
-    body = inner.get("payload") or {}
+    inner = as_object(as_object(as_object(outer).get("payload")).get("event"))
+    body = as_object(inner.get("payload"))
     block = body.get("block_id")
     if not isinstance(block, str):
         return Unrelated()
@@ -138,17 +240,14 @@ def parse_event(line: str) -> RexEvent:
         return PaneClosed(BlockId(block))
     if inner.get("type") != "block_event":
         return Unrelated()
-    data = body.get("payload") or {}
+    data = as_object(body.get("payload"))
     match body.get("name"):
         case "child_exited":
             code = data.get("exit_code")
             return ProcessExited(BlockId(block), code if isinstance(code, int) else None)
         case "program_status_changed" if not data.get("id"):
             # A record with an id belongs to a subagent the worker started, not the worker itself
-            record = data.get("record") or {}
-            return StatusReported(
-                BlockId(block), str(record.get("state")), record.get("kind"), record.get("msg")
-            )
+            return status_from_record(BlockId(block), data.get("record"))
         case _:
             return Unrelated()
 
@@ -280,18 +379,19 @@ def current_state(worker: Worker) -> WorkerChange:
             return Gone()
         return UnknownState(f"rex failed: {out.stderr.strip()[:120]}")
     try:
-        records = json.loads(out.stdout).get("records") or []
-    except (json.JSONDecodeError, AttributeError):
+        records = as_object(json.loads(out.stdout)).get("records")
+    except json.JSONDecodeError:
         return UnknownState(f"rex answered {out.stdout.strip()[:80]!r}")
+    if not isinstance(records, list):
+        return UnknownState(f"rex answered {out.stdout.strip()[:80]!r}")
+    if any(not isinstance(r, dict) for r in records):
+        return UnknownState(
+            f"rex answered a status that isn't a record: {out.stdout.strip()[:80]!r}"
+        )
     own = [r for r in records if not r.get("id")]
     if not own:
         return UnknownState("no status reported yet")
-    record = own[0]
-    change = change_for(
-        StatusReported(
-            worker.block, str(record.get("state")), record.get("kind"), record.get("msg")
-        )
-    )
+    change = change_for(status_from_record(worker.block, own[0]))
     assert change is not None, "a status report always describes a change"
     return change
 
@@ -333,8 +433,8 @@ def last_assistant_text(transcript: Path) -> str | None:
 
 
 def own_mode() -> str | Refusal:
-    """This session's permission mode, as Claude Code last recorded it on a user entry in its
-    transcript. A mode switched since the latest user message shows from the next one."""
+    """This session's permission mode, as Claude Code last recorded it in its transcript, on any
+    entry that holds `permissionMode`, such as its `permission-mode` entries."""
     me = os.environ.get("CLAUDE_CODE_SESSION_ID")
     if not me:
         return Refusal("CLAUDE_CODE_SESSION_ID is not set; run this from a Claude Code session")

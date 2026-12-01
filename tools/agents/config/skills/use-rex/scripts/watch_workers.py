@@ -27,12 +27,13 @@ It reads every event Rex reports for every session, which is one JSON parse per 
 and reads workers.json again only for a pane it doesn't know or when its last known pane closes.
 
 Exit status: 0 once every worker in workers.json has closed, 1 when Rex's event stream ends first
-or workers.json can't be read.
+or the run folder or workers.json can't be read, 2 usage error.
 
 Usage:
   uv run ~/.claude/skills/use-rex/scripts/watch_workers.py <run>
 """
 
+import argparse
 import subprocess
 import sys
 from collections.abc import Callable, Iterable, Iterator
@@ -138,10 +139,12 @@ def watch(run: Path) -> int:
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
-        print(__doc__, file=sys.stderr)
-        return 2
-    return watch(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("run", help="the folder holding workers.json")
+    args = parser.parse_args()
+    return watch(Path(args.run))
 
 
 if __name__ == "__main__":
