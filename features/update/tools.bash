@@ -34,6 +34,10 @@ update_one_tool() {
   return "${status}"
 }
 
+# With no tool named, updates everything, and is not safe to run just to check a change: the
+# homebrew step upgrades every package and runs `brew autoremove`, which can uninstall something
+# outside Homebrew still uses, such as the Python a uv tool was built on (#355). Check one tool's
+# change with `u <tool>`.
 main() {
   local tool="${1:-}"
   local file_name="update.bash"
