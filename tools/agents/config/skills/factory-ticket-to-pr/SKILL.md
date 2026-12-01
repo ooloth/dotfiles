@@ -28,8 +28,8 @@ overrides any loaded CLAUDE.md that says otherwise:
 - Nothing else that is visible outside this session is approved.
 - A skill a stage invokes that ends by asking the user something is run to its report, and the
   question is skipped.
-- A build started as a worker reports by message as its worker rules say, but never sends
-  `needs-answer`: a question is skipped, as the bullet above says.
+- A build started as a worker sends no messages, because its planner only watches, as its worker
+  rules say. It skips questions, as the bullet above says, and ends with its final line as usual.
 
 ## Your role
 

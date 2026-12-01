@@ -72,14 +72,23 @@ class StartRequest:
     watch_only: bool
 
 
-def worker_rules(orchestrator: WorkerName) -> str | Refusal:
-    """The rules every worker gets in its system prompt, under a line naming its orchestrator."""
+def worker_rules(orchestrator: WorkerName, watch_only: bool) -> str | Refusal:
+    """The rules every worker gets in its system prompt, under a line naming its orchestrator. A
+    watch-only orchestrator can't receive messages, so its workers are told to send none."""
     if not WORKER_RULES.is_file():
         return Refusal(f"No worker rules at {WORKER_RULES}")
-    lead = (
-        f"You are a worker for the Claude Code session named {orchestrator}, which started you to "
-        f"run your first prompt. Address every message below to {orchestrator}."
-    )
+    if watch_only:
+        lead = (
+            f"You are a worker for the Claude Code session named {orchestrator}, which started "
+            "you to run your first prompt and only watches: it reads your tab's state and your "
+            "transcript, and can't receive your messages. So send it none, and ignore the "
+            "reporting rules below. End each turn as your first prompt's own instructions say."
+        )
+    else:
+        lead = (
+            f"You are a worker for the Claude Code session named {orchestrator}, which started "
+            f"you to run your first prompt. Address every message below to {orchestrator}."
+        )
     return f"{lead}\n\n{WORKER_RULES.read_text()}"
 
 
@@ -141,7 +150,7 @@ def start(request: StartRequest) -> Worker | Refusal:
     orchestrator = caller_refusal(request)
     if isinstance(orchestrator, Refusal):
         return orchestrator
-    rules = worker_rules(orchestrator)
+    rules = worker_rules(orchestrator, request.watch_only)
     if isinstance(rules, Refusal):
         return rules
 

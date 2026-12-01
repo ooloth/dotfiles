@@ -283,6 +283,32 @@ def test_start_watch_only_works_from_any_mode(tmp_path: Path, env: dict[str, str
     assert result.returncode == 0, result.stderr
 
 
+def test_a_watch_only_callers_worker_is_told_to_send_it_no_messages(
+    tmp_path: Path, env: dict[str, str]
+) -> None:
+    result = run(
+        "start_worker.py",
+        str(tmp_path),
+        "build",
+        "x",
+        str(tmp_path),
+        "--command",
+        "/commit",
+        "--watch-only",
+        "--session",
+        "s",
+        env=env,
+    )
+    assert result.returncode == 0, result.stderr
+    first_line = (tmp_path / "system-build.md").read_text().splitlines()[0]
+    assert first_line == (
+        "You are a worker for the Claude Code session named lead-7, which started you to run "
+        "your first prompt and only watches: it reads your tab's state and your transcript, and "
+        "can't receive your messages. So send it none, and ignore the reporting rules below. End "
+        "each turn as your first prompt's own instructions say."
+    )
+
+
 def test_start_refuses_when_it_cannot_tell_the_callers_mode(
     tmp_path: Path, env: dict[str, str]
 ) -> None:

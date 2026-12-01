@@ -172,14 +172,21 @@ session, with this run's folder as the worker run folder:
 uv run ~/.claude/skills/use-rex/scripts/start_worker.py ~/.local/state/factory/runs/<run-id> build 'Issue <n> (<author>): factory-ticket-to-pr build' <repo root> --worktree <worktree name> --watch-only --command '/factory-ticket-to-pr build <owner/repo#issue> <run-id>'
 ```
 
-`<author>` is the ticket author's login. It prints the worker's record. Write its
-`claude_session_id` into `run.md` at once, as the `build` section's **Session**. Then watch the
-build as `orchestration.md` says, and stay in this turn until the build exits, its pane closes, or
-what it last said ends in `PR: <url>` or a stop. Read what it said with `read_worker_report.py`,
-not only from its messages: this session may run in another permission mode than the build, and
-its messages are then held. A `blocked` line has nobody to answer it here, so record it in `run.md`
-and end as below. With neither `TMUX` nor `REX_BLOCK` set, stop, as "Stop only here" in `SKILL.md`
-says: nothing would show the build to anyone.
+`<author>` is the ticket author's login. The build adds its own `build` section to `run.md`. Watch
+it as `orchestration.md` says. It has ended when any of these holds, and not before:
+
+- the `build` section of `run.md` has an **Outcome**, which the build writes just before its final
+  line;
+- the watch prints `exited`, `closed` or `error`;
+- the watch prints `blocked`, which nobody here can answer, so record it in `run.md`;
+- `show_workers.py` shows the build's transcript unchanged for 30 minutes, whatever its state.
+
+Until then print no final line. Check `run.md` after each watch line, run `show_workers.py` when
+the watch expires, and run the watch again whenever it ends or expires. This session may run in
+another permission mode than the build, so its messages would be held: read what it did from
+`run.md`, and with `read_worker_report.py` when that has nothing. With neither `TMUX` nor
+`REX_BLOCK` set, stop, as "Stop only here" in `SKILL.md` says: nothing would show the build to
+anyone.
 
 `--unattended` comes first, as `cc.bash` requires, and starts the session in auto mode on every
 machine, never in bypass mode, because nobody watches it and it reads ticket text other people
@@ -187,5 +194,7 @@ wrote.
 
 In tmux, print `PLANNED: <link to the design comment>; implementation started in <the tmux
 window>` as the final line. In Rex, once the build has ended, print `PLANNED: <link to the design
-comment>; built: <PR URL>`, or `PLANNED: <link to the design comment>; build stopped: <its last line
-or blocked state>`, as the final line.
+comment>; built: <PR URL>` when its **Outcome** is `PR: <PR URL>`. Otherwise print `PLANNED: <link
+to the design comment>; build stopped: <reason>`, where the reason is the **Outcome**'s `STOPPED:`
+sentence, or the watch's `blocked`, `error`, `exited` or `closed` line, or `no change for 30
+minutes`.
