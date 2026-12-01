@@ -281,7 +281,10 @@ brew list --cask --versions {cask}
 ## Notes
 
 - **Auto-discovery**: `u` runs every `update.bash` under `tools/` (except `@new` and `@archive`)
-  with no registration. `features/install/tools.bash` only lists `install.bash` files when run for
+  with no registration. `u {tool}` bundles that tool's Brewfile, then runs its `update.bash`, or
+  its `link.bash` when it has no `update.bash`, so a brew-only tool updates on its own too. An
+  `update.bash` never runs `brew bundle` or `brew upgrade` (see `docs/invariants/tools.md`).
+  `features/install/tools.bash` only lists `install.bash` files when run for
   every tool, so run a new tool's `install.bash` directly.
 - **Prerequisites**: if the tool's update depends on outside state that would make it fail, such
   as a running daemon or a login, add `tools/{tool}/preflight.bash` from `tools/@new/`. `u` runs

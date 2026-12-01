@@ -4,6 +4,36 @@ set -uo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/../../tools/bash/utils.bash"
 
+# Updates one tool: bundles its Brewfile, then runs its update.bash, or its link.bash when it has no
+# update.bash, because an update.bash runs its own link step. A full run bundles every Brewfile in
+# the homebrew step instead, so no update.bash bundles (docs/invariants/tools.md). A failed bundle
+# doesn't stop the update, as in a full run, but fails the result.
+update_one_tool() {
+  local tool="$1"
+  local folder="${DOTFILES}/tools/${tool}"
+
+  if [[ ! -f "${folder}/Brewfile" && ! -f "${folder}/update.bash" && ! -f "${folder}/link.bash" ]]; then
+    error "❌ Nothing to update for ${tool}: tools/${tool} has no Brewfile, update.bash or link.bash"
+    return 1
+  fi
+
+  bash "${DOTFILES}/features/update/preflight.bash" "${tool}" || return 1
+
+  local status=0
+  if [[ -f "${folder}/Brewfile" ]]; then
+    info "🍺 Bundling ${tool}'s Brewfile"
+    brew bundle --file="${folder}/Brewfile" || status=1
+  fi
+
+  if [[ -f "${folder}/update.bash" ]]; then
+    bash "${folder}/update.bash" || status=1
+  elif [[ -f "${folder}/link.bash" ]]; then
+    run_link_step "${folder}/link.bash" || status=1
+  fi
+
+  return "${status}"
+}
+
 main() {
   local tool="${1:-}"
   local file_name="update.bash"
@@ -11,13 +41,7 @@ main() {
 
   # If a specific tool is provided as an argument, update only that tool
   if [[ ! -z "$tool" ]]; then
-    if [[ ! -f "${DOTFILES}/tools/${tool}/${file_name}" ]]; then
-      echo "❌ No ${file_name} script found for tool: ${tool}"
-      return 1
-    fi
-
-    bash "${DOTFILES}/features/update/preflight.bash" "${tool}" || return 1
-    bash "${DOTFILES}/tools/${tool}/${file_name}"
+    update_one_tool "${tool}"
     return
   fi
 
