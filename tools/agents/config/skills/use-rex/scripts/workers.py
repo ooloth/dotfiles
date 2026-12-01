@@ -177,6 +177,11 @@ class Working:
 
 
 @dataclass(frozen=True)
+class Idle:
+    """Not working, and no turn just ended, such as a session waiting for its first prompt."""
+
+
+@dataclass(frozen=True)
 class Failed:
     text: str | None
 
@@ -199,7 +204,7 @@ class UnknownState:
     raw: str
 
 
-WorkerChange = NeedsPerson | TurnEnded | Working | Failed | Exited | Gone | UnknownState
+WorkerChange = NeedsPerson | TurnEnded | Working | Idle | Failed | Exited | Gone | UnknownState
 
 
 def change_for(event: RexEvent) -> WorkerChange | None:
@@ -208,8 +213,10 @@ def change_for(event: RexEvent) -> WorkerChange | None:
             return NeedsPerson(kind or "unknown", text)
         case StatusReported(state="done"):
             return TurnEnded()
-        case StatusReported(state="working" | "idle"):
+        case StatusReported(state="working"):
             return Working()
+        case StatusReported(state="idle"):
+            return Idle()
         case StatusReported(state="error", text=text):
             return Failed(text)
         case StatusReported(state=state):
@@ -232,6 +239,8 @@ def describe(change: WorkerChange) -> str:
             return "turn-ended"
         case Working():
             return "working"
+        case Idle():
+            return "idle"
         case Failed(text=text):
             return f"error {text}" if text else "error"
         case Exited(code=code):

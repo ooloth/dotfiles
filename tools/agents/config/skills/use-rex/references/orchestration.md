@@ -63,17 +63,20 @@ you.
 
 As soon as the first worker starts, run `Monitor` on
 `uv run ~/.claude/skills/use-rex/scripts/watch_workers.py <run>` with the longest timeout it allows,
-and re-arm it each time it expires while any worker is unfinished. It prints one line each time a
-worker's state changes, including workers started after it began:
+and run it again each time it ends or expires while any worker is unfinished, and when you
+start a worker after it has ended. It prints one line each time a worker's state changes,
+including workers started after it began:
 
 | Line | What it means | What you do |
 | --- | --- | --- |
 | `<name> blocked:question <text>` | Waiting at a question in its own tab | Bring the question to the user |
 | `<name> blocked:permission <text>` | Waiting at a permission prompt, a held message or the folder-trust prompt | Tell the user which tab and what it waits on. Never answer it yourself |
+| `<name> blocked:<other reason> <text>` | Waiting on something else Rex names, such as a login | Tell the user which tab and what it waits on |
 | `<name> turn-ended` | Ended a turn. Never means its work is finished | Wait for its `STATUS:` message. If none came with the turn, read its last message (below) |
 | `<name> error <text>` | Claude Code reported an error | Read its last message and tell the user |
 | `<name> exited <code>` or `<name> closed` | The worker is gone | Unless it reported `finished`, its work isn't done. Tell the user |
 | `<name> working` | Back at work after another state | Nothing |
+| `<name> idle` | Not working, and no turn just ended, such as a session waiting for its first prompt | If it stays idle, read its last message and tell the user |
 | `<name> unknown-state <text>` | The first line for a worker that has reported nothing yet, or a Rex failure | Run `show_workers.py`, and tell the user if it persists |
 
 A worker reports with `SendMessage`, and its message starts your next turn even when your turn has

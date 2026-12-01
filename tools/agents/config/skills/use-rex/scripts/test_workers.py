@@ -213,11 +213,83 @@ def test_watch_picks_up_a_worker_started_after_it_began(tmp_path: Path) -> None:
     known = watch_workers.by_pane(tmp_path)
     record(tmp_path, "beta", "block:00000000-0000-0000-0000-00000000000c")
     lines = (FIXTURES / "questioning_worker_events.jsonl").read_text().splitlines()
-    seen = list(watch_workers.follow(lines, known, {}, lambda: watch_workers.by_pane(tmp_path)))
+    seen = list(
+        watch_workers.follow(
+            lines, known, {}, lambda: watch_workers.by_pane(tmp_path), workers.current_state
+        )
+    )
     assert [(w.name, workers.describe(c)) for w, c in seen][:2] == [
         ("beta", "working"),
         ("beta", "blocked:question answer: Pick a colour (red · blue)"),
     ]
+
+
+def test_watch_keeps_following_a_worker_recorded_but_not_yet_heard_from_when_the_others_close(
+    tmp_path: Path,
+) -> None:
+    record(tmp_path, "alpha", "block:00000000-0000-0000-0000-00000000000a")
+    known = watch_workers.by_pane(tmp_path)
+    last = {block: workers.Working() for block in known}
+    record(tmp_path, "beta", "block:00000000-0000-0000-0000-00000000000c")
+    alpha_life = (FIXTURES / "worker_events.jsonl").read_text().splitlines()
+    beta_life = (FIXTURES / "questioning_worker_events.jsonl").read_text().splitlines()
+    seen = [
+        (w.name, workers.describe(c))
+        for w, c in watch_workers.follow(
+            alpha_life + beta_life,
+            known,
+            last,
+            lambda: watch_workers.by_pane(tmp_path),
+            lambda worker: workers.TurnEnded(),
+        )
+    ]
+    closed = seen.index(("alpha", "closed"))
+    assert seen[closed + 1] == ("beta", "turn-ended")
+    assert ("beta", "blocked:question answer: Pick a colour (red · blue)") in seen[closed:]
+    assert seen[-1] == ("beta", "closed")
+
+
+def test_watch_ends_successfully_only_once_every_recorded_worker_has_closed(
+    tmp_path: Path, env: dict[str, str]
+) -> None:
+    record(tmp_path, "alpha", "block:00000000-0000-0000-0000-00000000000a")
+    record(tmp_path, "beta", "block:00000000-0000-0000-0000-00000000000c")
+    alpha_only = tmp_path / "alpha.jsonl"
+    alpha_only.write_text((FIXTURES / "worker_events.jsonl").read_text())
+    env["REX_EVENTS"] = str(alpha_only)
+    one_closed = run("watch_workers.py", str(tmp_path), env=env)
+    assert one_closed.returncode == 1, one_closed.stdout
+    assert "event stream ended" in one_closed.stderr
+
+    both = tmp_path / "both.jsonl"
+    both.write_text(
+        (FIXTURES / "worker_events.jsonl").read_text()
+        + (FIXTURES / "questioning_worker_events.jsonl").read_text()
+    )
+    env["REX_EVENTS"] = str(both)
+    both_closed = run("watch_workers.py", str(tmp_path), env=env)
+    assert both_closed.returncode == 0, both_closed.stderr
+    assert both_closed.stdout.splitlines()[-1] == "beta closed"
+
+
+@pytest.mark.parametrize(
+    ("state", "kind", "msg", "line"),
+    [
+        ("working", None, "Reading a file", "working"),
+        ("idle", None, None, "idle"),
+        ("done", None, None, "turn-ended"),
+        ("error", None, "rate limited", "error rate limited"),
+        ("error", None, None, "error"),
+        ("blocked", "question", "answer: Proceed?", "blocked:question answer: Proceed?"),
+        ("blocked", None, None, "blocked:unknown"),
+    ],
+)
+def test_each_state_rex_reports_prints_its_own_line(
+    state: str, kind: str | None, msg: str | None, line: str
+) -> None:
+    block = workers.BlockId("block:00000000-0000-0000-0000-00000000000a")
+    change = workers.change_for(workers.StatusReported(block, state, kind, msg))
+    assert change is not None and workers.describe(change) == line
 
 
 # What a line of Rex's events means for a worker
@@ -278,6 +350,10 @@ def status_line(block: str, state: tuple[str, str | None, str | None]) -> str:
     )
 
 
+def unknown(worker: workers.Worker) -> workers.WorkerChange:
+    raise AssertionError(f"{worker.name} needed no state from Rex")
+
+
 @given(st.lists(STATES, max_size=30))
 def test_every_change_is_reported_once_and_no_repeat_is(
     states: list[tuple[str, str | None, str | None]],
@@ -294,7 +370,7 @@ def test_every_change_is_reported_once_and_no_repeat_is(
         block,
     )
     lines = [status_line(block, s) for s in states]
-    seen = [c for _, c in watch_workers.follow(lines, {block: worker}, {}, dict)]
+    seen = [c for _, c in watch_workers.follow(lines, {block: worker}, {}, dict, unknown)]
     expected = []
     for line in lines:
         event = workers.parse_event(line)
