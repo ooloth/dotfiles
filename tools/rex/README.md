@@ -2,6 +2,17 @@
 
 For now, manually download macOS application here: https://www.superlogical.com/rex/docs/installation
 
+## The agent skill and hooks
+
+`rex skill setup` writes a short `rex` skill into each agent, at
+`tools/agents/config/skills/rex/SKILL.md` here, and a session-start hook into
+`tools/claude/config/settings.json`. Both fetch their text from the installed `rex` each time they
+run, so a Rex update changes what agents are told without touching either file. The files change
+only when setup runs again, so `update.bash` runs `rex skill status --json` and fails, naming each
+agent and file, when any item Rex installed for an agent it found is neither `current` nor
+`unsupported`. Run `rex skill setup` then, and commit what it changes. Tests:
+`uv run tools/rex/tests/test_update.py`.
+
 ## Keybindings
 
 `config/init.lua` binds ctrl+h/j/k/l to move focus to the nvim window, pane or tab on the left,
