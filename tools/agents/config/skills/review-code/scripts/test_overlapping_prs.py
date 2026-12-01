@@ -13,8 +13,9 @@ import os
 import subprocess
 import sys
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, assert_never
 
 import pytest
 
@@ -45,20 +46,102 @@ if key not in table:
 print(json.dumps(table[key]))
 """
 
-# A file is a path, or an (old path, new path) pair for a rename.
-File = str | tuple[str, str]
+
+@dataclass(frozen=True)
+class Added:
+    path: str
+
+
+@dataclass(frozen=True)
+class Deleted:
+    path: str
+
+
+@dataclass(frozen=True)
+class Copied:
+    source: str | None  # None when GitHub gives no source path
+    path: str
+
+
+@dataclass(frozen=True)
+class RenamedWithoutSource:
+    """A rename GitHub lists without its old path."""
+
+    path: str
+
+
+@dataclass(frozen=True)
+class NoChangeType:
+    """A file GitHub lists with no change kind at all."""
+
+    path: str
+
+
+@dataclass(frozen=True)
+class OtherKind:
+    """A file whose change kind GitHub names with a value the script does not know."""
+
+    path: str
+    rest_status: str
+    gql_change_type: str
+
+
+# A file is a modified path, an (old path, new path) pair for a rename, or an added, deleted,
+# copied, unknown-kind or malformed file.
+File = (
+    str
+    | tuple[str, str]
+    | Added
+    | Deleted
+    | Copied
+    | OtherKind
+    | RenamedWithoutSource
+    | NoChangeType
+)
 
 
 def rest_file(f: File) -> dict[str, Any]:
-    if isinstance(f, tuple):
-        return {"filename": f[1], "previous_filename": f[0], "status": "renamed"}
-    return {"filename": f, "status": "modified"}
+    match f:
+        case (old, new):
+            return {"filename": new, "previous_filename": old, "status": "renamed"}
+        case Added(path):
+            return {"filename": path, "status": "added"}
+        case Deleted(path):
+            return {"filename": path, "status": "removed"}
+        case Copied(source, path):
+            return {"filename": path, "previous_filename": source, "status": "copied"}
+        case OtherKind(path, rest_status, _):
+            return {"filename": path, "status": rest_status}
+        case RenamedWithoutSource(path):
+            return {"filename": path, "status": "renamed"}
+        case NoChangeType(path):
+            return {"filename": path}
+        case str(path):
+            return {"filename": path, "status": "modified"}
+        case _:
+            assert_never(f)
 
 
 def gql_file(f: File) -> dict[str, Any]:
-    if isinstance(f, tuple):
-        return {"path": f[1], "changeType": "RENAMED"}
-    return {"path": f, "changeType": "MODIFIED"}
+    match f:
+        case (_, new):
+            return {"path": new, "changeType": "RENAMED"}
+        case Added(path):
+            return {"path": path, "changeType": "ADDED"}
+        case Deleted(path):
+            return {"path": path, "changeType": "DELETED"}
+        case Copied(_, path):
+            return {"path": path, "changeType": "COPIED"}
+        case OtherKind(path, _, gql_change_type):
+            return {"path": path, "changeType": gql_change_type}
+        case RenamedWithoutSource(path):
+            return {"path": path, "changeType": "RENAMED"}
+        case NoChangeType(path):
+            return {"path": path}
+        case str(path):
+            return {"path": path, "changeType": "MODIFIED"}
+        case _:
+            assert_never(f)
 
 
 def files_page(files: Sequence[File], *, total: int, cursor: str | None = None) -> dict[str, Any]:
@@ -117,6 +200,7 @@ class Harness:
         serve_more: bool = True,
         head: str | None = None,
         cross_repository: bool = False,
+        association: str = "MEMBER",
     ) -> None:
         """Add an open PR to the listing. `more_files` arrive on a second page of its files."""
         everything = [*files, *more_files]
@@ -129,6 +213,7 @@ class Harness:
             "headRefName": head or f"branch-{number}",
             "isCrossRepository": cross_repository,
             "author": {"login": "alice"},
+            "authorAssociation": association,
             "files": files_page(files, total=count, cursor="f2" if more_files else None),
         }
         while len(self.pr_pages) <= page:
@@ -141,7 +226,7 @@ class Harness:
                     "repository": {"pullRequest": {"files": files_page(more_files, total=count)}}
                 }
             }
-        if any(isinstance(f, tuple) for f in everything):
+        if any(gql_file(f).get("changeType") in {"RENAMED", "COPIED"} for f in everything):
             self.table[f"api repos/{REPO}/pulls/{number}/files?per_page=100&page=1"] = [
                 rest_file(f) for f in everything
             ]
@@ -201,7 +286,7 @@ def test_a_pr_sharing_one_file_exits_1_and_names_it(h: Harness) -> None:
     h.open_pr(8, ["lib.py", "other.py"])
     result = h.run()
     assert result.returncode == 1, result.stderr
-    assert "#8 Change 8 (alice, base trunk)" in result.stdout
+    assert "#8 Change 8 (alice, member, base trunk)" in result.stdout
     assert "    lib.py" in result.stdout
     assert "other.py" not in result.stdout
 
@@ -219,7 +304,7 @@ def test_an_overlapping_draft_is_listed_and_marked_draft(h: Harness) -> None:
     h.target(["app.py"])
     h.open_pr(8, ["app.py"], draft=True)
     result = h.run()
-    assert "#8 Change 8 (alice, draft, base trunk)" in result.stdout
+    assert "#8 Change 8 (alice, member, draft, base trunk)" in result.stdout
 
 
 def test_the_target_pr_is_not_listed_as_its_own_overlap(h: Harness) -> None:
@@ -271,7 +356,7 @@ def test_a_file_list_shorter_than_its_count_exits_2_naming_the_pr(h: Harness) ->
 
 
 def test_a_target_file_list_shorter_than_changed_files_exits_2(h: Harness) -> None:
-    h.target(["app.py"], changed_files=3001)
+    h.target(["app.py"], changed_files=5)
     h.open_pr(8, ["lib.py"])
     result = h.run()
     assert result.returncode == 2
@@ -343,3 +428,233 @@ def test_another_pr_beside_the_stack_parent_is_still_an_overlap(h: Harness) -> N
     result = h.run()
     assert result.returncode == 1, result.stdout
     assert listed(result.stdout) == {9}
+
+
+def test_a_pr_deleting_a_file_beside_one_the_target_adds_exits_1_naming_the_folder(
+    h: Harness,
+) -> None:
+    h.target([Added("pkg/tests/test_x.py")])
+    h.open_pr(8, [Deleted("pkg/tests/__init__.py")])
+    result = h.run()
+    assert result.returncode == 1, result.stderr
+    assert listed(result.stdout) == {8}
+    assert "    folder pkg/tests: this PR adds test_x.py; #8 deletes __init__.py" in result.stdout
+
+
+def test_two_prs_adding_files_with_one_number_to_a_folder_are_listed(h: Harness) -> None:
+    h.target([Added("adrs/043_a.md")])
+    h.open_pr(8, [Added("adrs/043_b.md")])
+    result = h.run()
+    assert result.returncode == 1, result.stderr
+    assert (
+        "    folder adrs: this PR adds 043_a.md; #8 adds 043_b.md (both add number 043)"
+        in result.stdout
+    )
+
+
+def test_a_pr_renaming_a_file_out_of_a_folder_the_target_adds_to_is_listed(h: Harness) -> None:
+    h.target([Added("pkg/new.py")])
+    h.open_pr(8, [("pkg/old.py", "elsewhere/old.py")])
+    result = h.run()
+    assert result.returncode == 1, result.stderr
+    assert "    folder pkg: this PR adds new.py; #8 deletes old.py" in result.stdout
+
+
+def test_a_target_rename_counts_as_an_add_in_its_new_folder(h: Harness) -> None:
+    h.target([("old/a.py", "pkg/a.py")])
+    h.open_pr(8, [Deleted("pkg/b.py")])
+    result = h.run()
+    assert result.returncode == 1, result.stderr
+    assert "    folder pkg: this PR adds a.py; #8 deletes b.py" in result.stdout
+
+
+def test_a_delete_at_the_repo_root_beside_an_add_is_listed_as_the_root(h: Harness) -> None:
+    h.target([Added("a.toml")])
+    h.open_pr(8, [Deleted("b.toml")])
+    result = h.run()
+    assert result.returncode == 1, result.stderr
+    assert "    folder (repo root): this PR adds a.toml; #8 deletes b.toml" in result.stdout
+
+
+def test_adds_at_the_repo_root_whose_names_cannot_collide_are_not_listed(h: Harness) -> None:
+    h.target([Added("a.toml")])
+    h.open_pr(8, [Added("b.toml")])
+    result = h.run()
+    assert result.returncode == 0, result.stdout
+
+
+def test_fragment_files_added_to_one_folder_are_not_listed(h: Harness) -> None:
+    h.target([Added(".changeset/witty-mirrors-grin.md")])
+    h.open_pr(8, [Added(".changeset/few-parts-crash.md")])
+    h.open_pr(9, [Added(".changeset/beige-planes-battle.md")])
+    result = h.run()
+    assert result.returncode == 0, result.stdout
+    assert listed(result.stdout) == set()
+
+
+def test_numbers_written_with_different_padding_collide(h: Harness) -> None:
+    h.target([Added("docs/decisions/017-a.md")])
+    h.open_pr(8, [Added("docs/decisions/17-b.md")])
+    result = h.run()
+    assert result.returncode == 1, result.stdout
+    assert "(both add number 017)" in result.stdout
+
+
+def test_date_prefixed_files_on_different_dates_do_not_collide(h: Harness) -> None:
+    h.target([Added("posts/2026-11-30-a.md")])
+    h.open_pr(8, [Added("posts/2026-12-01-b.md")])
+    result = h.run()
+    assert result.returncode == 0, result.stdout
+
+
+def test_a_target_deleting_a_file_beside_another_prs_add_is_listed(h: Harness) -> None:
+    h.target([Deleted("pkg/__init__.py")])
+    h.open_pr(8, [Added("pkg/b.py")])
+    result = h.run()
+    assert result.returncode == 1, result.stderr
+    assert "    folder pkg: this PR deletes __init__.py; #8 adds b.py" in result.stdout
+
+
+def test_a_rename_within_one_folder_counts_as_a_delete_there(h: Harness) -> None:
+    h.target([Added("pkg/new.py")])
+    h.open_pr(8, [("pkg/a.py", "pkg/b.py")])
+    result = h.run()
+    assert result.returncode == 1, result.stderr
+    assert "    folder pkg: this PR adds new.py; #8 adds b.py, deletes a.py" in result.stdout
+
+
+def test_a_pr_sharing_a_file_and_a_folder_prints_both(h: Harness) -> None:
+    h.target(["app.py", Added("pkg/new.py")])
+    h.open_pr(8, ["app.py", Deleted("pkg/old.py")])
+    result = h.run()
+    assert result.returncode == 1, result.stderr
+    assert "    app.py" in result.stdout
+    assert "    folder pkg: this PR adds new.py; #8 deletes old.py" in result.stdout
+
+
+def test_each_listed_pr_shows_its_author_association(h: Harness) -> None:
+    h.target(["app.py"])
+    h.open_pr(8, ["app.py"], association="CONTRIBUTOR")
+    result = h.run()
+    assert "#8 Change 8 (alice, contributor, base trunk)" in result.stdout
+
+
+def test_a_pr_only_modifying_a_file_in_a_folder_the_target_adds_to_is_not_listed(
+    h: Harness,
+) -> None:
+    h.target([Added("pkg/new.py")])
+    h.open_pr(8, ["pkg/existing.py"])
+    result = h.run()
+    assert result.returncode == 0, result.stdout
+    assert listed(result.stdout) == set()
+
+
+def test_a_pr_adding_to_a_folder_the_target_only_modifies_in_is_not_listed(h: Harness) -> None:
+    h.target(["pkg/existing.py"])
+    h.open_pr(8, [Added("pkg/new.py")])
+    result = h.run()
+    assert result.returncode == 0, result.stdout
+
+
+def test_a_delete_in_a_parent_folder_of_the_targets_add_is_not_listed(h: Harness) -> None:
+    h.target([Added("pkg/tests/test_x.py")])
+    h.open_pr(8, [Deleted("pkg/__init__.py")])
+    result = h.run()
+    assert result.returncode == 0, result.stdout
+
+
+def test_an_unknown_change_kind_exits_2_naming_it(h: Harness) -> None:
+    h.target(["app.py"])
+    h.open_pr(8, [OtherKind("lib.py", "teleported", "TELEPORTED")])
+    result = h.run()
+    assert result.returncode == 2
+    assert "TELEPORTED" in result.stderr
+
+
+def test_an_unknown_rest_status_on_the_target_exits_2_naming_it(h: Harness) -> None:
+    h.target([OtherKind("app.py", "teleported", "TELEPORTED")])
+    h.open_pr(8, ["lib.py"])
+    result = h.run()
+    assert result.returncode == 2
+    assert "teleported" in result.stderr
+
+
+def test_the_stack_parent_adding_files_in_the_targets_folder_is_not_counted(h: Harness) -> None:
+    h.target([Added("pkg/a.py")], base="parent-branch")
+    h.open_pr(8, [Deleted("pkg/b.py")], head="parent-branch")
+    result = h.run()
+    assert result.returncode == 0, result.stdout
+    assert listed(result.stdout) == set()
+
+
+def test_a_pr_copying_a_file_the_target_edits_is_listed(h: Harness) -> None:
+    h.target(["src.py"])
+    h.open_pr(8, [Copied("src.py", "dst.py")])
+    result = h.run()
+    assert result.returncode == 1, result.stderr
+    assert listed(result.stdout) == {8}
+    assert "    src.py" in result.stdout
+
+
+def test_a_pr_editing_the_source_of_a_file_the_target_copies_is_listed(h: Harness) -> None:
+    h.target([Copied("src.py", "dst.py")])
+    h.open_pr(8, ["src.py"])
+    result = h.run()
+    assert result.returncode == 1, result.stderr
+    assert listed(result.stdout) == {8}
+    assert "    src.py" in result.stdout
+
+
+def test_a_copy_out_of_a_folder_is_not_a_delete_there(h: Harness) -> None:
+    h.target([Added("pkg/new.py")])
+    h.open_pr(8, [Copied("pkg/a.py", "other/b.py")])
+    result = h.run()
+    assert result.returncode == 0, result.stdout
+
+
+def test_a_copy_into_a_folder_is_an_add_there(h: Harness) -> None:
+    h.target([Deleted("dst/x.py")])
+    h.open_pr(8, [Copied("src/a.py", "dst/b.py")])
+    result = h.run()
+    assert result.returncode == 1, result.stderr
+    assert "    folder dst: this PR deletes x.py; #8 adds b.py" in result.stdout
+
+
+def test_a_copy_without_its_source_exits_2_naming_it(h: Harness) -> None:
+    h.target(["src.py"])
+    h.open_pr(8, [Copied(None, "dst.py")])
+    result = h.run()
+    assert result.returncode == 2
+    assert "dst.py" in result.stderr
+
+
+def test_a_rename_without_its_old_path_exits_2_naming_it(h: Harness) -> None:
+    h.target(["app.py"])
+    h.open_pr(8, [RenamedWithoutSource("new.py")])
+    result = h.run()
+    assert result.returncode == 2
+    assert "new.py" in result.stderr
+
+
+def test_an_unknown_rest_status_on_another_pr_exits_2_naming_it(h: Harness) -> None:
+    h.target(["app.py"])
+    h.open_pr(8, [("a.py", "b.py"), OtherKind("lib.py", "teleported", "MODIFIED")])
+    result = h.run()
+    assert result.returncode == 2
+    assert "teleported" in result.stderr
+
+
+def test_a_file_with_no_change_kind_exits_2_not_1(h: Harness) -> None:
+    h.target(["app.py"])
+    h.open_pr(8, [NoChangeType("lib.py")])
+    result = h.run()
+    assert result.returncode == 2, result.stdout
+    assert "lib.py" in result.stderr
+
+
+def test_a_shared_number_is_named_beside_a_delete(h: Harness) -> None:
+    h.target([Added("adrs/043_a.md")])
+    h.open_pr(8, [Added("adrs/043_b.md"), Deleted("adrs/001_old.md")])
+    result = h.run()
+    assert result.returncode == 1, result.stderr
+    assert "(both add number 043)" in result.stdout
