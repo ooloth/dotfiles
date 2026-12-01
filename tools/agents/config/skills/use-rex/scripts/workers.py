@@ -323,6 +323,29 @@ def last_assistant_text(transcript: Path) -> str | None:
     return last
 
 
+def own_mode() -> str | Refusal:
+    """This session's permission mode, as Claude Code last recorded it on a user entry in its
+    transcript. A mode switched since the latest user message shows from the next one."""
+    me = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if not me:
+        return Refusal("CLAUDE_CODE_SESSION_ID is not set; run this from a Claude Code session")
+    transcript = transcript_path(ClaudeSessionId(me))
+    mode = None
+    if transcript:
+        for line in transcript.read_text().splitlines():
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(entry, dict) and isinstance(entry.get("permissionMode"), str):
+                mode = entry["permissionMode"]
+    if mode is None:
+        return Refusal(
+            f"Can't tell this session's permission mode: no transcript entry records it ({me})"
+        )
+    return mode
+
+
 def own_name() -> WorkerName | Refusal:
     """The name other sessions reach this one by with SendMessage."""
     me = os.environ.get("CLAUDE_CODE_SESSION_ID")

@@ -40,6 +40,7 @@ from workers import (
     Worker,
     WorkerName,
     load_workers,
+    own_mode,
     own_name,
     save_workers,
 )
@@ -80,6 +81,17 @@ def start(args: argparse.Namespace) -> Worker | Refusal:
     name = WorkerName(args.name)
     if name in workers:
         return Refusal(f"A worker named {name} is already recorded in {run}; choose another name")
+    if not args.watch_only:
+        mode = own_mode()
+        if isinstance(mode, Refusal):
+            return mode
+        if mode != "auto":
+            return Refusal(
+                f"This session runs in {mode} mode and workers run in auto mode, so a message you "
+                "send a worker would be held in its tab, which nobody watches, and expire. Switch "
+                "this session to auto mode, or start one with `cc --permission-mode auto`. A "
+                "caller that never messages its workers passes --watch-only."
+            )
     orchestrator = own_name()
     if isinstance(orchestrator, Refusal):
         return orchestrator
@@ -95,6 +107,8 @@ def start(args: argparse.Namespace) -> Worker | Refusal:
     rules_file = run / f"system-{name}.md"
     rules_file.write_text(rules)
     first_prompt = f"Read {brief} and do what it asks." if brief else args.command
+    if args.worktree:
+        command += ["-w", args.worktree]
     command += ["--append-system-prompt-file", str(rules_file), first_prompt]
     launched = subprocess.run(command, capture_output=True, text=True)
     if launched.returncode != 0:
@@ -130,6 +144,14 @@ def main() -> int:
     )
     parser.add_argument(
         "--session", help="the Rex session for the tab, passed to the launcher's -s"
+    )
+    parser.add_argument(
+        "--worktree", help="a worktree under the directory's .claude/worktrees, passed to claude -w"
+    )
+    parser.add_argument(
+        "--watch-only",
+        action="store_true",
+        help="start from any permission mode, for a caller that never messages its workers",
     )
     result = start(parser.parse_args())
     if isinstance(result, Refusal):

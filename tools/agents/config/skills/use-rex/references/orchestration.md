@@ -14,9 +14,13 @@ Workers always run in auto mode. A message between two sessions in different per
 held for approval in the receiving tab, which nobody watches, and expires undelivered. So a session
 that starts workers runs in auto mode too: on a Mac where `cc` starts in bypass mode, the user
 starts it with `cc --permission-mode auto`. A worker's message arrives marked
-`from-mode="prompting"`, which is how auto mode shows, not a sign that the modes differ. If a
-`SendMessage` result or a `[Cross-session delivery notice]` says a message was held, the modes
-differ: tell the user, start no more workers, and don't resend.
+`from-mode="prompting"`, which is how auto mode shows, not a sign that the modes differ.
+`start_worker.py` refuses to start a worker from a session whose transcript last recorded another
+mode, and says how to switch. A caller that never messages its workers, such as the factory's
+planner, which skips every question, passes `--watch-only` and may start them from any mode: the
+watch and the worker's transcript, below, work across modes, and only messages are held. If a
+`SendMessage` result or a `[Cross-session delivery notice]` says a message was held, tell the user,
+start no more workers, and don't resend.
 
 ## Where a worker works
 
@@ -31,6 +35,9 @@ have nothing to do with the change, and the worker stops at its first commit.
 
 A worker opened in a folder Claude Code has never seen, such as a worktree under `mktemp -d`, stops
 at the "trust this folder" prompt until the user answers it in that tab. The watch below reports it.
+`--worktree` needs a repo Claude Code already trusts: in one it doesn't, `claude -w` exits with
+status 1 ("Workspace trust not yet accepted") instead of showing the trust prompt, and the tab
+closes, so the watch shows the worker exit and close.
 
 ## Start each worker with `start_worker.py`
 

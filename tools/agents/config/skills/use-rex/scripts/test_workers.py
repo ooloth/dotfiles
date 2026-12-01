@@ -86,10 +86,21 @@ def stubs(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return folder
 
 
+def write_own_modes(home: Path, *modes: str) -> None:
+    """Writes the orchestrator's transcript, with one user entry per permission mode, in order."""
+    folder = home / ".claude" / "projects" / "-tmp-lead"
+    folder.mkdir(parents=True, exist_ok=True)
+    entries = [{"type": "user", "permissionMode": m, "message": {"content": "go"}} for m in modes]
+    (folder / f"{ORCHESTRATOR_SESSION}.jsonl").write_text(
+        "".join(json.dumps(e) + "\n" for e in entries)
+    )
+
+
 @pytest.fixture
 def env(tmp_path: Path, stubs: Path) -> dict[str, str]:
     home = tmp_path / "home"
     home.mkdir()
+    write_own_modes(home, "auto")
     return {
         **os.environ,
         "PATH": f"{stubs}:{os.environ['PATH']}",
@@ -607,3 +618,111 @@ def test_start_takes_exactly_one_of_a_brief_and_a_command(
     assert result.returncode == 1
     assert "either a brief file or --command" in result.stderr
     assert not any(c[:2] == ["window", "new"] for c in rex_calls(env))
+
+
+# start_worker.py: the caller's permission mode, and --worktree
+
+
+def brief_in(tmp_path: Path) -> Path:
+    brief = tmp_path / "brief.md"
+    brief.write_text("x\n")
+    return brief
+
+
+def test_start_refuses_a_caller_not_in_auto_mode_because_its_messages_to_workers_would_be_held(
+    tmp_path: Path, env: dict[str, str]
+) -> None:
+    write_own_modes(Path(env["HOME"]), "bypassPermissions")
+    result = run(
+        "start_worker.py",
+        str(tmp_path),
+        "w",
+        "x",
+        str(tmp_path),
+        str(brief_in(tmp_path)),
+        "--session",
+        "s",
+        env=env,
+    )
+    assert result.returncode == 1
+    assert "bypassPermissions" in result.stderr
+    assert "--watch-only" in result.stderr
+    assert not any(c[:2] == ["window", "new"] for c in rex_calls(env))
+    assert not (tmp_path / "workers.json").exists()
+
+
+def test_start_judges_the_callers_latest_mode(tmp_path: Path, env: dict[str, str]) -> None:
+    write_own_modes(Path(env["HOME"]), "bypassPermissions", "auto")
+    result = run(
+        "start_worker.py",
+        str(tmp_path),
+        "w",
+        "x",
+        str(tmp_path),
+        str(brief_in(tmp_path)),
+        "--session",
+        "s",
+        env=env,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_start_watch_only_works_from_any_mode(tmp_path: Path, env: dict[str, str]) -> None:
+    write_own_modes(Path(env["HOME"]), "bypassPermissions")
+    result = run(
+        "start_worker.py",
+        str(tmp_path),
+        "w",
+        "x",
+        str(tmp_path),
+        str(brief_in(tmp_path)),
+        "--watch-only",
+        "--session",
+        "s",
+        env=env,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_start_refuses_when_it_cannot_tell_the_callers_mode(
+    tmp_path: Path, env: dict[str, str]
+) -> None:
+    transcript = (
+        Path(env["HOME"]) / ".claude" / "projects" / "-tmp-lead" / f"{ORCHESTRATOR_SESSION}.jsonl"
+    )
+    transcript.unlink()
+    result = run(
+        "start_worker.py",
+        str(tmp_path),
+        "w",
+        "x",
+        str(tmp_path),
+        str(brief_in(tmp_path)),
+        "--session",
+        "s",
+        env=env,
+    )
+    assert result.returncode == 1
+    assert "Can't tell this session's permission mode" in result.stderr
+
+
+def test_start_passes_a_worktree_to_claude(tmp_path: Path, env: dict[str, str]) -> None:
+    result = run(
+        "start_worker.py",
+        str(tmp_path),
+        "w",
+        "x",
+        str(tmp_path),
+        "--command",
+        "/commit",
+        "--worktree",
+        "237-fix-it",
+        "--session",
+        "s",
+        env=env,
+    )
+    assert result.returncode == 0, result.stderr
+    window_new = next(c for c in rex_calls(env) if c[:2] == ["window", "new"])
+    claude_args = window_new[window_new.index("--") + 3 :]
+    assert claude_args[claude_args.index("-w") + 1] == "237-fix-it"
+    assert claude_args[-1] == "/commit"

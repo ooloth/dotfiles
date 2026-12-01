@@ -155,8 +155,8 @@ git -C <repo root> worktree add <repo root>/.claude/worktrees/<worktree name> -b
 Starting the build with `-w <worktree name>` then opens this worktree on this branch, instead of
 creating a `worktree-<name>` branch of its own.
 
-Choose the build session's ID with `uuidgen | tr 'A-Z' 'a-z'`, and write it into `run.md` as the
-`build` section's **Session** before starting it, so the build can be followed from its first
+In tmux, choose the build session's ID with `uuidgen | tr 'A-Z' 'a-z'`, and write it into `run.md`
+as the `build` section's **Session** before starting it, so the build can be followed from its first
 second. Open the build session in whichever terminal encloses this one, so the user sees it beside
 this session. When `TMUX` is set, run:
 
@@ -165,18 +165,27 @@ tmux new-window -d -n <worktree name> -c <repo root> "bash ~/Repos/ooloth/dotfil
 ```
 
 and confirm with `tmux list-windows` that the window exists. Otherwise, when `REX_BLOCK` is set,
-run:
+read the `use-rex` skill's `references/orchestration.md`, then start the build as a worker of this
+session, with this run's folder as the worker run folder:
 
 ```
-bash ~/Repos/ooloth/dotfiles/tools/rex/claude-tab.bash 'Issue <n> (<author>): factory-ticket-to-pr build' <repo root> --unattended --session-id <build session ID> -w <worktree name> '/factory-ticket-to-pr build <owner/repo#issue> <run-id>'
+uv run ~/.claude/skills/use-rex/scripts/start_worker.py ~/.local/state/factory/runs/<run-id> build 'Issue <n> (<author>): factory-ticket-to-pr build' <repo root> --worktree <worktree name> --watch-only --command '/factory-ticket-to-pr build <owner/repo#issue> <run-id>'
 ```
 
-and confirm that the JSON it prints names a pane. `<author>` is the ticket author's login. With
-neither set, stop, as "Stop only here" in `SKILL.md` says: nothing would show the build to anyone.
+`<author>` is the ticket author's login. It prints the worker's record. Write its
+`claude_session_id` into `run.md` at once, as the `build` section's **Session**. Then watch the
+build as `orchestration.md` says, and stay in this turn until the build exits, its pane closes, or
+what it last said ends in `PR: <url>` or a stop. Read what it said with `read_worker_report.py`,
+not only from its messages: this session may run in another permission mode than the build, and
+its messages are then held. A `blocked` line has nobody to answer it here, so record it in `run.md`
+and end as below. With neither `TMUX` nor `REX_BLOCK` set, stop, as "Stop only here" in `SKILL.md`
+says: nothing would show the build to anyone.
 
 `--unattended` comes first, as `cc.bash` requires, and starts the session in auto mode on every
 machine, never in bypass mode, because nobody watches it and it reads ticket text other people
 wrote.
 
-Print `PLANNED: <link to the design comment>; implementation started in <the tmux window or Rex
-tab>` as the final line.
+In tmux, print `PLANNED: <link to the design comment>; implementation started in <the tmux
+window>` as the final line. In Rex, once the build has ended, print `PLANNED: <link to the design
+comment>; built: <PR URL>`, or `PLANNED: <link to the design comment>; build stopped: <its last line
+or blocked state>`, as the final line.
