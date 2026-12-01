@@ -65,8 +65,10 @@ How you gather the proof is yours to decide. What you return must meet this bar:
   the folder for the caller, and whoever posts the report carries what it quotes from each cited
   file in the post, never a local path: quoted text inline, and a screenshot or recording uploaded
   where a skill here says how, as `use-gh` does for GitHub, or described in words elsewhere,
-  including Jira. On a public destination, the poster opens each image and checks it for private
-  values before uploading it.
+  including Jira. Before uploading an image anywhere, the poster opens it and checks it for secrets
+  and for any value the repo's own docs restrict, such as data a classification rule keeps out of
+  the destination. A screenshot whose labels were replaced still shows the rest of the screen's
+  values.
 - **Before and after,** wherever a before state can be observed.
 - **Every attempt is shown,** including the ones that failed or cut against the claim.
 - **What an app shows is observed in the app itself,** never inferred from server or internal

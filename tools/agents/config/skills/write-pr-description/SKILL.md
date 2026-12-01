@@ -26,8 +26,9 @@ allowed-tools: [Bash, Read, Write, Glob, Grep]
    without mentioning it. Otherwise, ask the user for what you can't find (Jira URL, Slack thread),
    and for a screen recording of a UI change.
 3. For each screenshot or recording the proof cites, open it and check it shows what its claim
-   says and nothing secret, then upload it as `use-gh` describes and use the returned URL. List a
-   file in `missing.txt` only when its upload is refused, with the error.
+   says, nothing secret, and nothing the repo's data rules keep out of GitHub. A replaced label
+   leaves the screen's other values real. Then upload it as `use-gh` describes and use the returned
+   URL. List a file in `missing.txt` only when its upload is refused, with the error.
 4. Draft using voice rules below, and a title: one line, in plain words, saying what the PR
    changes.
 5. Write the title, the body and any `missing.txt` to files in a new directory, and hand the
