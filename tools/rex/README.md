@@ -110,7 +110,13 @@ would then act on the new tab out of sight, because they go to the server's focu
 for the new tab goes to stdout, with its pane at `.block_ids[0]` and its session at `.session_id`.
 Capture that pane with `rex capture -s <session_id> -b <pane>`, because Rex looks for a pane only in
 the caller's own session otherwise. Tab names start with a word, not an emoji. Agents start
-every Claude tab this way, as the `use-rex` skill says, so no skill names a permission mode itself.
-A first Claude argument of `--unattended`, which `monitor-prs` and `orchestrate-rex` pass for the
+every Claude tab this way, as the `use-rex` skill says, so no skill opens a tab in a permission mode
+of its own choosing.
+An orchestrating session starts its workers through the `rex-orchestrator` skill's
+`start_worker.py`, which uses this launcher and also chooses each worker's Claude session ID and
+`SendMessage` name. Its `watch_workers.py` follows `rex events --all` and reports each worker's
+state from the status Claude Code reports to Rex, such as `blocked:question` or
+`blocked:permission trust this folder`, so the orchestrator never reads a worker's screen.
+A first Claude argument of `--unattended`, which `monitor-prs` and `rex-orchestrator` pass for the
 tabs they open, reaches `cc.bash`, which then starts the tab in auto mode on every machine. Tests:
 `uv run tools/rex/tests/test_claude_tab.py`.

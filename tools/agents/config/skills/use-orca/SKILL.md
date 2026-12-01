@@ -28,7 +28,7 @@ For anything a browser shows, use Orca's browser through the `orca-cli` skill in
 
 ## Workers
 
-Fan code work out to Orca workers through the `orchestration` skill instead of `orchestrate-rex`
+Fan code work out to Orca workers through the `orchestration` skill instead of `rex-orchestrator`
 or Rex tabs. Searches and reads stay with your own subagents.
 
 An Orca worker gets the same brief as an Agent-tool subagent under "Protect Your Context Window" in

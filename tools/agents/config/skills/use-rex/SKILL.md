@@ -18,7 +18,7 @@ the repo's related folders. Never start `claude` in a tab yourself, with or with
 `--permission-mode`. The right mode differs between machines, and a session started in the default
 mode stops at its first skill prompt, where nobody is watching.
 
-A tab nobody will watch work, such as one `monitor-prs` or `orchestrate-rex` opens, passes
+A tab nobody will watch work, such as one `monitor-prs` or `rex-orchestrator` opens, passes
 `--unattended` as its first Claude argument, before the prompt. `cc.bash` then starts it in auto
 mode on every machine, never in bypass mode.
 

@@ -22,7 +22,7 @@ where `<repo>` is the last path segment of the repository's `origin` URL, withou
 checkout and worktree of one repository shares its session, whatever its directory is called. A
 directory outside any repository, a repository with no `origin`, or a URL that yields no name uses
 `Workers`. `claude-tab.bash` applies the rule and prints the session it chose, and hub applies the
-same rule to the GitHub name of each repository it tracks. `orchestrate-rex` keeps its session per
+same rule to the GitHub name of each repository it tracks. `rex-orchestrator` keeps its session per
 ticket by passing `-s`.
 
 ## Rejected
