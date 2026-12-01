@@ -38,7 +38,11 @@ Add an `update.bash` only for upkeep brew can't do, such as installing something
 
 **A cask or formula from a third-party tap** gets a `tap "owner/repo"` line and its full name, as
 `tools/orca/Brewfile` does. On a Mac without the tap, a bare name means Homebrew's own repo, which
-may hold a different package with the same name. When the app is already installed outside
+may hold a different package with the same name. Homebrew refuses to load a package from a tap it
+does not trust, and `tools/homebrew/update.bash` trusts only the taps already tapped when it runs.
+If the first `brew bundle` after adding the tap fails for that reason, run
+`brew trust --taps owner/repo` and bundle again, as `tools/jira/README.md` describes.
+When the app is already installed outside
 Homebrew, such as from the vendor's website, `brew bundle` adopts the copy in `/Applications`
 instead of failing. For a cask marked `auto_updates true` it adopts any version. For any other cask,
 the installed version must match the cask's, or the step fails until you update the app or
@@ -265,11 +269,13 @@ From a worktree, the install skips its link step with a note. Once the tool is i
 checkout, make its links with `bash ~/Repos/ooloth/dotfiles/features/update/symlinks.bash {tool}`.
 Rerunning `install.bash` makes none, because it stops early when the tool is already installed.
 
-For a brew tool, install just its Brewfile and confirm the formula is there:
+For a brew tool, install just its Brewfile and confirm the package is there. A cask needs `--cask`,
+because a plain `brew list --versions` prints nothing for one and exits 1:
 
 ```bash
 brew bundle --file=tools/{tool}/Brewfile
 brew list --versions {formula}
+brew list --cask --versions {cask}
 ```
 
 ## Notes
