@@ -28,8 +28,14 @@ repository shares one session whatever its folder is called. A directory outside
 a repository with no `origin`, uses `Workers`, and `-s` names another session instead. When the
 session doesn't exist, the launcher creates it with this tab as its first window. The launcher
 prints Rex's JSON for the new tab: `.block_ids[0]` is its pane and `.session_id` its session. Rex
-looks for a pane only in your own session unless `-s` names another, so capture it with
-`rex capture -s <session_id> -b <pane>`.
+looks for a pane only in your own session unless `-s` names another, so name both when you ask what
+the tab's Claude Code is doing: `rex block call -s <session_id> -b <pane> program_status` returns
+the state it reports, such as `working`, `done` at the end of a turn, or `blocked` with a `kind`
+of `question` or `permission` and a `msg` such as `trust this folder`.
+
+To start Claude Code sessions that work for yours and report back, use the `rex-orchestrator`
+skill's `start_worker.py` rather than the launcher alone. It also chooses the worker's session ID
+and `SendMessage` name, and its `watch_workers.py` tells you each time a worker's state changes.
 
 A tab's name says what is happening in it: `<subject> (<person>): <activity>`. The subject is what
 the tab works on, such as `PR 123`, `Issue 412` or `ENG-45`. The person is the login of whoever
@@ -55,17 +61,18 @@ Tab names start with a word, never an emoji: `PR 123 (alice): review-code`, not
   `$(git rev-parse --short <ref>)` in the prompt, or check each hash with `git cat-file -t <hash>`
   before opening the tab.
 - **A Claude Code tab can't be read through its screen.** Claude Code runs full-screen, which keeps
-  no scrollback, so `rex capture` on its pane returns only what is visible. Read its transcript
-  instead: `find ~/.claude/projects -name '<session ID>.jsonl'`. Start the session with
+  no scrollback, so `rex capture` on its pane returns only what is visible. Ask Rex for its state
+  with `program_status`, as above, and read what it said from its transcript:
+  `find ~/.claude/projects -name '<session ID>.jsonl'`. Start the session with
   `--session-id <uuid>` when you will want to follow it.
-- **Find which session to message from `~/.claude/sessions`.** `ListAgents` names peer sessions
+- **Find which session to message from `claude agents --json`.** `ListAgents` names peer sessions
   without their session IDs, so it can't say which one owns a transcript, a worktree or a file in
-  progress. Each running Claude Code session writes `~/.claude/sessions/<pid>.json`, holding its
-  `name` (the address `SendMessage` takes), `sessionId`, `cwd` and `status`. Find the session ID by
+  progress. `claude agents --json` lists every running session with its `name` (the address
+  `SendMessage` takes), `sessionId`, `cwd` and `status`, so a session working in a worktree is the
+  one whose `cwd` is that worktree. A session that works on a folder outside its `cwd` is found by
   searching the transcripts for the folder's unique name, such as `tmp.AbC123`, not its full path,
   because macOS writes a temp path both with and without `/private`:
   `grep -l 'tmp.AbC123' ~/.claude/projects/*/*.jsonl`. Every transcript that mentions the folder
   matches, your own included and any session that was only told about it, so read each match and
   keep the one whose own tool calls name it, in a Bash `command` or an Edit or Write `file_path`.
-  Then read its name:
-  `jq -r 'select(.sessionId == "<session ID>") | .name' ~/.claude/sessions/*.json`.
+  The file's name is the session ID; match it to a `sessionId` in `claude agents --json`.
