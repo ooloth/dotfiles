@@ -521,3 +521,86 @@ def test_report_includes_what_the_worker_sent_its_orchestrator(
     result = run("read_worker_report.py", str(tmp_path), "fix-7", env=env)
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == report.replace("\\n", "\n")
+
+
+# start_worker.py --command
+
+
+RULES_HEADING = "## Nobody reads your tab"
+REX_WORKER = SCRIPTS.parent.parent / "rex-worker" / "SKILL.md"
+
+
+def test_the_rex_worker_skill_still_holds_the_rules_start_worker_copies() -> None:
+    assert RULES_HEADING in REX_WORKER.read_text()
+
+
+def test_start_with_a_command_makes_it_the_first_prompt_and_puts_the_rules_in_the_system_prompt(
+    tmp_path: Path, env: dict[str, str]
+) -> None:
+    result = run(
+        "start_worker.py",
+        str(tmp_path),
+        "pr-5-merge",
+        "PR 5 (alice): merge-and-verify",
+        str(tmp_path),
+        "--command",
+        "/merge-and-verify octo/widgets#5",
+        "--session",
+        "session:s1",
+        env=env,
+    )
+    assert result.returncode == 0, result.stderr
+    started = json.loads(result.stdout)
+    assert started["command"] == "/merge-and-verify octo/widgets#5"
+    assert started["brief"] is None
+
+    window_new = next(c for c in rex_calls(env) if c[:2] == ["window", "new"])
+    claude_args = window_new[window_new.index("--") + 3 :]
+    rules = tmp_path / "system-pr-5-merge.md"
+    assert claude_args == [
+        "--unattended",
+        "--session-id",
+        started["claude_session_id"],
+        "--name",
+        "pr-5-merge",
+        "--append-system-prompt-file",
+        str(rules),
+        "/merge-and-verify octo/widgets#5",
+    ]
+    text = rules.read_text()
+    assert text.splitlines()[0].startswith(
+        "You are a worker for the Claude Code session named lead-7"
+    )
+    assert RULES_HEADING in text
+    assert "## Report with SendMessage" in text
+
+
+def test_start_refuses_a_command_that_is_not_a_slash_command(
+    tmp_path: Path, env: dict[str, str]
+) -> None:
+    result = run(
+        "start_worker.py",
+        str(tmp_path),
+        "w",
+        "x",
+        str(tmp_path),
+        "--command",
+        "commit please",
+        env=env,
+    )
+    assert result.returncode == 1
+    assert "starts with /" in result.stderr
+    assert not (tmp_path / "workers.json").exists()
+
+
+@pytest.mark.parametrize("both", [True, False])
+def test_start_takes_exactly_one_of_a_brief_and_a_command(
+    tmp_path: Path, env: dict[str, str], both: bool
+) -> None:
+    brief = tmp_path / "brief.md"
+    brief.write_text("x\n")
+    task = [str(brief), "--command", "/commit"] if both else []
+    result = run("start_worker.py", str(tmp_path), "w", "x", str(tmp_path), *task, env=env)
+    assert result.returncode == 1
+    assert "either a brief file or --command" in result.stderr
+    assert not any(c[:2] == ["window", "new"] for c in rex_calls(env))

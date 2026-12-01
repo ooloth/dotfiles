@@ -37,14 +37,25 @@ class Refusal:
 
 @dataclass(frozen=True)
 class Worker:
+    """A worker starts either on a brief file, through the rex-worker skill, or on a slash command
+    with the rex-worker rules in its system prompt. Exactly one of `brief` and `command` is set."""
+
     name: WorkerName
     label: str
     directory: str
-    brief: str
+    brief: str | None
     claude_session_id: ClaudeSessionId
     rex_session: RexSessionId
     window: WindowId
     block: BlockId
+    command: str | None = None
+
+    def __post_init__(self) -> None:
+        # start_worker refuses anything but exactly one, so a record with both or neither can only
+        # come from a bug in these scripts
+        assert (self.brief is None) != (self.command is None), (
+            f"{self.name} needs a brief or a command"
+        )
 
 
 # The run's record of its workers

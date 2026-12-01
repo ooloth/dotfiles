@@ -100,7 +100,11 @@ confusing report, comes before the next work item. Resolve it with the user befo
   and never stops at a prompt before its first skill. It chooses the worker's Claude session ID,
   records the worker in `<run>/workers.json`, and starts it on the `rex-worker` skill with your
   name and the brief. Never open a worker's tab any other way: a worker started without
-  `rex-worker` doesn't know it must report to you.
+  `rex-worker` doesn't know it must report to you. A tab that runs one skill, such as a review,
+  `/commit` or `merge-and-verify`, starts the same way with
+  `--command '<the slash command and its arguments>'` in place of the brief file. The command is
+  then the worker's first prompt, as if the user had typed it, and the reporting rules go into its
+  system prompt.
 - **This session runs in auto mode,** as the workers do: the user starts it with
   `cc --permission-mode auto`. A message between two sessions in different permission modes is
   held for approval in the receiving tab, which nobody watches, and expires undelivered. If a
@@ -171,13 +175,13 @@ confusing report, comes before the next work item. Resolve it with the user befo
   tabs: if a `PR <n> (<author>): review-code` tab already exists, use that one and open
   no second. Otherwise create a detached worktree at the PR's head
   (`git worktree add --detach "$(mktemp -d)/review-<n>" <head-sha>`) and open a new tab there
-  named `PR <n> (<author>): review-code`, started with the `use-rex` launcher, with a prompt that
-  says:
+  named `PR <n> (<author>): review-code`, started with `start_worker.py --command '/review-code …'`,
+  whose arguments say:
   - This is the author's own review before the PR is marked ready, and no teammate will see the
     report. So
     every finding is something to fix before opening, or a question for the user. Don't grade
     findings as optional for a later reviewer, and don't suggest leaving one for the team review.
-  - Show the full report in this tab, and also write the same report to a file you name.
+  - Send the full report to the orchestrator by message, and also write it to a file you name.
   - Post nothing, edit nothing, commit nothing.
 
   Pass every question the review asks the user to the user, such as which changes to make, the
@@ -197,16 +201,16 @@ confusing report, comes before the next work item. Resolve it with the user befo
   disagree or overlap, reconcile them into one recommendation. The user should be able to accept
   your recommendations without reading the report. Disagreeing with a reviewer is part of the job:
   a list you relay without a verdict leaves the user to do the judging.
-- **Reviewing a PR for the user:** every review, a Dependabot bump included, runs in a worker tab
-  with review-code, never by hand in your session. Give the worker a detached worktree at the PR's
-  head and a tab named `PR <n> (<author>): review-code`, as `use-rex` describes, and put in its
-  brief any bar the user has set for that kind of PR. What a review posted under the user's name
-  says is up to review-code's Step 5.
+- **Reviewing a PR for the user:** every review, a Dependabot bump included, runs in a worker
+  started with `start_worker.py --command '/review-code …'`, never by hand in your session. Give the
+  worker a detached worktree at the PR's head and a tab named `PR <n> (<author>): review-code`, as
+  `use-rex` describes, and put in its brief any bar the user has set for that kind of PR. What a
+  review posted under the user's name says is up to review-code's Step 5.
 - **Commits:** the worker that made a change runs `/commit` in its own session, where the skill's
   `git status` reads the right repo. On a feature branch in a repo that ships through PRs it needs
   no signal. For any other commit, relay the user's commit signal word for word. For a change you
-  made yourself, open a Rex tab in that repo with the `use-rex` launcher and the prompt `/commit`
-  rather than committing from your session, so its checks don't block you and the user can watch.
+  made yourself, start a worker in that repo with `start_worker.py --command '/commit'` rather than
+  committing from your session, so its checks don't block you and the user can watch.
 - **Side jobs:** a job for a ticket that runs a long time, or that the user may want to watch or
   approve, goes in a new tab in that ticket's session, opened with `-s` naming that session,
   because the launcher otherwise puts it in the repository's `Workers (<repo>)` session. You or
@@ -222,28 +226,28 @@ confusing report, comes before the next work item. Resolve it with the user befo
   Rename the tab when it starts a different skill. In every sweep, close tabs whose job is
   finished, such as a commit tab after its commit lands or a worker whose PR only waits on the
   user's merge. Leave alone any tab you didn't open.
-- **Merging and verifying:** each PR goes through `merge-and-verify`, which owns every rule for
-  when a PR is ready, how it merges, when it counts as serving and how its effect is proven. Open a
-  tab for it in the ticket's session (pass `-s`), named `PR <n> (<author>): merge-and-verify`, in
-  the repo's main checkout rather than the PR's worktree, so its cleanup step can remove that
-  worktree. Open the tab only after the user approves this PR's merge in your session, and quote
-  that approval in your report. An agreed merge order is not that approval, and neither is an
-  instruction given ahead of time, such as "merge #10 and #11 in that order once they're
-  approved": ask for each PR when its turn comes, because the tab's prompt counts as the user
-  starting `merge-and-verify`, which approves every step its "What invoking this skill approves"
-  section lists, the merge itself included. Start it with the `use-rex` launcher and the prompt
-  `/merge-and-verify <owner>/<repo>#<n>`. Close it once its report is posted and every question
-  its final message asks is answered: the epilogue's question (revert or fix, or how the ticket
-  ends), the backlog list, the production-watch offer and any cleanup offer. Keep it open while an
-  accepted watch or a scheduled *not measured yet* check is still to run, because both run in that
-  tab and the ticket's close waits on them. The PR's row leaves the table then too, and any
-  work the user's answer leaves joins as its own row. Name the environment in the prompt when the
-  repo deploys to more than one. A permission prompt, such as the merge gate's, is answered by the
-  user in that tab. A question or a wording to approve, such as the epilogue's question or a
-  backlog change it lists, is relayed as any worker's is. Merge in the agreed order: start the next
-  PR's tab only after the previous one's epilogue is "everything proven, and every row met". Any
-  other epilogue stops the batch until the user decides what to do. Relay each report with its
-  "Measured effect" table, and never tell the user to press "Squash and merge".
+- **Merging and verifying:** each PR goes through `merge-and-verify`, which owns every rule for when
+  a PR is ready, how it merges, when it counts as serving and how its effect is proven. Open a tab
+  for it in the ticket's session (pass `-s`), named `PR <n> (<author>): merge-and-verify`, in the
+  repo's main checkout rather than the PR's worktree, so its cleanup step can remove that worktree.
+  Open the tab only after the user approves this PR's merge in your session, and quote that approval
+  in your report. An agreed merge order is not that approval, and neither is an instruction given
+  ahead of time, such as "merge #10 and #11 in that order once they're approved": ask for each PR
+  when its turn comes, because the tab's prompt counts as the user starting `merge-and-verify`,
+  which approves every step its "What invoking this skill approves" section lists, the merge itself
+  included. Start it with `start_worker.py --command '/merge-and-verify <owner>/<repo>#<n>'`. Close
+  it once its report is posted and every question its final message asks is answered: the epilogue's
+  question (revert or fix, or how the ticket ends), the backlog list, the production-watch offer and
+  any cleanup offer. Keep it open while an accepted watch or a scheduled *not measured yet* check is
+  still to run, because both run in that tab and the ticket's close waits on them. The PR's row
+  leaves the table then too, and any work the user's answer leaves joins as its own row. Name the
+  environment in the prompt when the repo deploys to more than one. A permission prompt, such as the
+  merge gate's, is answered by the user in that tab. A question or a wording to approve, such as the
+  epilogue's question or a backlog change it lists, is relayed as any worker's is. Merge in the
+  agreed order: start the next PR's tab only after the previous one's epilogue is "everything
+  proven, and every row met". Any other epilogue stops the batch until the user decides what to do.
+  Relay each report with its "Measured effect" table, and never tell the user to press "Squash and
+  merge".
 - **What serves, for the rest of the batch:** a `merge-and-verify` watch ends once its own PR is
   serving, but another person's merge can still land on a shared stack. In each sweep, for as long
   as work depends on an environment, check that what serves there still contains every PR the
