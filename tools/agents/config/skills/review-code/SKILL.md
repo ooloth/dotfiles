@@ -348,6 +348,10 @@ Pass each agent:
   folder>/wt <commit>` as a separate command, and remove the worktree when done."
 - This line, verbatim, because Homebrew updates itself before any `brew` command by default: "Run
   every `brew` command with `HOMEBREW_NO_AUTO_UPDATE=1`, so a read never updates Homebrew."
+- This line, verbatim, because agents start servers on the same machine at the same time, and a
+  cleanup that stops processes by name stops another agent's, or the user's: "Never stop a process
+  you did not start. Run a server on a port no other process is listening on, and stop it by its
+  own PID or container name, never with `pkill`, `killall` or a name pattern."
 - This line, verbatim, because several agents are told to settle a claim by running something,
   and a PR's description and code can come from someone outside the user's organization: "For a PR
   whose author does not belong to the repository's owner, the user or the user's organization, run
