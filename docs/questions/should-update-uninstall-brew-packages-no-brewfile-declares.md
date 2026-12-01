@@ -1,5 +1,5 @@
 ---
-updated: 2026-10-20
+updated: 2026-11-30
 update_when: a laptop is audited, the cleanup dry run runs cleanly, or `u` gains a cleanup step
 decays: fast
 status: open
@@ -21,8 +21,8 @@ cleanup that caused it, and would be hard to trace back.
 An audit of each laptop (home and work), listing every installed package that no Brewfile
 declares and recording, for each one, whether it should be declared, uninstalled, or kept
 deliberately undeclared. The audit needs `brew bundle cleanup` (without `--force`, which only
-reports) to run cleanly first. On the work laptop it currently errors before listing anything
-(see Findings).
+reports) to run cleanly first. On the work laptop it now does (see Findings); the home laptop is
+not yet measured.
 
 ## Resolves into
 
@@ -79,11 +79,12 @@ Nothing here is settled until it graduates into a decision record.
   was removed outside brew, so the upgrade failed with "It seems the App source
   '/Applications/Cursor.app' is not there". `brave-browser` had been updated in place by
   something running as root (unconfirmed which; Jamf and Automox are both present), so
-  replacing it needed sudo, which this account lacks. Both are tried on every run because
-  `HOMEBREW_UPGRADE_GREEDY=1` in `tools/homebrew/shell.zsh` makes `brew upgrade` include casks
-  that update themselves. Of the 20 installed casks, Brave was the only root-owned app. Both
-  were uninstalled by hand. Undeclared casks are therefore not only silent drift: under greedy
-  upgrades they can make `u` fail on every run.
+  replacing it needed sudo, which this account lacks. Both were tried on every run because
+  `tools/homebrew/shell.zsh` then set `HOMEBREW_UPGRADE_GREEDY=1`, which makes `brew upgrade`
+  include casks that update themselves. Of the 20 installed casks, Brave was the only root-owned
+  app. Both were uninstalled by hand. Under greedy upgrades, undeclared casks were therefore not
+  only silent drift: they could make `u` fail on every run. `tools/homebrew/shell.zsh` now unsets
+  `HOMEBREW_UPGRADE_GREEDY` on every Mac.
 - *Measured (2026-10-19, work laptop):* `terminal-notifier`, which `hub-daemon` calls at runtime,
   was installed only as a dependency of `sql-language-server`
   (`installed_on_request: false`). Uninstalling that language server would have let the
@@ -98,3 +99,13 @@ Nothing here is settled until it graduates into a decision record.
   five, and `tools/firefox/Brewfile` declares it only on the Air, so it is installed on the work
   laptop with no Brewfile declaring it. The other four are declared on every machine, so root
   ownership breaks greedy upgrades of declared casks too, not only undeclared ones.
+- *Measured (2026-11-30, work laptop):* Homebrew removed the `tflint` formula over its BUSL
+  licence, and `tools/neovim/Brewfile` switched to `cask "terraform-linters/tap/tflint"`. With the
+  formula still installed, installing the cask exited 0 but printed "There is already a Binary at
+  '/opt/homebrew/bin/tflint' from formula tflint; skipping link", so the old 0.61.0 kept running.
+  It linked only after `brew uninstall --formula tflint` and `brew reinstall --cask`. Like
+  `postgresql@14`, a package a Brewfile stopped declaring silently shadowed the one it declares.
+- *Measured (2026-11-30, work laptop):* `brew bundle cleanup
+  --file=tools/homebrew/Brewfile.generated` ran cleanly and exited 0. It listed 39 formulae, 6
+  casks, 10 taps and 5 VS Code extensions to remove, and 1 broken link. The `spacectl` error from
+  2026-10-01 is gone, since `tools/spacectl/Brewfile` now declares its tap and cask on work.

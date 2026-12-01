@@ -63,7 +63,7 @@ uv tool install ty@latest
 brew tap hashicorp/tap
 brew install hashicorp/tap/terraform # see: https://developer.hashicorp.com/terraform/tutorials/aws-get-started/install-cli
 brew install hashicorp/tap/terraform-ls # see: https://github.com/hashicorp/terraform-ls/blob/main/docs/installation.md
-brew install tflint # https://github.com/terraform-linters/tflint
+brew install --cask terraform-linters/tap/tflint # https://github.com/terraform-linters/tflint
 
 # TOML
 cargo install --features lsp --locked taplo-cli # see: https://github.com/neovim/nvim-lspconfig/blob/master/doc/configs.md#taplo
