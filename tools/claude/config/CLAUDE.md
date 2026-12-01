@@ -473,7 +473,8 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
    - **Starting the review ends this session's part in the work.** This session does not read,
      verify, summarise or relay the reviewer's findings, and does not wait for them. A session
      driving a goal with `achieve-goal` is the exception to this bullet and the next: it reads and
-     judges each review as that skill says, and carries on until the goal is done.
+     judges each review as that skill says, briefs each review with the user's own bar for it, and
+     carries on until the goal is done.
    - **The message that starts the review is the handoff.** It names the review tab, makes step
      11's offer, and then runs `wrap-up-session`, so the user can see whether this session can be
      closed. The review it starts belongs to the review session, so it is not one of this session's

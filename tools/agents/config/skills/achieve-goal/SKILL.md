@@ -83,19 +83,19 @@ series: each PR, whether it merged, what its proof showed, and where and why the
 
 ## Reviews
 
-In Rex, a review runs in a worker started as `orchestration.md` says, never by hand in this
-session. Outside Rex, open it as step 9 of the global `CLAUDE.md` says, find the review session
-with `claude agents --json` by its working directory, and read its report from its transcript
-once it ends. Before a PR is marked ready, it gets
-`review-code`, and `review-adversarial` too when it touches auth, credentials, migrations or
-infrastructure. Each finding reaches the user only with your own verdict on it: open the code it
-cites, decide whether the claim is true, whether it matters at this PR's scope and whether the fix
-is the right size, and say plainly whether you agree and why. Where the reviewer and the PR's worker
-disagree or overlap, reconcile them into one recommendation, so the user can accept it without
-reading the report. Send every finding the user accepts to the PR's worker, quoted as the user's
-acceptance, or, outside Rex, fix it in this session. A summary gives every
-finding its own bullet, dropped ones included, labelled with the PR and the review's own number,
-such as `280-1`, and a point under a finding gets a letter, such as `280-1a`.
+In Rex, a review runs in a worker started as `use-rex`'s `references/orchestration.md` says, never
+by hand in this session. Outside Rex, open it as step 9 of the global `CLAUDE.md` says, find the
+review session with `claude agents --json` by its working directory, and read its report from its
+transcript once it ends. Before a PR is marked ready, it gets `review-code`, and
+`review-adversarial` too when it touches auth, credentials, migrations or infrastructure. Each
+finding reaches the user only with your own verdict on it: open the code it cites, decide whether
+the claim is true, whether it matters at this PR's scope and whether the fix is the right size, and
+say plainly whether you agree and why. Where the reviewer and the PR's worker disagree or overlap,
+reconcile them into one recommendation, so the user can accept it without reading the report. Send
+every finding the user accepts to the PR's worker, quoted as the user's acceptance, or, outside Rex,
+fix it in this session. A summary gives every finding its own bullet, dropped ones included,
+labelled with the PR and the review's own number, such as `280-1`, and a point under a finding gets
+a letter, such as `280-1a`.
 
 ## Every reply
 

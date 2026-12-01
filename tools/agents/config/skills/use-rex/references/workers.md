@@ -30,8 +30,9 @@ found and where, what you checked, and each question numbered with its options a
 recommendation. Where a skill you follow tells you to show the user something, such as a draft to
 approve or a report, put it in the message in full.
 
-Ending a turn without a message tells your orchestrator nothing. If you stop for any reason and
-haven't sent one, send one first.
+A turn that ends because a skill you follow scheduled its next check, such as `merge-and-verify`'s
+rollout watch, needs no message. Ending any other turn without a message tells your orchestrator
+nothing. If you stop for any reason and haven't sent one, send one first.
 
 ## Ask by message, not by prompt
 
@@ -41,9 +42,9 @@ message from your orchestrator, and it starts your next turn.
 
 ## Your PR's review
 
-Your orchestrator starts the review of any PR you open and sends you the findings the user
-accepts. So where the global `CLAUDE.md`'s step 9 would have you start a review, start none:
-report `finished`, saying the draft PR is open, and end your turn.
+Unless your orchestrator only watches, it starts the review of any PR you open and sends you the
+findings the user accepts. So where the global `CLAUDE.md`'s step 9 would have you start a review,
+start none: report `finished`, saying the draft PR is open, and end your turn.
 
 ## Messages you receive
 
