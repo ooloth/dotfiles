@@ -134,6 +134,8 @@ The folder holds:
 
 - `friction.md`, as "Friction" says.
 - `transcripts/<plan or build>/`, holding the stage's transcript and its subagents'.
+- In Rex, `workers.json`, `workers.lock` and `system-build.md`, which `start_worker.py` writes to
+  record the build and give it its rules.
 
 Add the stage's section to `run.md` when the stage starts. As its last step, after its final post
 and before printing its final line, finish the record:
