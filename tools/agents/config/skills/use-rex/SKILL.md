@@ -50,7 +50,7 @@ A tab's name says what is happening in it: `<subject> (<person>): <activity>`. T
 the tab works on, such as `PR 123`, `Issue 412` or `ENG-45`. The person is the login of whoever
 wrote the subject: the PR's or issue's author, or your user's login for a ticket with no PR yet.
 An app's login is spelled as GraphQL spells it, such as `dependabot`, not `gh`'s `app/dependabot`
-or REST's `dependabot[bot]`, because hub and `monitor-prs` find a tab by that spelling.
+or REST's `dependabot[bot]`, because `monitor-prs` finds a tab by that spelling.
 Leave out the parentheses when no person wrote it, as in `CI test-suite: investigate`. The activity
 is the skill the tab runs, such as `review-code`, so other skills can tell from the label alone that
 a PR is already being handled. A tab that runs no skill names its activity in one plain word, such
@@ -58,6 +58,10 @@ as `investigate`, `lazygit` or `diff`.
 
 Tab names start with a word, never an emoji: `PR 123 (alice): review-code`, not
 `👀 PR 123 (alice): review-code`.
+
+hub's TUI names and places its own tabs differently: `<project>#<number>: <activity>`, such as
+`hub#205: investigate`, in the session that holds the TUI. So the launcher and hub never find each
+other's tabs.
 
 ## Gotchas
 

@@ -38,7 +38,9 @@ The @new template directory groups all the related files for a particular tool/u
 
 1. Duplicate and rename the `@new` template directory at the root level of `/tools`
 1. Update or delete each example file
-1. `u` finds each `update.bash` on its own, so nothing needs registering
+1. `u` finds each `update.bash` on its own, so nothing needs registering. A brew tool needs none:
+   a full `u` bundles every Brewfile once, and `u <tool>` bundles that tool's Brewfile, then runs
+   its `update.bash`, or its `link.bash` when it has no `update.bash`
 
 ## Deprecating a Tool
 
@@ -46,3 +48,11 @@ The @new template directory groups all the related files for a particular tool/u
 2. For **brew tools**, run `brew uninstall {formula}` (or `--cask`). `u` installs
    what the Brewfiles declare but never removes anything they no longer declare.
 3. Move folder to `tools/@archive` (or delete it)
+
+## Replacing a Brew Package
+
+When a Brewfile entry switches to a different package for the same command, such as a formula
+replaced by a cask or a versioned formula like `postgresql@14` replaced by `postgresql@18`, run
+`brew uninstall` on the old package on each Mac. Otherwise the old one keeps its link in
+`/opt/homebrew/bin`, and `brew bundle` installs the new one, skips its link and still exits 0, so
+`u` reports success while the old version runs.

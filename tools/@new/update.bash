@@ -6,14 +6,16 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../tools/bash/utils.bash"
 source "${DOTFILES}/features/update/utils.bash"
 source "${DOTFILES}/tools/@new/utils.bash" # source last to avoid env var overrides
 
-# TODO: change update command + version command
+# TODO: change update command + version command. A brew tool needs no update.bash: `u` bundles
+# its Brewfile, and an update.bash never runs `brew bundle` or `brew upgrade`
+# (docs/invariants/tools.md).
 update_and_symlink \
   "${TOOL_LOWER}" \
   "${TOOL_UPPER}" \
   "${TOOL_COMMAND}" \
   "${TOOL_EMOJI}" \
-  "brew upgrade --formula ${TOOL_PACKAGE}" \
-  "brew list --version ${TOOL_PACKAGE}" \
+  "TODO: the command that updates this tool, such as uv tool upgrade ${TOOL_PACKAGE}" \
+  "${TOOL_COMMAND} --version" \
   "parse_version" \
   "${DOTFILES}/tools/${TOOL_LOWER}/install.bash" \
   "${DOTFILES}/tools/${TOOL_LOWER}/link.bash"

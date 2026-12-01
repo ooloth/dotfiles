@@ -491,6 +491,13 @@ that use is genuinely abandoned.
 A condition, not a date. Without one, every record reads as equally binding forever, and a future
 reader cannot tell whether circumstances have crossed the line.
 
+**A decision record leaves out facts that can change without changing the decision.**
+A query, a hostname, a count or a link to a dashboard describes the system the decision runs in, not
+the decision, and each can change while the decision still holds. Copied into the record, it goes
+stale silently, and a reader either distrusts a record that is still sound or follows it to an
+empty result that looks like a quiet system. The record keeps what was decided and why, and points
+to the one place that owns each fact.
+
 **Familiarity is stated as a cost of the alternative, never as a merit of the choice.**
 "I already know X" is a legitimate input. Smuggled in as a property of X, it is an argument that
 cannot be checked.

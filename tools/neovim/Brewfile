@@ -5,7 +5,6 @@
 brew "neovim"
 
 brew "ast-grep"                     # for grug-far: https://ast-grep.github.io/guide/quick-start.html
-brew "basedpyright"                 # python (lsp): https://docs.basedpyright.com/latest/installation/command-line-and-language-server/
 brew "bash-language-server"         # bash: https://formulae.brew.sh/formula/bash-language-server
 brew "bufbuild/buf/buf"             # protobuf: ...
 brew "dockerfile-language-server"   # dockerfile: https://formulae.brew.sh/formula/dockerfile-language-server
@@ -22,7 +21,7 @@ brew "sql-language-server"          # sql: https://formulae.brew.sh/formula/sql-
 brew "stylua"                       # lua (formatting): https://github.com/JohnnyMorganz/StyLua?tab=readme-ov-file#homebrew
 brew "tailwindcss-language-server"  # tailwindcss: https://formulae.brew.sh/formula/tailwindcss-language-server
 brew "taplo"                        # toml (lsp): https://taplo.tamasfe.dev/cli/installation/homebrew.html
-brew "tflint"                       # terraform (linting): https://github.com/terraform-linters/tflint
+cask "terraform-linters/tap/tflint" # terraform (linting): https://github.com/terraform-linters/tflint (left homebrew-core over its BUSL licence)
 brew "tidy-html5"                   # html/xml (linting): ...
 brew "tree-sitter-cli"              # tree-sitter: https://tree-sitter.github.io/tree-sitter/creating-parsers#installation
 brew "typescript"                   # typescript/javascript: https://formulae.brew.sh/formula/typescript

@@ -240,6 +240,7 @@ def shared_folder(folder: Folder, ours: FolderSide, theirs: FolderSide) -> Share
 class TargetPr:
     number: PrNumber
     base: str
+    file_count: int  # GitHub's changed_files, which counts a rename once
     changes: PrChanges
 
 
@@ -325,6 +326,7 @@ def fetch_target(repo: str, number: int) -> TargetPr:
     return TargetPr(
         number=PrNumber(pr["number"]),
         base=pr["base"]["ref"],
+        file_count=pr["changed_files"],
         changes=PrChanges.of(rest_changes(repo, number, pr["changed_files"])),
     )
 
@@ -464,8 +466,9 @@ def main() -> None:
     overlaps = find_overlaps(target, others)
 
     noun = "PR" if len(others) == 1 else "PRs"
+    files = "file" if target.file_count == 1 else "files"
     print(
-        f"PR #{target.number} (base {target.base}) changes {len(target.changes.paths)} paths. "
+        f"PR #{target.number} (base {target.base}) changes {target.file_count} {files}. "
         f"Checked {len(others)} other open {noun}."
     )
     for parent in (pr for pr in others if pr.is_stack_parent_of(target)):

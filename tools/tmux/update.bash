@@ -5,7 +5,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../tools/bash/utils.bash"
 source "${DOTFILES}/tools/tmux/utils.bash"
 
 info "🪟 Updating tmux"
-brew bundle --file="${DOTFILES}/tools/tmux/Brewfile"
 
 debug "📦 Updating tpm plugins"
 "${TPM}/clean_plugins"

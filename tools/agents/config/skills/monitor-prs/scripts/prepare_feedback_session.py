@@ -115,7 +115,7 @@ def failure(result: subprocess.CompletedProcess[str]) -> str:
 def check_rex() -> None:
     if os.environ.get("TMUX"):
         raise NotPrepared("rex", "TMUX is set: sessions are prepared only in Rex")
-    # Rex sets REX_BLOCK, the pane's id, in every pane it opens. It does not set REX_SESSION.
+    # Rex sets REX_BLOCK, the pane's id, in every pane it opens. REX_SESSION was reported missing from some panes, so it is not read.
     if not os.environ.get("REX_BLOCK"):
         raise NotPrepared("rex", "REX_BLOCK is empty: sessions are prepared only in Rex")
 

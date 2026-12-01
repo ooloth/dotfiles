@@ -156,7 +156,7 @@ def machine(tmp_path: Path, stubs: Path) -> Machine:
         "REX_LOG": str(tmp_path / "rex.log"),
         "GH_LOG": str(tmp_path / "gh.log"),
         "REX_SESSIONS": WORKERS,
-        # Rex sets REX_BLOCK, the pane's id, in every pane it opens, and not REX_SESSION
+        # Rex sets REX_BLOCK, the pane's id, in every pane it opens; REX_SESSION is not read
         "REX_BLOCK": "block:pane",
         "TMUX": "",
     }

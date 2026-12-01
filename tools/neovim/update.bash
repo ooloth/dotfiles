@@ -2,23 +2,20 @@
 set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/../../tools/bash/utils.bash"
-source "${DOTFILES}/features/update/utils.bash"
 source "${DOTFILES}/tools/node/utils.bash"
 source "${DOTFILES}/tools/neovim/utils.bash" # source last to avoid env var overrides
 
-update_and_symlink \
-  "${TOOL_LOWER}" \
-  "${TOOL_UPPER}" \
-  "${TOOL_COMMAND}" \
-  "${TOOL_EMOJI}" \
-  "brew upgrade --formula ${TOOL_PACKAGE}" \
-  "brew list --version ${TOOL_PACKAGE}" \
-  "parse_version" \
-  "${DOTFILES}/tools/${TOOL_LOWER}/install.bash" \
-  "${DOTFILES}/tools/${TOOL_LOWER}/link.bash"
+# Neovim and the Brewfile's language servers are bundled before this runs, by the homebrew step in
+# a full `u` or by `u neovim` (docs/invariants/tools.md)
+info "${TOOL_EMOJI} Updating ${TOOL_LOWER}"
 
-debug "📦 Updating homebrew dependencies"
-brew bundle --file="${DOTFILES}/tools/neovim/Brewfile"
+# install.bash clones the config.nvim repo the nvim-ide config loads
+if ! have "${TOOL_COMMAND}"; then
+  bash "${DOTFILES}/tools/${TOOL_LOWER}/install.bash"
+fi
+
+debug "🔗 Symlinking ${TOOL_UPPER} configuration"
+run_link_step "${DOTFILES}/tools/${TOOL_LOWER}/link.bash"
 
 debug "📦 Updating uv tool dependencies"
 for package in "${TOOL_UV_DEPENDENCIES[@]}"; do

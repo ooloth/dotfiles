@@ -4,7 +4,9 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../tools/bash/utils.bash"
 
 info "🦖 Updating rex"
-brew bundle --file="${DOTFILES}/tools/rex/Brewfile"
+
+debug "🔗 Symlinking rex configuration"
+run_link_step "${DOTFILES}/tools/rex/link.bash"
 
 # `rex skill setup` writes a short skill into each agent, and a session-start hook into those that
 # run hooks. Both fetch their text from the rex command each time they run, so a Rex update changes

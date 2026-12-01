@@ -658,3 +658,15 @@ def test_a_shared_number_is_named_beside_a_delete(h: Harness) -> None:
     result = h.run()
     assert result.returncode == 1, result.stderr
     assert "(both add number 043)" in result.stdout
+
+
+def test_the_summary_counts_a_renamed_file_once(h: Harness) -> None:
+    h.target([("old.py", "new.py"), "app.py"])
+    result = h.run()
+    assert f"PR #{TARGET} (base trunk) changes 2 files." in result.stdout, result.stderr
+
+
+def test_the_summary_says_file_for_one_file(h: Harness) -> None:
+    h.target(["app.py"])
+    result = h.run()
+    assert f"PR #{TARGET} (base trunk) changes 1 file." in result.stdout, result.stderr

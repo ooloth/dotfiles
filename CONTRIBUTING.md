@@ -88,11 +88,11 @@ Then run what you changed. Tests passing is not evidence that it works:
   HOME="$h" bash tools/<tool>/link.bash
   ```
 
-- **An `update.bash`:** run `u <tool>` and check its exit status with `echo $?`. `u` runs the main
-  checkout's scripts, starting with the tool's preflight, so from a worktree run
-  `bash features/update/preflight.bash <tool> && bash tools/<tool>/update.bash`. That
-  runs the real update on this machine. If the script has a link step, the link step is skipped
-  with a note and the rest of the update runs.
+- **An `update.bash` or a Brewfile:** run `u <tool>` and check its exit status with `echo $?`. It
+  runs the tool's preflight, bundles its Brewfile, then runs its `update.bash`, or its `link.bash`
+  when it has no `update.bash`. `u` runs the main checkout's scripts, so from a worktree run
+  `bash features/update/tools.bash <tool>`. That runs the real update on this machine. Any link
+  step is skipped with a note and the rest of the update runs.
 - **The Claude Code status line:** from the checkout you changed, pipe it a payload Claude Code
   sent, with its reset times moved after now, because the line leaves out a window whose reset has
   passed:

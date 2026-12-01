@@ -3,14 +3,14 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Tests for tools/rex/update.bash, which installs what Rex's tests need and checks that the skill
+"""Tests for tools/rex/update.bash, which links Rex's config and checks that the skill
 and hooks `rex skill setup` installed into each agent still match the installed Rex.
 
 Run with: uv run tools/rex/tests/test_update.py
 
-Each test runs the script under macOS's own bash with a throwaway HOME. A `brew` stub stands in for
-Homebrew, and a `rex` stub prints the `rex skill status --json` report the test sets and exits with
-the status it sets. No test reaches the real Rex or Homebrew.
+Each test runs the script under macOS's own bash with a throwaway HOME, whose missing dotfiles
+install makes the link step skip itself. A `rex` stub prints the `rex skill status --json` report the test sets and exits with
+the status it sets. No test reaches the real Rex.
 """
 
 from __future__ import annotations
@@ -29,10 +29,6 @@ REX_STUB = """#!/bin/bash
 [[ "$*" == "skill status --json" ]] || { echo "unexpected rex call: $*" >&2; exit 2; }
 printf '%s\\n' "${FAKE_REX_STATUS}"
 exit "${FAKE_REX_EXIT:-0}"
-"""
-
-BREW_STUB = """#!/bin/bash
-exit 0
 """
 
 
@@ -98,8 +94,8 @@ class UpdateTest(unittest.TestCase):
         cls.with_rex = root / "with-rex"
         cls.without_rex = root / "without-rex"
         for folder, stubs in (
-            (cls.with_rex, {"rex": REX_STUB, "brew": BREW_STUB}),
-            (cls.without_rex, {"brew": BREW_STUB}),
+            (cls.with_rex, {"rex": REX_STUB}),
+            (cls.without_rex, {}),
         ):
             folder.mkdir()
             for name, text in stubs.items():

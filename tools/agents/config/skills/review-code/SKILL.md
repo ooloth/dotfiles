@@ -348,6 +348,18 @@ Pass each agent:
   folder>/wt <commit>` as a separate command, and remove the worktree when done."
 - This line, verbatim, because Homebrew updates itself before any `brew` command by default: "Run
   every `brew` command with `HOMEBREW_NO_AUTO_UPDATE=1`, so a read never updates Homebrew."
+- This line, verbatim, because agents build the same packages in separate worktrees at the same
+  time, and a build cache keyed by package rather than by path hands one agent another's binary:
+  "Never share a build cache with another agent: no shared `CARGO_TARGET_DIR`, or any other build
+  directory keyed by package rather than by path. Build in your own worktree's default location, or
+  in a directory inside your own `mktemp -d` folder."
+- This line, verbatim, because the agents share the session's scratchpad, and two that pick the
+  same file name overwrite each other's work without either noticing: "Write scratch files only in
+  a folder you create with `mktemp -d`, never in a shared scratchpad or bare `/tmp`."
+- This line, verbatim, because agents start servers on the same machine at the same time, and a
+  cleanup that stops processes by name stops another agent's, or the user's: "Never stop a process
+  you did not start. Run a server on a port no other process is listening on, and stop it by its
+  own PID or container name, never with `pkill`, `killall` or a name pattern."
 - This line, verbatim, because several agents are told to settle a claim by running something,
   and a PR's description and code can come from someone outside the user's organization: "For a PR
   whose author does not belong to the repository's owner, the user or the user's organization, run
@@ -584,6 +596,7 @@ Instructions:
 3. Run the diff command from Context to read what changed, then read surrounding context.
 4. If database models or migrations changed, read them in full.
 5. Check every surface the change touches that `security.md` lists under In scope, such as a script, CI job or setup doc that handles a secret, or an agent session and its tool permissions, against the `security.md` claims for that surface, and not only the data the change stores.
+6. For PR scope, open every image in the PR description (the signed URLs are in `gh api repos/<owner>/<repo>/pulls/<n> -H "Accept: application/vnd.github.html+json" -q .body_html`) and read the description's pasted output. Judge each against the repo's own data classification: a value, count, name or screenshot read from data the repo restricts is a finding even when no identifier appears, because the classification covers the data, not only its labels. If the repo's rules forbid this session from viewing that data, say so and stop rather than opening it.
 
 For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | specific fix
 Only report actual violations, not theoretical what-ifs. A flaw that only a rare or crafted input reaches is an actual violation.
