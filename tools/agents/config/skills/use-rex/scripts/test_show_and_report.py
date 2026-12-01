@@ -5,21 +5,17 @@ Run with: /bin/bash scripts/checks/tests.bash tools/agents/config/skills/use-rex
 """
 
 import json
-import sys
 import uuid
 from pathlib import Path
 
 import pytest
 from worker_fakes import (
-    SCRIPTS,
     assistant,
     record,
     rex_calls,
     run,
     write_transcript,
 )
-
-sys.path.insert(0, str(SCRIPTS))
 
 
 def test_report_is_the_last_text_the_worker_showed_skipping_tool_calls(

@@ -20,8 +20,6 @@ from worker_fakes import (
     write_own_modes,
 )
 
-sys.path.insert(0, str(SCRIPTS))
-
 RULES_HEADING = "## Report with SendMessage"
 
 WORKER_RULES = SCRIPTS.parent / "references" / "workers.md"

@@ -2,7 +2,7 @@
 their real entry points, with the real Rex launcher. Only the programs at the boundary are faked:
 `rex`, which would open real tabs, and `claude`, which lists the running sessions. The fake `rex`
 logs every call and prints Rex's events from a fixture recorded from a real Rex server, with its
-IDs replaced. HOME is a temporary folder, so no test reads a real transcript.
+pane and session IDs replaced. HOME is a temporary folder, so no test reads a real transcript.
 """
 
 import importlib.util

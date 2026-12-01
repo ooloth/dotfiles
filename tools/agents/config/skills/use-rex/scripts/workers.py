@@ -125,7 +125,7 @@ def registry_path(run: Path) -> Path:
 def load_workers(run: Path) -> dict[WorkerName, Worker] | Refusal:
     if not run.is_dir():
         return Refusal(
-            f"No run folder at {run}; start_worker.py records workers in a folder made with mktemp -d"
+            f"No run folder at {run}; start_worker.py records workers in a run folder its caller makes"
         )
     path = registry_path(run)
     if not path.exists():

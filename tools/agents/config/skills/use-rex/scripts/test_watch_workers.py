@@ -4,23 +4,20 @@ Run with: /bin/bash scripts/checks/tests.bash tools/agents/config/skills/use-rex
 """
 
 import json
-import sys
 from pathlib import Path
 
+import pytest
+import workers
 from hypothesis import given
 from hypothesis import strategies as st
 from worker_fakes import (
     FIXTURES,
-    SCRIPTS,
     STATES,
     load_script,
     record,
     run,
     status_line,
 )
-
-sys.path.insert(0, str(SCRIPTS))
-import workers  # noqa: E402
 
 watch_workers = load_script("watch_workers")
 
@@ -191,3 +188,21 @@ def test_a_pane_rex_cant_find_counts_as_closed_and_ends_the_watch(
     result = run("watch_workers.py", str(tmp_path), env=env)
     assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines() == ["alpha closed"]
+
+
+def test_a_workers_json_that_cannot_be_read_mid_watch_keeps_the_workers_already_known(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    record(tmp_path, "alpha", "block:00000000-0000-0000-0000-00000000000a")
+    known = watch_workers.by_pane(tmp_path)
+    (tmp_path / "workers.json").write_text("not json")
+    lines = (FIXTURES / "questioning_worker_events.jsonl").read_text().splitlines()
+    lines += (FIXTURES / "worker_events.jsonl").read_text().splitlines()
+    seen = [
+        (w.name, workers.describe(c))
+        for w, c in watch_workers.follow(
+            lines, known, {}, lambda: watch_workers.by_pane(tmp_path), unknown
+        )
+    ]
+    assert seen[-1] == ("alpha", "closed")
+    assert "not JSON" in capsys.readouterr().err

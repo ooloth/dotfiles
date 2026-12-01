@@ -74,7 +74,7 @@ def follow(
         if isinstance(event, Unrelated):
             continue
         if event.block not in workers:
-            workers = reload()
+            workers = reload() | workers
             if event.block not in workers:
                 continue
             open_blocks.add(event.block)
@@ -101,8 +101,13 @@ def follow(
 
 
 def by_pane(run: Path) -> dict[BlockId, Worker]:
+    """The recorded workers by pane. A record that can't be read mid-watch is reported and adds
+    nobody, and the workers already known stay watched."""
     loaded = load_workers(run)
-    return {} if isinstance(loaded, Refusal) else {w.block: w for w in loaded.values()}
+    if isinstance(loaded, Refusal):
+        print(loaded.message, file=sys.stderr, flush=True)
+        return {}
+    return {w.block: w for w in loaded.values()}
 
 
 def announce(worker: Worker, change: WorkerChange) -> None:

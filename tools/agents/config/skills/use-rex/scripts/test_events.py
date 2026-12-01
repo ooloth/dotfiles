@@ -4,18 +4,14 @@ Run with: /bin/bash scripts/checks/tests.bash tools/agents/config/skills/use-rex
 """
 
 import json
-import sys
 
 import pytest
+import workers
 from hypothesis import given
 from hypothesis import strategies as st
 from worker_fakes import (
-    SCRIPTS,
     recorded_line,
 )
-
-sys.path.insert(0, str(SCRIPTS))
-import workers  # noqa: E402
 
 
 @pytest.mark.parametrize(

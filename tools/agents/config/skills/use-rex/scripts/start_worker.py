@@ -140,7 +140,7 @@ def caller_refusal(request: StartRequest) -> Refusal | WorkerName:
 
 def start(request: StartRequest) -> Worker | Refusal:
     if not request.run.is_dir():
-        return Refusal(f"No run folder at {request.run}; make one with mktemp -d")
+        return Refusal(f"No run folder at {request.run}; make it before starting a worker")
     if isinstance(request.first, Brief) and not Path(request.first.path).is_file():
         return Refusal(f"No brief at {request.first.path}; write it before starting the worker")
     if isinstance(request.first, Command) and not request.first.text.startswith("/"):
@@ -204,7 +204,9 @@ def parse_request(argv: list[str]) -> StartRequest:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("run", help="the folder holding workers.json, made with mktemp -d")
+    parser.add_argument(
+        "run", help="the run folder that holds workers.json, which the caller makes"
+    )
     parser.add_argument("name", help="the worker's peer name, such as pr-123-fix")
     parser.add_argument("label", help="the tab's label")
     parser.add_argument("directory", help="the folder the worker runs in")
