@@ -102,20 +102,17 @@ gets this machine's permission mode and the repo's related folders, as `cc` woul
 bash "$DOTFILES/tools/rex/claude-tab.bash" [-s <session>] '<tab name>' <directory> [claude arguments]
 ```
 
-The tab opens in the session for its directory's repository, labelled `Workers (<repo>)`, where
-`<repo>` is the name the repository's `origin` remote ends in, so every checkout and worktree of a
-repository shares one session whatever its folder is called ([decision
-011](../../docs/decisions/011-claude-tabs-open-in-their-repositorys-rex-session.md)). A directory
-outside any repository, or a repository with no `origin`, uses `Workers`, and `-s` names another
-session instead. When the session doesn't exist, the launcher creates it with this tab as its first
-window. The tab opens without taking focus: Rex.app would keep showing its own tab anyway, and key
-bindings such as cmd+g would then act on the new tab out of sight, because they go to the server's
-focused pane. Rex's JSON for the new tab goes to stdout, with its pane at `.block_ids[0]` and its
-session at `.session_id`. Ask what Claude Code in that pane is doing with `rex block call -s
-<session_id> -b <pane> program_status`, naming the session because Rex looks for a pane only in the
-caller's own session otherwise. Tab names start with a word, not an emoji. Agents start every Claude
-tab this way, as the `use-rex` skill says, so no skill opens a tab in a permission mode of its own
-choosing. A session starts workers that report back to it through the `use-rex` skill's
+The tab opens in the session that holds the pane the launcher runs in, beside the tab that asked for
+it ([decision 017](../../docs/decisions/017-claude-tabs-open-in-the-session-that-launched-them.md)).
+The launcher finds that session through `$REX_BLOCK`, and `-s` names another session instead. The
+tab opens without taking focus: Rex.app would keep showing its own tab anyway, and key bindings such
+as cmd+g would then act on the new tab out of sight, because they go to the server's focused pane.
+Rex's JSON for the new tab goes to stdout, with its pane at `.block_ids[0]` and its session at
+`.session_id`. Ask what Claude Code in that pane is doing with `rex block call -s <session_id> -b
+<pane> program_status`, naming the session because Rex looks for a pane only in the caller's own
+session otherwise. Tab names start with a word, not an emoji. Agents start every Claude tab this
+way, as the `use-rex` skill says, so no skill opens a tab in a permission mode of its own choosing.
+A session starts workers that report back to it through the `use-rex` skill's
 `scripts/start_worker.py`, which uses this launcher and also chooses each worker's Claude session ID
 and `SendMessage` name. Its `watch_workers.py` follows `rex events --all` and reports each worker's
 state from the status Claude Code reports to Rex, such as `blocked:question` or `blocked:permission

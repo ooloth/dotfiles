@@ -1,10 +1,13 @@
 ---
 number: 011
-status: accepted
+status: superseded by 017
 date: 2026-11-03
 ---
 
 # 011 — Claude tabs open in their repository's Rex session
+
+_Superseded by [017](017-claude-tabs-open-in-the-session-that-launched-them.md): tabs open in the
+session that launched them._
 
 ## Forced by
 

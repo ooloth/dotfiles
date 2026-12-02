@@ -30,11 +30,8 @@ A tab nobody will watch work, such as one `monitor-prs` or `start_worker.py` ope
 `--unattended` as its first Claude argument, before the prompt. `cc.bash` then starts it in auto
 mode on every machine, never in bypass mode.
 
-The tab opens in the session for its directory's repository, labelled `Workers (<repo>)`, where
-`<repo>` is the name the repository's `origin` remote ends in, so every checkout and worktree of a
-repository shares one session whatever its folder is called. A directory outside any repository, or
-a repository with no `origin`, uses `Workers`, and `-s` names another session instead. When the
-session doesn't exist, the launcher creates it with this tab as its first window. The launcher
+The tab opens in the session that holds the pane the launcher runs in, beside the tab that asked
+for it, found through `$REX_BLOCK`, and `-s` names another session instead. The launcher
 prints Rex's JSON for the new tab: `.block_ids[0]` is its pane and `.session_id` its session. Rex
 looks for a pane only in your own session unless `-s` names another, so name both when you ask what
 the tab's Claude Code is doing: `rex block call -s <session_id> -b <pane> program_status` returns
