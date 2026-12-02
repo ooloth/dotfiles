@@ -37,6 +37,23 @@ person acts, such as a program given the terminal, or for the life of the
 process, such as a server waiting for its next connection, is outside this
 claim where the code says that it is one.
 
+**A limit on work another process runs is enforced where the work runs, between a floor and a
+ceiling.**
+Everything has a limit, as TigerStyle puts it, so every limit has two edges. Its floor is the
+longest run the work legitimately takes, measured rather than guessed, so the limit cuts off only
+work that has gone wrong. Its ceiling is how long the work may hold resources after nobody is
+waiting for it. A limit held only by the caller, such as a timer in a client that starts a container
+or a remote job, ends when the caller does. A caller killed outright, for instance by its own
+supervisor's timeout, never gets to stop the work, which then runs on with nothing left to stop it.
+So the container, child process or job runs under a deadline of its own, and any limit the caller
+keeps is longer, as the claim on supervised operations requires. Inside a container, the program
+that enforces the deadline does not run as PID 1, because the kernel drops signals to a PID 1 that
+has no handler for them, and the deadline then stops nothing. When the deadline fires, the caller
+can tell it apart from other failures and says which limit was reached. Seen 2026-12-02: a wrapper
+ran a CLI's log command in a container with no limit, the command never returned for builds that
+had not finished, and eight containers whose callers had died were still running, the oldest for
+eight days.
+
 **A timeout is measured by the clock, not by counting.**
 A deadline compares elapsed time with a limit. A loop that stops after a fixed
 number of polls or retries waits that number times the cost of one pass. That
