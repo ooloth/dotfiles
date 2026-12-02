@@ -6,7 +6,8 @@
 # which npm 12 refuses to fetch by default. The container gets ~/.cfconfig, read-only, so
 # commands that write it (such as `codefresh auth create-context`) fail here. It also gets the
 # current directory, read-only and at the same path, so a file argument such as
-# `codefresh run ... --yaml build/pipelines/spec.yaml` resolves as it would on the host.
+# `codefresh run ... --yaml build/pipelines/spec.yaml` resolves as it would on the host, except
+# from HOME or a folder above it (see below).
 set -euo pipefail
 
 if ! docker info >/dev/null 2>&1; then
@@ -22,10 +23,40 @@ if [[ -t 1 || "${1:-}" == logs ]]; then
   tty_flag=(--tty)
 fi
 
+# The current folder is not mounted when it is HOME or a folder above it, such as /Users or /,
+# because that shares the whole home folder with Docker, which is slow and makes Docker Desktop
+# warn about it. A relative file argument, such as `--yaml Repos/<repo>/spec.yaml`, then fails to
+# resolve, so run commands that take one from inside the repo that holds the file.
+workdir_flags=()
+case "${HOME%/}/" in
+  "${PWD%/}/"*) ;;
+  *) workdir_flags=(--volume "${PWD}:${PWD}:ro" --workdir "${PWD}") ;;
+esac
+
+# A plain `logs` of a build whose log is still on Firebase, such as one that is running or waiting
+# for approval, can print nothing and never exit: the CLI opens a Firebase connection and never
+# closes it. A finished build's log comes from storage instead and prints in seconds (about 5 s for
+# 1 MB). When the caller of a hung `logs` dies, the container keeps running, because nothing tells
+# it to stop (some ran for days). So `logs` runs under busybox's `timeout` inside the container,
+# where the limit holds even when the docker client is killed: 120 s for a plain `logs`, and 3600 s
+# with `-f`, which follows a running build to its end (deploys take about 25 min). `timeout` prints
+# nothing when it stops the CLI; the exit code is 143, or 137 if it had to kill it.
+# `--init` makes tini PID 1: busybox `timeout` hands PID 1 to the program it runs, and the kernel
+# ignores signals to PID 1 that the program doesn't handle, so without it nothing is stopped.
+limit_flags=()
+command=("$@")
+if [[ "${1:-}" == logs ]]; then
+  seconds=120
+  for arg in "$@"; do
+    [[ "${arg}" == -f ]] && seconds=3600
+  done
+  limit_flags=(--init --entrypoint timeout)
+  command=(-s TERM -k 10 "${seconds}" codefresh "$@")
+fi
+
 # The ${...+...} form keeps an empty array from tripping `set -u` in macOS's bash 3.2
-exec docker run --rm ${tty_flag[@]+"${tty_flag[@]}"} \
+exec docker run --rm ${tty_flag[@]+"${tty_flag[@]}"} ${limit_flags[@]+"${limit_flags[@]}"} \
   --env TZ="${TZ:-$(readlink /etc/localtime | sed 's|.*/zoneinfo/||')}" \
   --volume "${HOME}/.cfconfig:/root/.cfconfig:ro" \
-  --volume "${PWD}:${PWD}:ro" \
-  --workdir "${PWD}" \
-  codefresh/cli "$@"
+  ${workdir_flags[@]+"${workdir_flags[@]}"} \
+  codefresh/cli ${command[@]+"${command[@]}"}
