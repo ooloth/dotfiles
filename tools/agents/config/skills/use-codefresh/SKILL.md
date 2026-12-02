@@ -31,9 +31,10 @@ codefresh get builds <build-id> -o json
 codefresh logs <build-id> | grep -E -B 10 -A 20 -i "error|fail|found.*error"
 ```
 
-`codefresh logs` on a build that is still running follows it live and returns only when the build
-ends, so a pipe to `grep` or `tail` waits until the build finishes or the command times out. Check
-the status with `codefresh get builds <build-id> -o json` first, and read logs once it has finished.
+`codefresh logs` on a build that is still running or waiting for approval can print nothing and
+never return, and the wrapper stops it after 2 minutes with exit code 142 and a line on stderr
+saying so. Check the status with `codefresh get builds <build-id> -o json` first, and read logs once
+it has finished.
 
 A build at `pending-approval` prints no log until it ends. Read its effects instead: image tags in
 Artifact Registry and the CD commit in the repo the pipeline commits image tags to, which the
@@ -86,7 +87,8 @@ A new run loads the pipeline's spec as it is now, when the spec comes from git (
 original build ran, so to pick up a spec change, start a new run instead of restarting.
 
 To try a spec change before it merges, pass the local file with `--yaml`, run from the repo that
-holds it. The wrapper mounts the current directory, so a relative path works:
+holds it. The wrapper mounts the current directory, except when it is your home folder or a folder
+above it, so a relative path works from inside the repo:
 
 ```bash
 codefresh run <pipeline-name> --trigger <trigger-name> -b <branch> -s <full-sha> \

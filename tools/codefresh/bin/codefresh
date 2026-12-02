@@ -39,8 +39,9 @@ esac
 # 1 MB). When the caller of a hung `logs` dies, the container keeps running, because nothing tells
 # it to stop (some ran for days). So `logs` runs under busybox's `timeout` inside the container,
 # where the limit holds even when the docker client is killed: 120 s for a plain `logs`, and 3600 s
-# with `-f`, which follows a running build to its end (deploys take about 25 min). `timeout` prints
-# nothing when it stops the CLI; the exit code is 143, or 137 if it had to kill it.
+# with `-f`, which follows a running build to its end (deploys take about 25 min). `timeout` sends
+# SIGALRM, which nothing else sends the CLI, so exit code 142 means the limit stopped it, and the
+# wrapper then says so on stderr, since `timeout` prints nothing.
 # `--init` makes tini PID 1: busybox `timeout` hands PID 1 to the program it runs, and the kernel
 # ignores signals to PID 1 that the program doesn't handle, so without it nothing is stopped.
 limit_flags=()
@@ -51,12 +52,23 @@ if [[ "${1:-}" == logs ]]; then
     [[ "${arg}" == -f ]] && seconds=3600
   done
   limit_flags=(--init --entrypoint timeout)
-  command=(-s TERM -k 10 "${seconds}" codefresh "$@")
+  command=(-s ALRM -k 10 "${seconds}" codefresh "$@")
 fi
 
 # The ${...+...} form keeps an empty array from tripping `set -u` in macOS's bash 3.2
-exec docker run --rm ${tty_flag[@]+"${tty_flag[@]}"} ${limit_flags[@]+"${limit_flags[@]}"} \
-  --env TZ="${TZ:-$(readlink /etc/localtime | sed 's|.*/zoneinfo/||')}" \
-  --volume "${HOME}/.cfconfig:/root/.cfconfig:ro" \
-  ${workdir_flags[@]+"${workdir_flags[@]}"} \
-  codefresh/cli ${command[@]+"${command[@]}"}
+docker_command=(docker run --rm ${tty_flag[@]+"${tty_flag[@]}"} ${limit_flags[@]+"${limit_flags[@]}"}
+  --env TZ="${TZ:-$(readlink /etc/localtime | sed 's|.*/zoneinfo/||')}"
+  --volume "${HOME}/.cfconfig:/root/.cfconfig:ro"
+  ${workdir_flags[@]+"${workdir_flags[@]}"}
+  codefresh/cli ${command[@]+"${command[@]}"})
+
+if [[ "${1:-}" != logs ]]; then
+  exec "${docker_command[@]}"
+fi
+
+status=0
+"${docker_command[@]}" || status=$?
+if [[ "${status}" -eq 142 ]]; then
+  echo "codefresh: stopped \`logs\` after ${seconds} s. A build that is still running or waiting for approval can make it wait forever, so check its status with \`codefresh get builds <build-id> -o json\` and read its logs once it has finished." >&2
+fi
+exit "${status}"

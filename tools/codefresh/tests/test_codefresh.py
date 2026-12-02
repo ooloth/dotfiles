@@ -9,8 +9,9 @@ Run with: uv run tools/codefresh/tests/test_codefresh.py
 
 Each test runs the wrapper under /bin/bash (bash 3.2 on a Mac) with a throwaway HOME and a `docker`
 stub on PATH.
-The stub answers `docker info` so the wrapper thinks Docker is running, and records the arguments of
-every other call separated by NUL bytes, so no test starts a container.
+The stub answers `docker info` so the wrapper thinks Docker is running, records the arguments of
+every other call separated by NUL bytes, so no test starts a container, and exits with DOCKER_EXIT,
+which stands in for the container's exit code.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ WRAPPER = REPO / "tools" / "codefresh" / "bin" / "codefresh"
 DOCKER_STUB = """#!/bin/bash
 [[ "${1:-}" == info ]] && exit 0
 printf '%s\\0' "$@" > "${DOCKER_LOG}"
+exit "${DOCKER_EXIT:-0}"
 """
 
 
@@ -53,17 +55,19 @@ class Wrapper(unittest.TestCase):
         self.repo = self.home / "Repos" / "example-repo"
         self.repo.mkdir(parents=True)
 
-    def docker_args(self, cwd: Path, *args: str) -> list[str]:
-        """Run the wrapper from `cwd` and return the arguments it passed to `docker`."""
-        log = self.root / "docker.log"
+    def run_wrapper(
+        self, cwd: Path, *args: str, docker_exit: int = 0
+    ) -> subprocess.CompletedProcess[str]:
+        """Run the wrapper from `cwd`, with the container exiting `docker_exit`."""
         env = {
             "HOME": str(self.home),
             "PATH": f"{self.stubs}:/usr/bin:/bin",
             "PWD": str(cwd),
             "TZ": "UTC",
-            "DOCKER_LOG": str(log),
+            "DOCKER_LOG": str(self.root / "docker.log"),
+            "DOCKER_EXIT": str(docker_exit),
         }
-        result = subprocess.run(
+        return subprocess.run(
             ["/bin/bash", str(WRAPPER), *args],
             cwd=cwd,
             env=env,
@@ -71,8 +75,12 @@ class Wrapper(unittest.TestCase):
             text=True,
             check=False,
         )
+
+    def docker_args(self, cwd: Path, *args: str) -> list[str]:
+        """Run the wrapper from `cwd` and return the arguments it passed to `docker`."""
+        result = self.run_wrapper(cwd, *args)
         self.assertEqual(result.returncode, 0, result.stderr)
-        return log.read_text().split("\0")[:-1]
+        return (self.root / "docker.log").read_text().split("\0")[:-1]
 
     def volumes(self, args: list[str]) -> list[str]:
         return [args[i + 1] for i, arg in enumerate(args) if arg == "--volume"]
@@ -117,7 +125,7 @@ class Wrapper(unittest.TestCase):
         self.assertIn("--init", args)
         self.assertEqual(args[args.index("--entrypoint") + 1], "timeout")
         self.assertEqual(
-            self.cli_args(args), ["-s", "TERM", "-k", "10", "120", "codefresh", "logs", "build-1"]
+            self.cli_args(args), ["-s", "ALRM", "-k", "10", "120", "codefresh", "logs", "build-1"]
         )
 
     def test_logs_that_follows_a_build_runs_under_a_one_hour_limit(self) -> None:
@@ -125,8 +133,22 @@ class Wrapper(unittest.TestCase):
             with self.subTest(args=args):
                 docker = self.docker_args(self.repo, *args)
                 self.assertEqual(
-                    self.cli_args(docker), ["-s", "TERM", "-k", "10", "3600", "codefresh", *args]
+                    self.cli_args(docker), ["-s", "ALRM", "-k", "10", "3600", "codefresh", *args]
                 )
+
+    # What the caller sees when the limit stops `logs`
+
+    def test_logs_stopped_by_its_limit_says_so_and_keeps_the_exit_code(self) -> None:
+        for args, seconds in ((["logs", "build-1"], 120), (["logs", "-f", "build-1"], 3600)):
+            with self.subTest(args=args):
+                result = self.run_wrapper(self.repo, *args, docker_exit=142)
+                self.assertEqual(result.returncode, 142)
+                self.assertIn(f"codefresh: stopped `logs` after {seconds} s", result.stderr)
+
+    def test_logs_that_fails_otherwise_prints_nothing_extra(self) -> None:
+        result = self.run_wrapper(self.repo, "logs", "build-1", docker_exit=1)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stderr, "")
 
     def test_other_subcommands_run_with_no_limit(self) -> None:
         args = self.docker_args(self.repo, "get", "builds")
