@@ -350,6 +350,11 @@ gets made too narrowly, and a slice that looks like plumbing still has a type st
 down before the first test. This applies per slice, so a task split into three code slices invokes
 it three times.
 
+**An instruction to act does not waive the design.** "Just make the change", "just do it", "let's do
+it" and every other approval approve the approach and end discussion of it. The slice still gets
+`/design`, presented in full, and the implementation waits for its approval. When the user wants
+speed, the design is short, never absent.
+
 **When the work is on a ticket** (GitHub Issue, Linear, Jira, etc.), **its comments carry the
 reasoning behind the implementation, one step per comment,** so a reviewer can check each step
 without re-deriving it. Before changing work a ticket or PR covers, read its comments again, newest
