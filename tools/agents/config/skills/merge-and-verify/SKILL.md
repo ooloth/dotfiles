@@ -137,10 +137,12 @@ Before merging, report each check that takes judgement, with its result:
   difference nobody can explain is a live observation that no longer holds. A branch behind trunk
   can plan trunk's newer infrastructure changes as reverts, so read the plan after trunk is merged
   in. How to read the stack's plans and runs comes from the repo's docs.
-- **The baseline for each expected effect:** a production reading taken with the query the
-  after-measurement will use, repeated enough to show its noise, each run over a separate window of
-  the same length. One recorded on the ticket, in the design or in the PR's description counts when
-  its query, environment and window length match. Otherwise take it now with `prove-it-works`,
+- **The baseline for each expected effect:** a production reading taken with the method the
+  after-measurement will use, repeated enough to show its noise. Where requests can be replayed,
+  that is the request set the after-measurement will send, each request replayed more than once on
+  the version serving before the merge. Otherwise it is the query, each run over a separate window
+  of the same length. One recorded on the ticket, in the design or in the PR's description counts
+  when its method, environment and sample match. Otherwise take it now with `prove-it-works`,
   since the deploy will erase it. Where nothing serves production traffic, run the design's
   benchmark on the base commit instead. A baseline that cannot be taken stops the merge, under "Stop
   and discuss".
@@ -205,12 +207,15 @@ The watch ends in exactly one of these, and the report names which:
 - **Nothing deploys.**
 - **Pinned or rolled back:** what is serving does not contain the merge and is not an older commit
   still waiting to be replaced.
-- **The deadline passed:** 60 minutes after the PR's `mergedAt` with no other ending.
+- **The deadline passed:** no other ending by the PR's `mergedAt` plus the rollout time the repo's
+  docs give, plus 30 minutes, or plus 60 minutes when they give none.
 - **Repeated errors** reading a stage, after a retry and the obvious alternatives.
 
 A check that can't read a stage never reports "still rolling out". The deadline ends only a watch
 that is still waiting: a watch started after it still checks once, and reports whatever that check
-finds.
+finds. A rollout time the docs give only loosely, such as "hours" or a time per pod, counts as
+given: it is the longest recent rollout the deploy's own records show, such as the last nightly
+restart.
 
 Read remote state through `gh` and each provider's own CLI or API. Don't `git fetch` or otherwise
 change a local clone to read it.
@@ -228,21 +233,24 @@ unchanged except for any reference to the local evidence folder, which teammates
 the line naming the folder, and each file name cited from it. Change nothing in any deployed
 environment.
 
-For each expected effect, run the baseline's query again, as many times as the baseline ran. Each
-run covers its own window, which starts after the change began serving and matches the baseline's
-window in length, and in hours of the day where traffic varies by hour. Where nothing deploys, run
-the benchmark on the merge commit on the machine that ran the baseline. When the last window closes
-more than an hour from now, post the report with that row marked *not measured yet*, naming the
-time and the query, and schedule a one-shot `CronCreate` at that time whose prompt says to measure
-the row and continue this run. Where `CronCreate` doesn't exist, give the user the query and the
-time instead. A query written over a relative window, such as "the last 24h", is run with each
-window's fixed start and end. `CronCreate` fires only while this session runs, so the final
-message says the session must stay open until then. A *not measured yet* row holds everything
-after posting until it is measured: the close, "The epilogue" and its Slack message, the
-production-watch offer, "Updating the backlog" and every cleanup offer. Until then the final message
-names the pending row and when it will be measured. The check that measures it posts the completed
-table as a further comment on the report's destination, with every check in "Posting the report",
-and that comment counts as part of the report; then the run carries on from "Watching production".
+For each expected effect, measure an equivalent sample: the same requests or the same mix of
+request types and sizes, taken as soon as the change serves. Prefer replaying identical requests,
+recorded before and after, over waiting for organic traffic. Use calendar windows only where
+nothing can be replayed. There, run the baseline's query again, as many times as the baseline ran.
+Each run covers its own window, which starts after the change began serving and matches the
+baseline's window in length, and in hours of the day where traffic varies by hour. Where nothing
+deploys, run the benchmark on the merge commit on the machine that ran the baseline. When the last
+window closes more than an hour from now, post the report with that row marked *not measured yet*,
+naming the time and the query, and schedule a one-shot `CronCreate` at that time whose prompt says
+to measure the row and continue this run. Where `CronCreate` doesn't exist, give the user the query
+and the time instead. A query written over a relative window, such as "the last 24h", is run with
+each window's fixed start and end. `CronCreate` fires only while this session runs, so the final
+message says the session must stay open until then. A *not measured yet* row holds everything after
+posting until it is measured: the close, "The epilogue" and its Slack message, the production-watch
+offer, "Updating the backlog" and every cleanup offer. Until then the final message names the
+pending row and when it will be measured. The check that measures it posts the completed table as a
+further comment on the report's destination, with every check in "Posting the report", and that
+comment counts as part of the report; then the run carries on from "Watching production".
 
 Add a "Measured effect" table to the report, one row per outcome: the baseline, the result, the
 delta, the noise, the windows each side covered, the expected range, the gap between the estimate

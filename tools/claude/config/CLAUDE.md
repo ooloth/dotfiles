@@ -727,14 +727,21 @@ Skip and say nothing if execution went smoothly.
 - Slack (the Slack MCP tools) - NEVER call a Slack tool, reads included, without first invoking the
   `use-slack` skill
 - YouTube - NEVER read a YouTube video's content without first invoking the `use-youtube` skill
-- **Doing something later in this session:** a one-shot `CronCreate` at the wall-clock time, on a
-  minute other than :00 or :30, with the whole instruction in its prompt. It fires only while this
-  Claude Code process is running and idle, and nothing limits how far ahead it can be set. Report
-  the next run time `CronCreate` or `CronList` prints. A wait of more than about an hour lets idle
-  compaction summarize the conversation first (`idleCompaction` in the settings reference), so when
-  the full context matters, add one-shot checks at most 45 minutes apart that change nothing. Work
-  that must run after the session closes is a cloud scheduled task (`/schedule`). A
-  `ScheduleWakeup` belongs to `/loop` and waits at most an hour.
+- **Waiting on something.** Before telling the user that a step has to wait, or asking whether to
+  keep waiting, pick the cheapest tool that will bring you back on your own:
+  - **Wait for a known event:** use `Monitor` on a command that prints when it happens, such as
+    `kubectl rollout status` or `gh event listen`. It wakes you the moment the event happens, with
+    no polling.
+  - **Check again at a time:** use a one-shot `CronCreate` with the whole instruction in its
+    prompt, on a minute other than :00 or :30. It fires only while this process runs and is idle,
+    and it can be set any distance ahead. For waits over about an hour, add checks at most 45
+    minutes apart that change nothing, so idle compaction keeps the context.
+  - **Run after the session closes:** use a cloud scheduled task (`/schedule`).
+  - **Inside `/loop` only:** use `ScheduleWakeup`, which waits at most an hour.
+
+  A wait you can schedule is never a reason to stop or to ask. Schedule it and say when it fires.
+  Ask only when the wait outlasts what the session can keep alive, or when the measurement could be
+  taken sooner by a different method, such as replaying requests instead of waiting for traffic.
 - `tmux` - use for background jobs instead of `run_in_background` or `&`, and to test interactive
   programs (TUIs, REPLs). This is often the only way to visually verify an interactive program
   without asking the user to do it:
