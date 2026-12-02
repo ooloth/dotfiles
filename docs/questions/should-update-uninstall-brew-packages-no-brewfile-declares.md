@@ -109,3 +109,10 @@ Nothing here is settled until it graduates into a decision record.
   --file=tools/homebrew/Brewfile.generated` ran cleanly and exited 0. It listed 39 formulae, 6
   casks, 10 taps and 5 VS Code extensions to remove, and 1 broken link. The `spacectl` error from
   2026-10-01 is gone, since `tools/spacectl/Brewfile` now declares its tap and cask on work.
+- *Measured (2026-11-30, work laptop):* the `brew autoremove` in `u` uninstalled `python@3.13`,
+  which no Brewfile declares and no formula needed any more. The uv tool environments for `keyring`
+  and a work CLI had been built on it, so both stopped running, and every later uv install from the
+  work index failed with `Incomplete credentials`, because uv gets its token from `keyring`. Like
+  `terminal-notifier`, something a tool needs at runtime was removable because Homebrew didn't know
+  about the dependency. Both were reinstalled on a uv-managed Python. #355 tracks keeping `u` from
+  breaking them again.
