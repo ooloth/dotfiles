@@ -111,8 +111,8 @@ turn as its questions, except a fix that edits a file "These stop the loop" list
 It approves nothing beyond them. Another is `merge-and-verify`, which starts
 only on my own words: a
 typed `/merge-and-verify`, a message of mine asking to merge one PR or saying I merged one, or my
-approval of that PR's merge in an orchestrator's session. Its description lists what does not start
-it. Invoking it
+approval of that PR's merge in a session driving a goal with `achieve-goal`, given ahead of time for
+when its turn comes included. Its description lists what does not start it. Invoking it
 approves the steps its "What invoking this skill approves" section lists, and nothing beyond them.
 The third is `create-pr`: invoking it approves the one-line comment it posts linking the new PR on
 its ticket, and nothing beyond that. The fourth is `review-code` on a PR a bot opened: my answer
@@ -350,6 +350,11 @@ gets made too narrowly, and a slice that looks like plumbing still has a type st
 down before the first test. This applies per slice, so a task split into three code slices invokes
 it three times.
 
+**An instruction to act does not waive the design.** "Just make the change", "just do it", "let's do
+it" and every other approval approve the approach and end discussion of it. The slice still gets
+`/design`, presented in full, and the implementation waits for its approval. When the user wants
+speed, the design is short, never absent.
+
 **When the work is on a ticket** (GitHub Issue, Linear, Jira, etc.), **its comments carry the
 reasoning behind the implementation, one step per comment,** so a reviewer can check each step
 without re-deriving it. Before changing work a ticket or PR covers, read its comments again, newest
@@ -471,7 +476,10 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      `PR 123 (alice): review-code`, with the PR author's login in the parentheses, and a tmux
      window as `pr-573-review-code`. Give the reviewer the PR and nothing from this session.
    - **Starting the review ends this session's part in the work.** This session does not read,
-     verify, summarise or relay the reviewer's findings, and does not wait for them.
+     verify, summarise or relay the reviewer's findings, and does not wait for them. A session
+     driving a goal with `achieve-goal` is the exception to this bullet and the next: it reads and
+     judges each review as that skill says, briefs each review with the user's own bar for it, and
+     carries on until the goal is done.
    - **The message that starts the review is the handoff.** It names the review tab, makes step
      11's offer, and then runs `wrap-up-session`, so the user can see whether this session can be
      closed. The review it starts belongs to the review session, so it is not one of this session's
@@ -701,12 +709,19 @@ Skip and say nothing if execution went smoothly.
 ## Available CLI Tools
 
 - `gh` - NEVER run a `gh` command without first invoking the `use-gh` skill
-- `rex` - NEVER run a `rex` command without first invoking the `use-rex` skill
+- `rex` - NEVER run a `rex` command, or start a Claude Code session in another Rex tab or pane,
+  without first invoking the `use-rex` skill
 - `orca` - NEVER run an `orca` command without first invoking the `use-orca` skill. When
-  `ORCA_AGENT_SESSION_ID` is set, also invoke it before using a browser, starting workers, creating
-  a worktree or opening a session, and follow it over this file for those acts. In Orca's chat,
-  never fence Markdown I am meant to read, such as a table, a report or a draft, because the chat
-  renders nothing inside a code fence. Code and commands stay fenced.
+  `ORCA_AGENT_SESSION_ID` or `ORCA_PANE_KEY` is set, also invoke it before using a browser,
+  starting workers, creating a worktree or opening a session, and follow it over this file for
+  those acts. In Orca's chat, never fence Markdown I am meant to read, such as a table, a report or
+  a draft, because the chat renders nothing inside a code fence. Code and commands stay fenced.
+  Orca's chat sets `ORCA_AGENT_SESSION_ID`, and a terminal pane, which sets only `ORCA_PANE_KEY`,
+  fences as usual. The exception is a draft for approval that holds a link, an image, HTML or a
+  Slack mention: fence it, because rendering hides a link's address, fetches an image and drops
+  HTML and `<@U…>` mentions, so I would not see what will be posted. When neither variable is set,
+  load the `orca-cli` or `orchestration` skill only to run an `orca` command, whatever their
+  descriptions say.
 - Jira (the Atlassian MCP tools and `acli`) - NEVER call a Jira tool, reads included, without first
   invoking the `use-jira` skill
 - Slack (the Slack MCP tools) - NEVER call a Slack tool, reads included, without first invoking the
