@@ -458,7 +458,8 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
    there to deal with findings, so its routine marks it ready, labelled `author:agent`, and my
    review of the PR takes the self-review's place.
    - **Once every slice this session will complete is committed and its draft PR is open, start
-     the review without asking; don't run it yourself.** The review comes before shipping, not
+     the review without asking, unless this session's commits answer a review's findings; don't
+     run it yourself.** The review comes before shipping, not
      after each slice, so thin slices don't each wait on one. Open a fresh session in whichever
      terminal encloses this one, and `TMUX` decides first, because tmux started inside a Rex pane
      inherits `REX_BLOCK` while the windows the user sees are tmux's. When `TMUX` is set, open a
@@ -478,7 +479,8 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      Open items.
    - **A change gets one review round.** A session whose commits answer a review's findings starts
      no further review of them. Its fixes ship on its own checks and manual verification, because
-     each fresh review finds something and so never ends the rounds by itself. A rework along a
+     each fresh review finds something and so never ends the rounds by itself. Such a session still
+     makes step 11's offer and runs `wrap-up-session` in its last message. A rework along a
      review's `rethink` verdict is the exception: it replaces the approach the review judged rather
      than answering its findings, so it is a new change and gets its own review round.
 10. Repeat for the remaining changes
@@ -600,7 +602,9 @@ a task's approach and design, carry it to a draft PR without stopping for me in 
    the others, rather than waiting for an earlier one to merge. Every PR in the set starts with
    the merge order, as `write-pr-description` says, so the order lives in the PRs and not in
    who opened what when.
-4. **Start the independent review** as step 9 of "Work in Small Steps" describes. CI and the
+4. **Start the independent review** as step 9 of "Work in Small Steps" describes, unless this
+   session's commits answer a review's findings, which ship on their own checks as "A change gets
+   one review round" says. CI and the
    review run on the draft, and I review the PR with both in front of me.
 
 **These stop the loop wherever they come up, and wait for my approval:**

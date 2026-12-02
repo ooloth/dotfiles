@@ -55,6 +55,14 @@ replace the old ones" is not a reason; one property at a time is.
 
 ## Should
 
+**State that outlives a test is reset in one place every test runs under.**
+Module globals, process-lifetime caches and singletons that tests change are reset before each test,
+and put back after it, by one shared fixture or hook, such as an autouse fixture in the root test
+configuration. A reset written into one test file protects only that file, so a test elsewhere that
+changes the same state passes or fails depending on which test ran before it, and the suite's usual
+order hides the failure. A test that changes the state again partway through, such as a second
+startup in one test, resets it there and says why beside the reset.
+
 **Test names describe behavior in domain terms.**
 A test name is documentation — it states what the system does in language the domain recognizes.
 `subscription_expires_after_trial_period` is domain documentation. `process_user_data` is not. A
