@@ -194,6 +194,19 @@ capture can pass while the app writes a value it means to keep out, and fail whe
 formatter correctly removes one. So the test formats each captured record with the app's formatter,
 or reads what the running process wrote.
 
+**A check that a process stops on a signal starts it with the signal settings the platform gives
+it.**
+A process that runs as PID 1 in a container, as one started from an exec-form command does, is not
+stopped by SIGTERM unless it installs a handler, because the kernel ignores a signal sent to a
+namespace's init process that the process does not handle. Started as an ordinary child of a test,
+the same process is killed by SIGTERM's default action, so the check passes whether or not the
+handler exists, and the pod then waits out its grace period on every stop. So the check starts the
+process with SIGTERM ignored, a setting the process keeps across exec and replaces with any handler
+it installs, or runs it as PID 1 of a namespace of its own. A process that keeps an ignored setting
+it inherits, rather than installing its handler whatever the setting, needs the second. Seen
+2026-12-02 in a work repo, where a smoke test passed a server whose uvicorn handler was blocked,
+and that server took a pod's whole grace period to stop.
+
 ## Consider
 
 **Flakiness risk is minimized.**
