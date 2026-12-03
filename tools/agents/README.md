@@ -12,9 +12,9 @@ this folder holds what they all read. Amp reads it too, in an orb, where
 `~/.agents/standards`, so any harness can load it.
 
 `config/skills/` is linked to both `~/.claude/skills` and
-`~/.agents/skills`, so any harness can load it. Two kinds of third-party skill land in it and are
-gitignored: `synced/`, and Orca's `orca-cli` and `orchestration`, which `tools/orca/update.bash`
-installs from the Orca build on each Mac.
+`~/.agents/skills`, so any harness can load it. Third-party skills land in it too. The ones
+`.gitignore` lists stay out of the repo, and Rex's `rex` stub, which `rex skill setup` writes, is
+tracked.
 
 `check-skills.py` checks every skill in `config/skills/` that git does not ignore against
 `docs/invariants/skills.md`, from `scripts/checks/linting.bash`. `check-skill-rules.py` checks that

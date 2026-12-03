@@ -11,7 +11,8 @@
 # files as current, while a hint lets the session check before relying on it. The hints go in
 # --append-system-prompt-file, which Claude Code combines with a caller's --append-system-prompt,
 # where a second --append-system-prompt would replace the first. A caller's own
-# --append-system-prompt-file would replace the hints the same way.
+# --append-system-prompt-file is read into the same file as the hints, since a second would replace
+# the first.
 #
 # Run with: cc [claude arguments], or ccc to continue the last session. A leading --unattended
 # starts in auto mode on every machine, for a session nobody watches as it starts. A
@@ -220,6 +221,44 @@ main() {
     hints+="$(related_repo_hint "${name}" "${org}/${name}")"$'\n'
   done < <(related_repos "$(basename "${PWD}")")
   if [[ -n "${hints}" ]]; then
+    # A caller's own --append-system-prompt-file, such as a worker's rules, would replace the
+    # hints' file, since Claude Code keeps only the last one, so its text goes in the same file,
+    # before the hints. Arguments after a -- are the prompt, and stay as they are.
+    local callers_text="" passed=() arg path after_dashes=false
+    while [[ $# -gt 0 ]]; do
+      arg="$1"
+      shift
+      path=""
+      if [[ "${after_dashes}" == true ]]; then
+        passed+=("${arg}")
+        continue
+      fi
+      case "${arg}" in
+        --)
+          after_dashes=true
+          passed+=("${arg}")
+          continue
+          ;;
+        --append-system-prompt-file)
+          if [[ $# -gt 0 ]]; then
+            path="$1"
+            shift
+          fi
+          ;;
+        --append-system-prompt-file=*) path="${arg#*=}" ;;
+        *)
+          passed+=("${arg}")
+          continue
+          ;;
+      esac
+      if [[ -z "${path}" || ! -r "${path}" ]]; then
+        refuse "The --append-system-prompt-file passed to this session can't be read (\"${path}\"), so the session would start without it"
+      fi
+      callers_text+="$(cat "${path}")"$'\n\n'
+    done
+    # The guarded expansion keeps an empty list from failing under bash 3.2's set -u
+    set -- ${passed[@]+"${passed[@]}"}
+    hints="${callers_text}${hints}"
     # Read from a pipe on descriptor 3 rather than a file, so no file is left behind once exec
     # replaces this shell; Claude Code reads it once, as it starts. A process substitution written
     # into the array would be closed before exec under bash 5, which `cc` runs on, though not under

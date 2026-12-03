@@ -23,12 +23,14 @@ import pytest
 
 SCRIPT = Path(__file__).with_name("prepare_feedback_session.py")
 
-# The launcher puts a clone's tab in the session named after its origin remote, here widgets.git
+# Every session Rex has, which the script reads to find an open tab by its label
 WORKERS = '{"sessions":[{"session_id":"session:workers","label":"Workers (widgets)"}]}'
+# The session holding the pane the script runs in, where the launcher opens the tab
+PANE_SESSION = "session:pane"
 LABEL = "PR 5 (ooloth): review-pr-comments-converge"
 
 # `session list` prints $REX_SESSIONS, or fails when $REX_LIST_FAILS is set. `window ls` prints
-# $REX_WINDOWS. `window new` prints the JSON the real one prints, or fails when $REX_NEW_FAILS is
+# $REX_WINDOWS, naming the pane's session when the listing doesn't name one. `window new` prints the JSON the real one prints, or fails when $REX_NEW_FAILS is
 # set, without running the tab's command, so no Claude Code starts.
 FAKE_REX = """#!/usr/bin/env python3
 import json, os, sys
@@ -44,7 +46,9 @@ match args[:2]:
             sys.exit(3)
         print(os.environ["REX_SESSIONS"])
     case ["window", "ls"]:
-        print(os.environ.get("REX_WINDOWS", '{"windows":[]}'))
+        listing = json.loads(os.environ.get("REX_WINDOWS", '{"windows":[]}'))
+        listing.setdefault("session_id", "session:pane")
+        print(json.dumps(listing))
     case ["window", "new"]:
         if os.environ.get("REX_NEW_FAILS"):
             print("Error: request timed out", file=sys.stderr)
@@ -196,7 +200,7 @@ def test_a_pr_gets_a_worktree_tracking_its_head_and_a_tab(machine: Machine) -> N
 def test_the_output_names_the_session_the_tab_opened_in(machine: Machine) -> None:
     result = machine.prepare()
     assert result.returncode == 0, result.stderr
-    assert output(result)["session"] == "session:workers"
+    assert output(result)["session"] == PANE_SESSION
 
 
 def test_the_main_checkout_is_left_on_its_branch(machine: Machine) -> None:
