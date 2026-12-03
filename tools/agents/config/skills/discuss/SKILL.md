@@ -257,7 +257,9 @@ sees what was chosen first and how it was chosen right after:
    `~/.agents/standards/documentation.md`, and marks what ties events together across a boundary
    and where anything durable is kept.
 8. `## Deferred ⏳`: only when discussion found something worth doing that this work does not do,
-   such as a fix to a deeper cause that lies outside the ticket, or a bug found on the way.
+   such as a fix to a deeper cause that lies outside the ticket, or a bug found on the way. An item
+   that names a ticket, or says none tracks it, names the one the tracker shows already covering
+   it, found by searching the tracker for its subject.
 9. `## For the later PR 📌`: only when the approach leaves part of this ticket to a later PR. The
    facts found during this discussion that the later PR's author would otherwise have to find
    again or would get wrong: where the code it changes lives and how that code behaves now, what
