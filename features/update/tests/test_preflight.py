@@ -7,47 +7,24 @@ failed update.
 
 Run with: uv run features/update/tests/test_preflight.py
 
-Each test builds a throwaway HOME holding a repo at ~/Repos/ooloth/dotfiles, the install path
-in utils.bash. The repo links in the real tools.bash, preflight.bash and bash utils, and adds fake
-tools whose preflight.bash passes, fails or hangs and whose update.bash leaves a marker file or
-fails. The other scripts `u` always runs, such as mode.bash and the final check, are stubs that
-pass. A
-`curl` stub on PATH stands in for the network check. Everything runs under macOS's own bash 3.2.
+Each test runs `u` in the throwaway HOME from update_home.py and adds fake tools whose
+preflight.bash passes, fails or hangs and whose update.bash leaves a marker file or fails. A `curl`
+stub on PATH stands in for the network check.
 """
 
 from __future__ import annotations
 
-import os
-import subprocess
+import sys
 import tempfile
-import time
 import unittest
 from dataclasses import dataclass
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
+# Running as a script puts this folder on the import path; pytest's importlib mode does not
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-LINKED = [
-    "tools/bash/utils.bash",
-    "tools/bash/private-env.bash",
-    "tools/macos/utils.bash",
-    "features/update/tools.bash",
-    "features/update/preflight.bash",
-]
+from update_home import PASS, UpdateHome  # noqa: E402  (from the folder inserted above)
 
-PASS = "#!/usr/bin/env bash\nexit 0\n"
-
-# The scripts a full `u` runs before and after the other tools' updates, as
-# features/update/tools.bash lists them
-ALWAYS_RUN = [
-    "features/update/mode.bash",
-    "features/update/symlinks.bash",
-    "tools/uv/update.bash",
-    "tools/node/update.bash",
-    "tools/claude/update.bash",
-    "tools/homebrew/update.bash",
-    "features/check/dotfiles.bash",
-]
 HANG = "#!/usr/bin/env bash\nsleep 30\n"
 
 
@@ -81,34 +58,19 @@ class Run:
     seconds: float
 
 
-class FakeHome:
+class FakeHome(UpdateHome):
     def __init__(self, root: Path, *, network_up: bool = True) -> None:
-        self.home = root
-        self.repo = root / "Repos/ooloth/dotfiles"
-        for path in LINKED:
-            target = self.repo / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.symlink_to(REPO / path)
-        self.bin = root / "bin"
-        self.bin.mkdir()
-        curl = self.bin / "curl"
-        curl.write_text(f"#!/bin/sh\nexit {0 if network_up else 6}\n")
-        curl.chmod(0o755)
+        super().__init__(root)
+        self.stub("curl", f"exit {0 if network_up else 6}\n")
         self.markers = root / "updated"
         self.markers.mkdir()
-        for path in ALWAYS_RUN:
-            stub = self.repo / path
-            stub.parent.mkdir(parents=True, exist_ok=True)
-            stub.write_text(PASS)
 
     def slow_polls(self) -> None:
         # Stands in for a busy machine: each 0.1 s poll takes 0.6 s, while a hung check's
         # `sleep 30` still lasts 30 s. A deadline that counted its 50 polls would also end at 30 s,
         # by which time the hung check has finished on its own, so the test would fail on the
         # missing "timed out" before it reached the 20 s bound.
-        sleep = self.bin / "sleep"
-        sleep.write_text('#!/bin/sh\n[ "$1" = 0.1 ] && exec /bin/sleep 0.6\nexec /bin/sleep "$@"\n')
-        sleep.chmod(0o755)
+        self.stub("sleep", '[ "$1" = 0.1 ] && exec /bin/sleep 0.6\nexec /bin/sleep "$@"\n')
 
     def tool(self, name: str, preflight: str | None, *, update_fails: bool = False) -> None:
         folder = self.repo / "tools" / name
@@ -125,20 +87,12 @@ class FakeHome:
         return self._run("features/update/preflight.bash", *args)
 
     def _run(self, script: str, *args: str) -> Run:
-        env = {**os.environ, "HOME": str(self.home), "PATH": f"{self.bin}:{os.environ['PATH']}"}
-        start = time.monotonic()
-        result = subprocess.run(
-            ["/bin/bash", str(self.repo / script), *args],
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        finished = self.run(script, *args)
         return Run(
-            status=result.returncode,
-            output=result.stdout + result.stderr,
+            status=finished.status,
+            output=finished.output,
             updated={p.name for p in self.markers.iterdir()},
-            seconds=time.monotonic() - start,
+            seconds=finished.seconds,
         )
 
 

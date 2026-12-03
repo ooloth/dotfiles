@@ -47,11 +47,6 @@ observations about typical practice.
   what each platform already ships, such as the zsh, luajit and newer jq that `.agents/setup` adds
   for an Amp orb, so `scripts/check.bash` passes in CI and in an Amp orb. A tool a check starts or
   stops needing changes in both, and in its tool's Brewfile.
-- Only `tools/homebrew/update.bash`, for `Brewfile.generated`, and `features/update/tools.bash`,
-  for one tool's Brewfile under `u <tool>`, run `brew bundle` or `brew upgrade`. A tool's
-  `update.bash` runs neither, because by the time a full `u` reaches it the homebrew step has
-  bundled and upgraded every Brewfile, and `u <tool>` bundles the tool's Brewfile before it runs.
-  `features/update/tests/test_tools.py` checks every `tools/*/update.bash`.
 - A `preflight.bash` only checks and changes nothing. `features/update/preflight.bash` runs
   every one before `u` updates anything, so a check that wrote something would write on every
   run, including runs that then stop.

@@ -8,7 +8,7 @@ source "${DOTFILES}/tools/@new/utils.bash" # source last to avoid env var overri
 
 # TODO: change update command + version command. A brew tool needs no update.bash: `u` bundles
 # its Brewfile, and an update.bash never runs `brew bundle` or `brew upgrade`
-# (docs/invariants/tools.md).
+# (features/update/tests/test_tools.py).
 update_and_symlink \
   "${TOOL_LOWER}" \
   "${TOOL_UPPER}" \

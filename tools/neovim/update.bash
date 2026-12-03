@@ -47,7 +47,7 @@ check_tflint_on_path() {
 }
 
 # Neovim and the Brewfile's language servers are bundled before this runs, by the homebrew step in
-# a full `u` or by `u neovim` (docs/invariants/tools.md)
+# a full `u` or by `u neovim` (features/update/tests/test_tools.py)
 info "${TOOL_EMOJI} Updating ${TOOL_LOWER}"
 
 # install.bash clones the config.nvim repo the nvim-ide config loads

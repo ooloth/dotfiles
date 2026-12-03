@@ -6,8 +6,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/../../tools/bash/utils.bash"
 
 # Updates one tool: bundles its Brewfile, then runs its update.bash, or its link.bash when it has no
 # update.bash, because an update.bash runs its own link step. A full run bundles every Brewfile in
-# the homebrew step instead, so no update.bash bundles (docs/invariants/tools.md). A failed bundle
-# doesn't stop the update, as in a full run, but fails the result.
+# the homebrew step instead, so no update.bash bundles (features/update/tests/test_tools.py). A
+# failed bundle doesn't stop the update, as in a full run, but fails the result.
 update_one_tool() {
   local tool="$1"
   local folder="${DOTFILES}/tools/${tool}"

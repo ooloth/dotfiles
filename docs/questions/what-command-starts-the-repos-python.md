@@ -235,8 +235,8 @@ Nothing here is settled until it graduates into a decision record. Every *Measur
   `astral-sh/setup-uv`.
 - *Sourced:* the tool folders with hyphens or a leading digit in their names (`1password`,
   `carbon-copy-cloner`, `google-chrome`, `terminal-notifier`, `vimium-c`) hold no scripts.
-- *Sourced:* of the 27 `update.bash` files under `tools/`, counting the `@new` template, 4 call
-  `update_and_symlink` (neovim, node, uv and `@new`).
+- *Sourced:* of the 18 `update.bash` files under `tools/`, counting the `@new` template, 3 call
+  `update_and_symlink` (node, uv and `@new`).
 - *Sourced:* run from a copy, `update_and_symlink` skips its link step (`run_link_step` in
   `tools/bash/utils.bash`), so a bash test of it needs a fake `HOME` only when it checks the
   links.

@@ -7,46 +7,26 @@
 
 Run with: uv run features/update/tests/test_tools.py
 
-Each test builds a throwaway HOME holding a repo at ~/Repos/ooloth/dotfiles, the install path in
-utils.bash, links in the real tools.bash, preflight.bash and bash utils, and adds a fake tool with
-any of a Brewfile, an update.bash and a link.bash. A `brew` stub on PATH records each call, and the
-fake update.bash and link.bash leave a marker file, so a test reads which steps ran and in what
-order. A `curl` stub stands in for preflight's network check. Everything runs under macOS's own
-bash 3.2, the way CI does.
+Each test runs `u` in the throwaway HOME from update_home.py and adds a fake tool with any of a
+Brewfile, an update.bash and a link.bash. A `brew` stub on PATH records each call, and the fake
+update.bash and link.bash each append a line to one log, so a test reads which steps ran and in what
+order. A `curl` stub stands in for preflight's network check.
 """
 
 from __future__ import annotations
 
-import os
 import re
-import subprocess
+import sys
 import tempfile
 import unittest
 from dataclasses import dataclass
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
+# Running as a script puts this folder on the import path; pytest's importlib mode does not
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-LINKED = [
-    "tools/bash/utils.bash",
-    "tools/bash/private-env.bash",
-    "tools/macos/utils.bash",
-    "features/update/tools.bash",
-    "features/update/preflight.bash",
-]
+from update_home import REPO, UpdateHome  # noqa: E402  (from the folder inserted above)
 
-# The scripts a full `u` runs before and after the other tools' updates, as tools.bash lists them
-ALWAYS_RUN = [
-    "features/update/mode.bash",
-    "features/update/symlinks.bash",
-    "tools/uv/update.bash",
-    "tools/node/update.bash",
-    "tools/claude/update.bash",
-    "tools/homebrew/update.bash",
-    "features/check/dotfiles.bash",
-]
-
-PASS = "#!/usr/bin/env bash\nexit 0\n"
 FAIL = "#!/usr/bin/env bash\necho 'preflight says no' >&2\nexit 1\n"
 
 
@@ -58,33 +38,17 @@ class Run:
     steps: list[str]
 
 
-class FakeHome:
+class FakeHome(UpdateHome):
     def __init__(self, root: Path) -> None:
-        self.home = root
-        self.repo = root / "Repos/ooloth/dotfiles"
-        for path in LINKED:
-            target = self.repo / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.symlink_to(REPO / path)
-        for path in ALWAYS_RUN:
-            stub = self.repo / path
-            stub.parent.mkdir(parents=True, exist_ok=True)
-            stub.write_text(PASS)
+        super().__init__(root)
         self.log = root / "steps.log"
         self.log.touch()
-        self.bin = root / "bin"
-        self.bin.mkdir()
-        self._stub("curl", "exit 0\n")
+        self.stub("curl", "exit 0\n")
         self.brew_status = 0
         self._write_brew()
 
-    def _stub(self, name: str, body: str) -> None:
-        stub = self.bin / name
-        stub.write_text("#!/bin/sh\n" + body)
-        stub.chmod(0o755)
-
     def _write_brew(self) -> None:
-        self._stub("brew", f"echo \"brew $*\" >> '{self.log}'\nexit {self.brew_status}\n")
+        self.stub("brew", f"echo \"brew $*\" >> '{self.log}'\nexit {self.brew_status}\n")
 
     def brew_fails(self) -> None:
         self.brew_status = 1
@@ -116,17 +80,10 @@ class FakeHome:
         return folder
 
     def u(self, *args: str) -> Run:
-        env = {**os.environ, "HOME": str(self.home), "PATH": f"{self.bin}:{os.environ['PATH']}"}
-        result = subprocess.run(
-            ["/bin/bash", str(self.repo / "features/update/tools.bash"), *args],
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        finished = self.run("features/update/tools.bash", *args)
         return Run(
-            status=result.returncode,
-            output=result.stdout + result.stderr,
+            status=finished.status,
+            output=finished.output,
             steps=self.log.read_text().splitlines(),
         )
 
@@ -216,16 +173,21 @@ class FullRunTest(unittest.TestCase):
 
 class OnlyTheDispatcherBundlesTest(unittest.TestCase):
     def test_no_tools_update_script_bundles_or_upgrades(self) -> None:
-        # docs/invariants/tools.md: the homebrew step bundles and upgrades every Brewfile in a full
-        # run, and tools.bash bundles one tool's Brewfile for `u <tool>`
+        """No tools/*/update.bash but homebrew's runs `brew bundle` or `brew upgrade`. A full `u`
+        bundles every tool's Brewfile once, through Brewfile.generated in the homebrew step, and
+        `u <tool>` bundles that tool's Brewfile in tools.bash, so a bundle in a tool's update.bash
+        only repeats work, about 5.5 s each time (commit 58bfab74).
+        """
         brew_step = re.compile(r"\bbrew\s+(bundle|upgrade)\b")
+        scripts = sorted(REPO.glob("tools/*/update.bash"))
+        self.assertTrue(scripts, "found no tools/*/update.bash to check")
         offenders = [
             str(path.relative_to(REPO))
-            for path in sorted(REPO.glob("tools/*/update.bash"))
-            if path.parent.name not in ("homebrew", "@archive")
+            for path in scripts
+            if path.parent.name != "homebrew"
             and any(
                 brew_step.search(line) and not line.lstrip().startswith("#")
-                for line in path.read_text().splitlines()
+                for line in path.read_text(encoding="utf-8").splitlines()
             )
         ]
         self.assertEqual(offenders, [])
