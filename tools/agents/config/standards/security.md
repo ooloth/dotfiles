@@ -164,6 +164,17 @@ operation could each read a different one. Auth checks are not bypassable by omi
 or header, or by skipping a step of a sign-in that has several, such as a second factor. A check
 that cannot reach an answer, such as one whose permission service times out, refuses.
 
+**A service behind an identity proxy takes a user's identity only from the proxy's signed assertion,
+and verifies that assertion itself.**
+A header or cookie that names a user, with no signature the service checks, can be sent by any
+caller that reaches the service without passing through the proxy, such as another workload on the
+same cluster or a port-forward. So the service verifies the assertion's signature against the
+proxy's published keys, with the algorithm pinned rather than read from the token, and with its own
+host as the audience, because a proxy usually signs every route's assertions with one key. A
+request without a valid assertion is treated as anonymous, never identified some other way. A
+network rule that admits only the proxy narrows who can try, but checks no identity, so it is a
+second layer rather than a replacement.
+
 **A statement of who can reach a resource counts every way to become an identity that holds
 access.**
 A grant names an identity, and anyone who can act as that identity reaches what it reaches: by
