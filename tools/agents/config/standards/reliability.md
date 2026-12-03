@@ -37,22 +37,25 @@ person acts, such as a program given the terminal, or for the life of the
 process, such as a server waiting for its next connection, is outside this
 claim where the code says that it is one.
 
-**A limit on work another process runs is enforced where the work runs, between a floor and a
-ceiling.**
-Everything has a limit, as TigerStyle puts it, so every limit has two edges. Its floor is the
-longest run the work legitimately takes, measured rather than guessed, so the limit cuts off only
-work that has gone wrong. Its ceiling is how long the work may hold resources after nobody is
-waiting for it. A limit held only by the caller, such as a timer in a client that starts a container
-or a remote job, ends when the caller does. A caller killed outright, for instance by its own
-supervisor's timeout, never gets to stop the work, which then runs on with nothing left to stop it.
-So the container, child process or job runs under a deadline of its own, and any limit the caller
-keeps is longer, as the claim on supervised operations requires. Inside a container, the program
-that enforces the deadline does not run as PID 1, because the kernel drops signals to a PID 1 that
-has no handler for them, and the deadline then stops nothing. When the deadline fires, the caller
-can tell it apart from other failures and says which limit was reached. Seen 2026-12-02: a wrapper
-ran a CLI's log command in a container with no limit, the command never returned for builds that
-had not finished, and eight containers whose callers had died were still running, the oldest for
-eight days.
+**Work that can outlive its caller runs under a deadline enforced where it runs.**
+A timer held only by the caller, such as one in a client that starts a
+container or submits a remote job, ends when the caller does. A caller killed
+outright, such as by its own supervisor's timeout, never gets to stop the work,
+and work its death does not reach, such as a container, a detached process or a
+remote job, runs on. So that work runs under a deadline of its own, and the
+caller's timeout, which the claim on calls that wait requires, is longer, as
+the Should on supervised operations describes. Inside a container, the process
+the deadline signals is not PID 1. The kernel delivers a signal to PID 1 only
+when PID 1 has a handler for it, except SIGKILL and SIGSTOP sent from outside
+the container, and no handler can catch SIGKILL, so a deadline inside the
+container that signals PID 1 cannot force it to stop. An init process that runs
+as PID 1, such as one the container runtime adds, keeps the work off it. When
+the deadline fires, the work leaves a record where it runs, such as a log line
+or an exit status the platform keeps, because the caller that would have
+reported it may be gone. Work with no expected end, such as a stream, has a
+limit on how long it may stay silent instead, and work meant to last until a
+person acts or for the life of the process is outside this claim where the code
+says that it is one.
 
 **A timeout is measured by the clock, not by counting.**
 A deadline compares elapsed time with a limit. A loop that stops after a fixed
@@ -289,6 +292,8 @@ never did.
 
 - Source files that wait on something outside the process, such as a network
   request, a database query, a subprocess or a lock another process holds
+- Code and configuration that start work in another process or on another
+  system, and what stops that work
 - Queue consumers, scheduled jobs and the code that handles a stop signal
 - Code and configuration that accept work from outside, such as request
   handlers and their limits on concurrency and queue length
