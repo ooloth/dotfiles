@@ -127,6 +127,14 @@ still fails, or a later break appears to pass. So a run that breaks code on purp
 repo, where restoring `"_("` over a same-length break left four tests failing against the restored
 code.
 
+**A package that checks its invariants with `assert` refuses to import when assertions are
+stripped.**
+Python removes every `assert` under `-O`, `-OO` or `PYTHONOPTIMIZE`, so the package's top-level
+`__init__.py` raises when `__debug__` is false, and a test imports the package under `-O` and
+expects the refusal. `assert` then narrows types for the type checker and runs wherever the package
+runs. A helper function that raises also runs under `-O`, but a type checker learns nothing from
+it.
+
 ## In scope
 
 - Every `.py` file, scripts included
