@@ -13,8 +13,8 @@
 #   skills' tests, but only each tests/test_*.py one folder down, such as tools/<tool>/tests/, has
 #   its inline header installed. Finding no tests/test_*.py fails, and so does a test_*.py one
 #   folder down without a tests/ folder, such as tools/<tool>/test_x.py, which breaks the layout in
-#   decision 001. pytest exits 5 when it collects nothing. importlib mode keeps same-named test files, such as the two
-#   tests/test_update.py, from colliding on import.
+#   decision 001. pytest exits 5 when it collects nothing. importlib mode keeps same-named test files, such as the
+#   several tests/test_update.py, from colliding on import.
 #
 # pytest ignores each file's inline script header, so uv installs each tests/test_*.py file's header
 # with --with-requirements (decision 001's addendum), and a file with no header fails the run. The
