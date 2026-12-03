@@ -269,7 +269,8 @@ From a worktree, the install skips its link step with a note. Once the tool is i
 checkout, make its links with `bash ~/Repos/ooloth/dotfiles/features/update/symlinks.bash {tool}`.
 Rerunning `install.bash` makes none, because it stops early when the tool is already installed.
 
-For a brew tool, install just its Brewfile and confirm the package is there. A cask needs `--cask`,
+For a brew tool, update just that tool, as `CONTRIBUTING.md` says to check a Brewfile, and confirm
+the package is there. A cask needs `--cask`,
 because a plain `brew list --versions` prints nothing for one and exits 1. Name the cask by its
 token alone, such as `tflint` for `terraform-linters/tap/tflint`: with the full name the command
 also prints nothing and exits 1.
@@ -280,7 +281,7 @@ that `u` uses, and refuses third-party packages `u` trusts, so set it first:
 
 ```bash
 export XDG_CONFIG_HOME="${HOME}/.config"
-brew bundle --file=tools/{tool}/Brewfile
+bash features/update/tools.bash {tool}
 brew list --versions {formula}
 brew list --cask --versions {cask}
 ```
@@ -288,10 +289,10 @@ brew list --cask --versions {cask}
 ## Notes
 
 - **Auto-discovery**: `u` runs every `update.bash` under `tools/` (except `@new` and `@archive`)
-  with no registration. `u {tool}` bundles that tool's Brewfile, then runs its `update.bash` and
-  its `link.bash`, whichever it has, so a brew-only tool updates on its own too. An
-  `update.bash` never runs `brew bundle` or `brew upgrade`, which
-  `features/update/tests/test_tools.py` checks.
+  with no registration. `u {tool}` updates one tool, a brew-only one included, as
+  `update_one_tool` in `features/update/tools.bash` describes. An
+  `update.bash` other than `tools/homebrew/update.bash` never runs `brew bundle` or
+  `brew upgrade`, which `features/update/tests/test_tools.py` checks.
   `features/install/tools.bash` only lists `install.bash` files when run for
   every tool, so run a new tool's `install.bash` directly.
 - **Prerequisites**: if the tool's update depends on outside state that would make it fail, such

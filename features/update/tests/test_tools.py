@@ -62,6 +62,7 @@ class FakeHome(UpdateHome):
         update: bool = False,
         link: bool = False,
         update_fails: bool = False,
+        link_fails: bool = False,
         preflight: str | None = None,
     ) -> Path:
         folder = self.repo / "tools" / name
@@ -72,9 +73,8 @@ class FakeHome(UpdateHome):
             body = f"echo 'update {name}' >> '{self.log}'\n" + ("exit 1\n" if update_fails else "")
             (folder / "update.bash").write_text("#!/usr/bin/env bash\n" + body)
         if link:
-            (folder / "link.bash").write_text(
-                f"#!/usr/bin/env bash\necho 'link {name}' >> '{self.log}'\n"
-            )
+            body = f"echo 'link {name}' >> '{self.log}'\n" + ("exit 1\n" if link_fails else "")
+            (folder / "link.bash").write_text("#!/usr/bin/env bash\n" + body)
         if preflight is not None:
             (folder / "preflight.bash").write_text(preflight)
         return folder
@@ -155,10 +155,17 @@ class OneToolTest(unittest.TestCase):
         run = self.home.u("neovim")
         self.assertNotEqual(run.status, 0)
 
+    def test_a_failed_link_step_fails(self) -> None:
+        self.home.tool("agents", link=True, link_fails=True)
+        run = self.home.u("agents")
+        self.assertNotEqual(run.status, 0)
+        self.assertEqual(run.steps, ["link agents"])
+
     def test_a_failed_preflight_runs_nothing(self) -> None:
         self.home.tool("docker-user", brewfile=True, update=True, preflight=FAIL)
         run = self.home.u("docker-user")
         self.assertNotEqual(run.status, 0)
+        self.assertIn("preflight says no", run.output)
         self.assertEqual(run.steps, [])
 
 
