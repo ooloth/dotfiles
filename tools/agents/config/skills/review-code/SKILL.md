@@ -1393,7 +1393,11 @@ callout, which addresses an author.
   there are findings, ask which to fix on the PR's branch, or the rethink choice when the Approach
   verdict is handled as `rethink`. The answer naming the fixes also approves committing them and
   pushing them to the PR's branch, merging trunk in first when the branch conflicts, never rebasing.
-  Recheck the fix commits at the new head, even when the fixes edit source files. Before the push,
+  A fix that adopts a release the review has not checked, such as a newer version than the PR's,
+  checks that release from the registry before anything installs it: its hash, resolved host,
+  publisher, install scripts, new dependencies, `engines`, provenance and publish age, read from the
+  registry without installing it. Nothing installs that release until those checks pass. Recheck the
+  fix commits at the new head, even when the fixes edit source files. Before the push,
   `review_dependency_bump.py` and `gh pr checks` still read the PR's old head, so do every check the
   script makes on the fix commits by hand, for each lockfile entry they change: its hash and
   resolved host against the registry, its publisher, install scripts, new dependencies, `engines`,
@@ -1402,18 +1406,19 @@ callout, which addresses an author.
   judgements on them, including the changelog for a runtime dependency. Run the project's checks and
   tests, then `prove-it-works` on the fix commits' claim, so the changed system runs and not only
   its tests. Step 1a keeps a release off this machine while it is being judged; once the user
-  approves fixing the PR, its head is the user's own change and runs here like one. Run
-  `wrap-up-codebase` on the fix commits, applying its fixes and putting its asks to the user, before
-  anything is pushed. Check the overlapping PRs' heads first, as the paragraph on the user's own PR
-  says. Do not rerun the other review agents: the commits answer this review's findings, and a
-  change gets one review round. Once pushed, run `review_dependency_bump.py` on the PR again and
-  read `gh pr checks`, so the review of the new head rests on the script's report, not only the
-  checks by hand. The pushed head becomes the saved state, along with its base and fresh runs of
-  `base_moved.py` and `overlapping_prs.py`, so the check before posting compares against the PR as
-  pushed and finds no head move from the fix commits or a trunk merge made for them. Then, unless
-  the rethink choice ended the review, draft the review of the new head and ask the posting question
-  below. Its "yes" means Approve, or Comment when the user leaves unfixed a `must` that counts
-  toward the verdict, and that Comment names the `must` in its body.
+  approves fixing the PR and every release the fix adopts has passed those registry checks, its head
+  is the user's own change and runs here like one. Run `wrap-up-codebase` on the fix commits,
+  applying its fixes and putting its asks to the user, before anything is pushed. Check the
+  overlapping PRs' heads first, as the paragraph on the user's own PR says. Do not rerun the other
+  review agents: the commits answer this review's findings, and a change gets one review round. Once
+  pushed, run `review_dependency_bump.py` on the PR again and read `gh pr checks`, so the review of
+  the new head rests on the script's report, not only the checks by hand. The pushed head becomes
+  the saved state, along with its base and fresh runs of `base_moved.py` and `overlapping_prs.py`,
+  so the check before posting compares against the PR as pushed and finds no head move from the fix
+  commits or a trunk merge made for them. Then, unless the rethink choice ended the review, draft
+  the review of the new head and ask the posting question below. Its "yes" means Approve, or Comment
+  when the user leaves unfixed a `must` that counts toward the verdict, and that Comment names the
+  `must` in its body.
 - **When the user cannot push,** ask the posting question below. Its "yes" means Comment, with
   the findings in the body, or under `rethink` with only the approach part.
 
