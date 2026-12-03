@@ -62,15 +62,22 @@ through the resource or module that produces them. A hardcoded ID survives the
 rebuild of the thing it names.
 
 **A grant justified by access to another resource takes its members from that resource's grants.**
-When a principal is given access because it already holds access elsewhere,
-such as reading data built from logs it can already read, naming the principal
-again copies the reason without the link. Removing the original access then
-leaves the second grant in place, and nothing notices. Reading each member from
-the grant it depends on, through an output when the two live in separate
-stacks, keeps them together, and a reference to a removed grant fails the plan.
-Where the two stacks apply separately, the comment on the second grant says
-when a change to the first reaches it. A second grant whose source lives
-outside Terraform says so in a comment.
+When a principal is given access because it already holds access elsewhere, such
+as reading data built from logs it can already read, naming the principal again
+copies the reason without the link. Removing the original access then leaves the
+second grant in place, and nothing notices. Reading each member from the grant
+it depends on, through an output when the two live in separate stacks, keeps
+them together, and a reference to a removed grant fails the plan. Where the two
+stacks apply separately, the comment on the second grant says when a change to
+the first reaches it. A second grant whose source lives outside Terraform says
+so in a comment. A reference to the source grant fails the plan only when the
+grant goes, so the guard also refuses a source grant that gains an IAM
+condition, such as an expiry, which keeps the reference valid while the access
+can end. A precondition that the source grant's `condition` is empty does this.
+It reads a resource rather than configuration, the exception the plan-time guard
+Should below allows for, because a grant's condition can be read only from the
+grant; the condition was known at plan, and the precondition failed it, on
+OpenTofu 1.11.14 and Terraform 1.17.2 with google 8.12.0.
 
 **`for_each` is used over `count` for sets of named things.**
 Removing an element from a `count` list reindexes and recreates everything
@@ -118,8 +125,10 @@ tool version. google 8.1.0 on Terraform 1.17.1 plans a Cloud Run service's liter
 known, but nothing guarantees it, and a precondition whose condition becomes unknown is deferred to
 apply without warning. A guard meant to stop a bad value before anything is created then passes
 every plan and fires only after the resource exists. The guard reads what a plan always knows:
-locals, variables, or the configuration file itself through `file()`. A `terraform test` that plans
-the guard with mocked providers and one deliberately bad value shows whether it fails at plan.
+locals, variables, or the configuration file itself through `file()`. An attribute that can be read
+only from a resource, such as an IAM grant's condition, is read there, with the tool and provider
+versions it was seen known at plan. A `terraform test` that plans the guard with mocked providers
+and one deliberately bad value shows whether it fails at plan.
 
 **A resource that a `create_before_destroy` replacement used to read is deleted in a later apply
 than the replacement.**
