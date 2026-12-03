@@ -1,6 +1,6 @@
-# TODO: need to install these taps too?
-# brew tap "bufbuild/buf" # for buf_lint
-# brew tap "hashicorp/tap" # for terraform
+tap "bufbuild/buf"          # for buf
+tap "hashicorp/tap"         # for terraform
+tap "terraform-linters/tap" # for tflint
 
 brew "neovim"
 
@@ -21,7 +21,7 @@ brew "sql-language-server"          # sql: https://formulae.brew.sh/formula/sql-
 brew "stylua"                       # lua (formatting): https://github.com/JohnnyMorganz/StyLua?tab=readme-ov-file#homebrew
 brew "tailwindcss-language-server"  # tailwindcss: https://formulae.brew.sh/formula/tailwindcss-language-server
 brew "taplo"                        # toml (lsp): https://taplo.tamasfe.dev/cli/installation/homebrew.html
-cask "terraform-linters/tap/tflint" # terraform (linting): https://github.com/terraform-linters/tflint (left homebrew-core over its BUSL licence)
+cask "terraform-linters/tap/tflint", trusted: true # terraform (linting): https://github.com/terraform-linters/tflint (removed from homebrew-core over its BUSL licence: Homebrew/homebrew-core#282587)
 brew "tidy-html5"                   # html/xml (linting): ...
 brew "tree-sitter-cli"              # tree-sitter: https://tree-sitter.github.io/tree-sitter/creating-parsers#installation
 brew "typescript"                   # typescript/javascript: https://formulae.brew.sh/formula/typescript

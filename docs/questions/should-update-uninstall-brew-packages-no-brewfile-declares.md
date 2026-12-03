@@ -27,9 +27,9 @@ not yet measured.
 ## Resolves into
 
 A decision record in `../decisions/` on whether `tools/homebrew/update.bash` removes undeclared
-packages, reports them, or does neither. If it removes them, the "Deprecating a Tool" steps in
-`tools/README.md` and step 6 of `.claude/skills/add-tool/SKILL.md` stop needing a manual
-`brew uninstall`.
+packages, reports them, or does neither. If it removes them, the "Deprecating a Tool" and
+"Replacing a Brew Package" steps in `tools/README.md` and step 6 of
+`.claude/skills/add-tool/SKILL.md` stop needing a manual `brew uninstall`.
 
 ## Source
 
@@ -45,8 +45,8 @@ things that would disappear but shouldn't before adding automatic cleanup.
   someone remembering the step.
 - **Report only.** `u` runs `brew bundle cleanup` without `--force` and prints what is installed
   but undeclared. It never removes anything, but it makes drift visible on every run. The cost is
-  noise until each laptop's undeclared list is resolved, and the dry run has to stop erroring
-  first.
+  noise until each laptop's undeclared list is resolved, and the dry run has to run cleanly on
+  each laptop first.
 - **Remove automatically.** `u` runs `brew bundle cleanup --force`. The Brewfiles become the
   complete truth, and deleting a folder is enough. The cost is that anything installed by hand is
   deleted on the next `u`. That is only safe once both audits are done.
@@ -57,9 +57,9 @@ things that would disappear but shouldn't before adding automatic cleanup.
 Nothing here is settled until it graduates into a decision record.
 
 - *Sourced:* `tools/homebrew/update.bash` runs `generate-brewfile.bash`, `brew update`,
-  `brew bundle`, `brew upgrade`, `brew autoremove` and `brew cleanup`. None of these uninstalls a
-  package that has dropped out of `Brewfile.generated`. `brew autoremove` only removes
-  dependencies that nothing installed needs any more.
+  `brew trust --taps` on every tapped tap, `brew bundle`, `brew upgrade`, `brew autoremove` and
+  `brew cleanup`. None of these uninstalls a package that has dropped out of `Brewfile.generated`.
+  `brew autoremove` only removes dependencies that nothing installed needs any more.
 - *Sourced:* `features/setup/setup.zsh` installs Homebrew but never runs `brew bundle`. On a new
   machine, Brewfile packages first arrive on the first `u`.
 - *Measured (2026-10-01, work laptop):* `brew bundle cleanup
@@ -100,15 +100,22 @@ Nothing here is settled until it graduates into a decision record.
   laptop with no Brewfile declaring it. The other four are declared on every machine, so root
   ownership breaks greedy upgrades of declared casks too, not only undeclared ones.
 - *Measured (2026-11-30, work laptop):* Homebrew removed the `tflint` formula over its BUSL
-  licence, and `tools/neovim/Brewfile` switched to `cask "terraform-linters/tap/tflint"`. With the
-  formula still installed, installing the cask exited 0 but printed "There is already a Binary at
-  '/opt/homebrew/bin/tflint' from formula tflint; skipping link", so the old 0.61.0 kept running.
-  It linked only after `brew uninstall --formula tflint` and `brew reinstall --cask`. Like
-  `postgresql@14`, a package a Brewfile stopped declaring silently shadowed the one it declares.
+  licence (Homebrew/homebrew-core#282587), and `tools/neovim/Brewfile` switched to
+  `cask "terraform-linters/tap/tflint"`. With the formula still installed, installing the cask
+  exited 0 but printed "There is already a Binary at '/opt/homebrew/bin/tflint' from formula
+  tflint; skipping link", so the old 0.61.0 kept running. It linked only after
+  `brew uninstall --formula tflint` and `brew reinstall --cask`. Like `postgresql@14`, a package a
+  Brewfile stopped declaring silently shadowed the one it declares.
 - *Measured (2026-11-30, work laptop):* `brew bundle cleanup
   --file=tools/homebrew/Brewfile.generated` ran cleanly and exited 0. It listed 39 formulae, 6
   casks, 10 taps and 5 VS Code extensions to remove, and 1 broken link. The `spacectl` error from
-  2026-10-01 is gone, since `tools/spacectl/Brewfile` now declares its tap and cask on work.
+  2026-10-01 is gone. *Reasoned:* probably because `tools/spacectl/Brewfile` now declares its tap
+  and cask on work, though tap trust also changed in that time.
+- *Sourced (Homebrew 7.0.17, `bundle/subcommand/cleanup.rb:159`):* `brew bundle cleanup --force`
+  replaces the trust store with only the Brewfile entries marked `trusted:`. Every tap or package
+  trusted any other way, by `brew trust` or by `tools/homebrew/update.bash`, stops being trusted.
+  Only `tflint` is marked today, so "Remove automatically" would leave every other third-party
+  package untrusted until the next `u` trusts its tap again.
 - *Measured (2026-11-30, work laptop):* the `brew autoremove` in `u` uninstalled `python@3.13`,
   which no Brewfile declares and no formula needed any more. The uv tool environments for `keyring`
   and a work CLI had been built on it, so both stopped running, and every later uv install from the

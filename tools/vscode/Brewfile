@@ -29,6 +29,7 @@ vscode "fill-labs.dependi"
 vscode "formulahendry.auto-rename-tag"
 vscode "foxundermoon.shell-format"
 vscode "github.copilot"
+# github.copilot-chat is built into VS Code, which refuses to replace it with the marketplace copy
 vscode "github.github-vscode-theme"
 vscode "github.vscode-github-actions"
 vscode "github.vscode-pull-request-github"

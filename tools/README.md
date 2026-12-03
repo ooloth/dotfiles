@@ -52,7 +52,11 @@ The @new template directory groups all the related files for a particular tool/u
 ## Replacing a Brew Package
 
 When a Brewfile entry switches to a different package for the same command, such as a formula
-replaced by a cask or a versioned formula like `postgresql@14` replaced by `postgresql@18`, run
-`brew uninstall` on the old package on each Mac. Otherwise the old one keeps its link in
-`/opt/homebrew/bin`, and `brew bundle` installs the new one, skips its link and still exits 0, so
-`u` reports success while the old version runs.
+replaced by a cask, run `brew uninstall --formula {name}` (or `--cask`) on the old package on each
+Mac that has it, before the next `u` there. Otherwise the old one keeps its link in
+`/opt/homebrew/bin`, and `brew bundle` installs the new one, prints `skipping link`, and still
+exits 0, so `u` reports success while the old version runs.
+
+If `u` already ran, uninstalling the old package leaves the command off PATH until the new one is
+linked. A new formula is linked by the next `u`. A new cask is not, because `brew bundle` sees it
+installed and leaves it alone, so run `brew reinstall --cask {cask}` after the uninstall.
