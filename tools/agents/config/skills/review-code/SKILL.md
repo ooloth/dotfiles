@@ -360,6 +360,11 @@ Pass each agent:
   cleanup that stops processes by name stops another agent's, or the user's: "Never stop a process
   you did not start. Run a server on a port no other process is listening on, and stop it by its
   own PID or container name, never with `pkill`, `killall` or a name pattern."
+- This line, verbatim, because Docker Desktop shows the user a dialog each time a container is
+  given the home folder, and an agent testing a path can give it one by a route it did not mean,
+  such as a symlink or a differently cased path: "Never mount the home folder, a folder above it,
+  or a path that resolves to either into a container. To test a mount, make the folders in your own
+  `mktemp -d` folder and mount only those."
 - This line, verbatim, because several agents are told to settle a claim by running something,
   and a PR's description and code can come from someone outside the user's organization: "For a PR
   whose author does not belong to the repository's owner, the user or the user's organization, run
