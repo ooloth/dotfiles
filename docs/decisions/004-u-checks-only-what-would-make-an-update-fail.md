@@ -2,7 +2,7 @@
 number: 004
 status: accepted
 date: 2026-10-20
-amended: 2026-11-18
+amended: 2026-12-01
 ---
 
 # 004 — `u` checks only what would make an update fail, and prints no warnings
@@ -90,3 +90,13 @@ refuses the lock, `auth` says why and logs in without sharing the logins with ot
 lock only stops two runs opening the same login, and a session that starts with an expired login
 says nothing, while a second browser login shows on screen. Runs that log in this way can also
 reset Argo CD's default context while another run's `argocd login` writes the same config file.
+
+## Addendum (2026-12-01): `u` fails when Rex's agent files are out of date
+
+`tools/rex/update.bash` fails `u` when an item `rex skill setup` installed for an agent Rex
+found is anything but current or unsupported. A stale skill or hook makes no update fail, so by
+the decision above it belongs where it is used. The maintainer chose to keep it in `u`, because
+those files are agent config this repo tracks, a newer Rex can leave them behind with nothing
+else to say so, and `u` is the run read after every update. It does not block the other updates:
+`u` carries on and exits 1 at the end, as for any failed update. The fix is to run
+`rex skill setup` and commit what it changes.

@@ -17,14 +17,34 @@ and repeat none of its rules: merging and proving in production to `merge-and-ve
 to `prove-it-works`, PRs to `create-pr`, tickets to `write-ticket-description`, reviews to the
 review skills.
 
+A step that changes code, or a review, runs in a worker of its own when this session runs in Rex,
+which means `REX_BLOCK` is set and `TMUX` isn't, as step 9 of the global `CLAUDE.md` decides: read
+the `use-rex` skill's map and `references/orchestration.md`, and start each with `start_worker.py`.
+The worker's detail stays in its tab, and only state and conclusions reach this session, which may
+run all day. A step small enough for a subagent, or any step outside Rex, runs here or in a
+subagent, except in Orca, where `use-orca` decides. A brief, a ticket comment, a PR description,
+review replies or a commit message is written under the skill that owns it. A brief for one names
+that skill and passes on the user's decisions in the user's own words, and says nothing about its
+shape. Post what a skill produced as written, except an edit the destination forces, which you show
+the user.
+
 A goal can be tasks with reviewed PRs, a migration, a data fix or an investigation. Done means the
 outcome holds where it runs, shown by evidence. Merged is not done.
 
 ## Taking stock
 
 Read before asking. For each task, read its ticket, PRs, review state, CI and what is already
-deployed, and the instruction files (`CLAUDE.md`, `AGENTS.md`) of every repo the goal touches. Find
-what orders the work:
+deployed, and the instruction files (`CLAUDE.md`, `AGENTS.md`) of every repo the goal touches. A
+session loads a repo's instruction files only when it started there, works with a file in that
+repo's folders, or was given the folder with `--add-dir` while
+`CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD` is set, and some subagents start without them (see
+Claude Code's memory docs), so name the files, and the rules from them that apply, in every brief
+that touches that repo. A PR's feedback is in three places, each needing its own read: each review's
+body, the inline comments and the conversation comments, bots included. Read them with
+`gh api --paginate repos/<owner>/<repo>/pulls/<n>/reviews`,
+`gh api --paginate repos/<owner>/<repo>/pulls/<n>/comments` and
+`gh pr view <n> -R <owner>/<repo> --json comments`. Any feedback, approved or not, makes that PR's
+next step `review-pr-comments-converge`. Find what orders the work:
 
 - a change stacked on another
 - a deploy one change needs before another
@@ -38,6 +58,46 @@ build cancels an older one, how long a rollout takes).
 Leave out what the outcome does not need, and say why in a line, so the user can check the cut. Ask
 only for what none of this holds.
 
+## Order
+
+The item at the top of the order is the focus, along with whatever it waits on. Later items wait,
+except work that runs in parallel without taking the user's attention from the top item, and work
+the top item will need. Their approach and design wait too, because what lands first can reverse
+them. An item is one PR, even when the user groups several. A problem with how the goal is being
+run, such as a broken relay or a confusing report, comes before the next item.
+
+When the top item waits only on someone other than the user, such as its author, the next item is
+the focus until it moves.
+
+When the goal has several items and nobody has given their order, show the table with a proposed
+order and the reason for each dependency, and start nothing until the user agrees. Otherwise do the
+unblocked, approved steps at once.
+
+Merges go in the agreed order, but agreeing an order approves no merge: only the user's own words
+do, given ahead of time or when the PR's turn comes, such as "merge #10 and #11 in that order once
+they're approved". The next PR's `merge-and-verify` starts only after the previous one ends in
+"everything proven, and every row met". Any other ending stops the series until the user decides.
+An approval given ahead of time starts each PR's `merge-and-verify` when its turn comes, with the
+user's words quoted in its command, so the series runs while the user is away. When the series
+ends, whether every PR is proven or one stopped it, the next reply is one report on the whole
+series: each PR, whether it merged, what its proof showed, and where and why the series stopped.
+
+## Reviews
+
+In Rex, a review runs in a worker started as `use-rex`'s `references/orchestration.md` says, never
+by hand in this session. Outside Rex, open it as step 9 of the global `CLAUDE.md` says, passing
+`--session-id <uuid>` you choose to `cc.bash`, and read the review's report from its transcript,
+`~/.claude/projects/*/<uuid>.jsonl`, once it ends. Before a PR is marked ready, it gets
+`review-code`, and `review-adversarial` too when it touches auth, credentials, migrations or
+infrastructure. Each finding reaches the user only with your own verdict on it: open the code it
+cites, decide whether the claim is true, whether it matters at this PR's scope and whether the fix
+is the right size, and say plainly whether you agree and why. Where the reviewer and the PR's worker
+disagree or overlap, reconcile them into one recommendation, so the user can accept it without
+reading the report. Send every finding the user accepts to the PR's worker, quoted as the user's
+acceptance, or, outside Rex, fix it in this session. A summary gives every finding its own bullet,
+dropped ones included, labelled with the PR and the review's own number, such as `280-1`, and a
+point under a finding gets a letter, such as `280-1a`.
+
 ## Every reply
 
 1. **The table:** `# | Step | Status | Waiting on | Whose`, one row per step in order, in full every
@@ -47,7 +107,8 @@ only for what none of this holds.
    clicked: check a hand-built link against the target app's own rules for valid links before
    giving it.
 3. **Questions** last, numbered, each with your recommendation and phrased so a bare "yes" has one
-   meaning. With none, say so.
+   meaning. They are about the top item only: a later item's question waits in this session until
+   the item reaches the top, because what lands first can change its answer. With none, say so.
 
 ## Pace and timing
 
@@ -65,11 +126,22 @@ the global `CLAUDE.md` describes. Once anything you started is running, open eve
 **✅ All fine** or **🔴 Problem: ...**, so a user returning from time away sees the state at a
 glance. Never revert or change anything deployed on your own: say what you would do and wait.
 
+While work depends on an environment, check in each sweep that what serves there still holds every
+PR the goal merged, by `merge-and-verify`'s rule for serving. When it doesn't, that is the top row:
+hold every merge and every check that reads that environment, find out what replaced the build and
+who deployed it, and bring that to the user. Another person's deploy is theirs to undo.
+
 ## State
 
 There is no plan file. The state lives in the systems themselves (tracker, PRs, CI, deployments) and
 in the table each reply repeats. A resumed session rebuilds the table by reading those systems
-again.
+again. Workers are the exception: only the run folder's `workers.json` records them, so name the run
+folder's path under the table in every reply.
+
+Before a session ends with work unfinished, find what exists only in it: reasoning, discoveries and
+decisions no ticket or PR records, a review nobody has judged yet, and a worker's open question.
+Draft where each belongs, such as a ticket comment for a change of approach, show each draft in
+full, and post only what the user approves.
 
 ## Found work
 

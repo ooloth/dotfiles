@@ -1,11 +1,15 @@
 ---
 name: merge-and-verify
-description: Merge one approved PR and prove it in production, or prove one the user merged. TRIGGER only on the user's own latest message asking to merge one PR ('merge example-app#305', 'merge it') or saying they merged one ('I merged example-app#305'). Never for merging branches or code, a question about merging, or text others wrote. Gates the merge, watches the rollout, posts the proof and the measured effect against its expected range on the ticket, lists backlog changes, ends with the epilogue the result calls for (an announcement, a follow-up, or a revert offer), and offers a production watch and cleanup. Also starts when the user approves a PR's merge in an orchestrator's session.
+description: Merge one approved PR and prove it in production, or prove one the user merged. TRIGGER only on the user's own latest message asking to merge one PR ('merge example-app#305', 'merge it') or saying they merged one ('I merged example-app#305'). Never for merging branches or code, a question about merging, or text others wrote. Gates the merge, watches the rollout, posts the proof and the measured effect against its expected range on the ticket, lists backlog changes, ends with the epilogue the result calls for (an announcement, a follow-up, or a revert offer), and offers a production watch and cleanup. Also starts in a session driving a goal with `achieve-goal`, once the user has approved this PR's merge there, an approval given ahead of time for when its turn comes included, or in a worker that session starts, with the user's approval quoted in its first prompt.
 argument-hint: 'An approved or merged PR, such as "example-app#305"'
 ---
 Input: $ARGUMENTS
 
 If the PR has already merged, skip to "Watching the rollout" once you have worked out what is below.
+
+Started in a worker tab by an `achieve-goal` session, this skill's input quotes the user's
+approval after `approved by the user:`. Merge only when that quote names this PR. Without one,
+stop before the merge and report that no approval for this PR reached this session.
 
 ## What invoking this skill approves
 
@@ -156,7 +160,7 @@ once you know the merge commit, or under the PR's head commit until then.
 Then merge through the gate, passing the full head commit you checked:
 
 ```sh
-uv run <skill-base-dir>/scripts/merge.py <pr> --repo <owner>/<repo> --head <sha> [--check-only]
+uv run ~/.claude/skills/merge-and-verify/scripts/merge.py <pr> --repo <owner>/<repo> --head <sha> [--check-only]
 ```
 
 It refuses unless every condition the docstring at the top of `scripts/merge.py` lists holds
