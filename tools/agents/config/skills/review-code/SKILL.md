@@ -929,6 +929,7 @@ Instructions:
 7. Order the findings: an edit that disappears with every test green comes first, and its fix is usually a test in this PR that would fail; a merged tree that fails where each head passes comes next.
 8. Remove every worktree you added.
 
+Start with each PR in your share and the head SHA you merged it at.
 For each issue: this PR's file:line | the other PR | the merge or resolution that loses or breaks the edit | whether tests notice | what this PR could add so they would
 For each shared folder that breaks: the folder | the other PR | what fails in the merged tree, or the name or number both PRs add | whether each head alone passes, or "could not run" and why, or "not run: outside author"
 ```
@@ -1372,7 +1373,10 @@ for fixing, and on a bot's PR posted as usual afterwards. The approach finding i
 the user chose to keep the approach. After (a) or (c), post nothing and stop,
 because reworking or closing the PR is new work that waits for its own approval. Fixes the user
 approves are pushed only after the local verification in "Working Through to a Draft PR" in the
-global `CLAUDE.md`, `wrap-up-codebase` included.
+global `CLAUDE.md`, `wrap-up-codebase` included. Before that push, read each overlapping PR's head
+again with `git ls-remote origin refs/pull/<n>/head`. Run Agent 16 again on each PR whose head
+differs from the one its report names, and put what it finds to the user before pushing. A merge
+check describes only the heads it merged, and an overlapping PR can move while the fixes are made.
 
 Otherwise, if a bot opened the PR (`author.is_bot`, such as Dependabot or Renovate), nobody will
 act on posted findings: a bot cannot read a review or push a fix. A bot's PR never gets Request
@@ -1380,18 +1384,21 @@ Changes or inline comments, and `post_review.py` refuses both. Its body gives th
 a credit sentence, carries each finding's evidence itself, and leaves out the consequences
 callout, which addresses an author.
 
-- **When the user can push to the repo** (`viewerPermission` is `ADMIN`, `MAINTAIN` or `WRITE`)
-  and there are findings, ask which to fix on the PR's branch, or the rethink choice when the
-  Approach verdict is handled as `rethink`. The answer naming the fixes also approves committing
-  them and pushing them to the PR's branch, merging trunk in first when the branch conflicts, never
-  rebasing. Recheck the fix commits by running Step 1a and the project's checks and tests again
-  at the new head, even when the fixes edit source files, except that a dependency update's tests
-  run only in CI, as Step 1a says. Run `wrap-up-codebase` on the fix commits, applying its fixes
-  and putting its asks to the user, before anything is pushed. Do not rerun the review agents:
-  the commits answer this review's findings, and a change gets one review round. Then, unless the
-  rethink choice ended the review, ask the posting question below. Its "yes" means Approve, or
-  Comment when the user leaves unfixed a `must` that counts toward the verdict, and that Comment
-  names the `must` in its body.
+- **When the user can push to the repo** (`viewerPermission` is `ADMIN`, `MAINTAIN` or `WRITE`) and
+  there are findings, ask which to fix on the PR's branch, or the rethink choice when the Approach
+  verdict is handled as `rethink`. The answer naming the fixes also approves committing them and
+  pushing them to the PR's branch, merging trunk in first when the branch conflicts, never rebasing.
+  Recheck the fix commits by running Step 1a and the project's checks and tests again at the new
+  head, even when the fixes edit source files. Then run `prove-it-works` on the fix commits' claim,
+  so the changed system runs and not only its tests. Step 1a keeps a release off this machine while
+  it is being judged; once the user approves fixing the PR, its head is the user's own change and
+  runs here like one. Run `wrap-up-codebase` on the fix commits, applying its fixes and putting its
+  asks to the user, before anything is pushed. Check the overlapping PRs' heads first, as the
+  paragraph on the user's own PR says. Do not rerun the other review agents: the commits answer
+  this review's findings, and a change gets one review round. Then, unless the rethink choice ended
+  the review, ask the posting question below. Its "yes" means Approve, or Comment when the user
+  leaves unfixed a `must` that counts toward the verdict, and that Comment names the `must` in its
+  body.
 - **When the user cannot push,** ask the posting question below. Its "yes" means Comment, with
   the findings in the body, or under `rethink` with only the approach part.
 
@@ -1406,8 +1413,8 @@ separate, unambiguous reply to the posting question before posting anything to G
 
 When the user asks to fix the findings instead of posting, make the fixes through the usual commit
 flow, then return here. Recheck the fix commits by running Step 1a, when it applies, and the
-project's checks and tests again at the new head, a dependency update's tests only in CI as Step 1a
-says, and run `wrap-up-codebase` on the fix commits,
+project's checks and tests again at the new head, run `prove-it-works` on the fix commits' claim
+as the bullet above says, and run `wrap-up-codebase` on the fix commits,
 applying its fixes and putting its asks to the user, before anything is pushed, not by rerunning
 the review agents. Any other new commit on the head is checked as "Check what changed since the
 saved state" below says. Draft
