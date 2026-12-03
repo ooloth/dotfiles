@@ -6,5 +6,5 @@ require_relative "../macos/computer"
 
 if work?
   tap "atlassian/acli"
-  brew "atlassian/acli/acli"
+  brew "atlassian/acli/acli", trusted: true
 end

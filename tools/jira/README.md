@@ -6,9 +6,9 @@ set up on the work laptop only, for when the Atlassian MCP server will not conne
 ## Install
 
 `tools/jira/Brewfile` installs it from Atlassian's tap, `atlassian/acli`. Homebrew refuses to load
-a formula from a tap it does not trust, and `tools/homebrew/update.bash` trusts every tap that is
-already tapped, so on a fresh machine run `brew trust --taps atlassian/acli` once after the first
-`brew bundle` taps it, then bundle again.
+a formula from a tap it does not trust, and `tools/homebrew/update.bash` trusts only the taps that
+are already tapped, so the Brewfile entry carries `trusted: true` and the first `brew bundle` on a
+fresh machine trusts it before loading it.
 
 Atlassian supports each acli version for 6 months after its release
 ([install guide](https://developer.atlassian.com/cloud/acli/guides/install-macos/)), and `u`

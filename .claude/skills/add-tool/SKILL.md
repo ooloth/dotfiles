@@ -40,15 +40,15 @@ Add an `update.bash` only for upkeep brew can't do, such as installing something
 `tools/orca/Brewfile` does. On a Mac without the tap, a bare name means Homebrew's own repo, which
 may hold a different package with the same name. Homebrew refuses to load a package from a tap it
 does not trust, and `tools/homebrew/update.bash` trusts only the taps already tapped when it runs.
-If the first `brew bundle` after adding the tap fails for that reason, run
-`brew trust --taps owner/repo` and bundle again, as `tools/jira/README.md` describes.
-When the app is already installed outside
-Homebrew, such as from the vendor's website, `brew bundle` adopts the copy in `/Applications`
-instead of failing. For a cask marked `auto_updates true` it adopts any version. For any other cask,
-the installed version must match the cask's, or the step fails until you update the app or
-uninstall it. After that, `brew upgrade` replaces a self-updating app only when the version in the
-app's own `Info.plist` is behind the tap, except on the work laptop, where
-`tools/homebrew/shell.zsh` turns that off.
+Give the entry `trusted: true`, as `tools/neovim/Brewfile` does for tflint, so `brew bundle` trusts
+it before loading it and the first bundle on a new Mac needs no manual `brew trust`.
+
+When the app is already installed outside Homebrew, such as from the vendor's website,
+`brew bundle` adopts the copy in `/Applications` instead of failing. For a cask marked
+`auto_updates true` it adopts any version. For any other cask, the installed version must match the
+cask's, or the step fails until you update the app or uninstall it. After that, `brew upgrade`
+replaces a self-updating app only when the version in the app's own `Info.plist` is behind the tap,
+except on the work laptop, where `tools/homebrew/shell.zsh` turns that off.
 
 **Non-brew tool** (npm/bun/uv/cargo or a custom script): needs `utils.bash`, `install.bash` and
 `update.bash`, as in steps 3-5. These stay in bash, because `i` and `u` find them by file name
@@ -270,9 +270,16 @@ checkout, make its links with `bash ~/Repos/ooloth/dotfiles/features/update/syml
 Rerunning `install.bash` makes none, because it stops early when the tool is already installed.
 
 For a brew tool, install just its Brewfile and confirm the package is there. A cask needs `--cask`,
-because a plain `brew list --versions` prints nothing for one and exits 1:
+because a plain `brew list --versions` prints nothing for one and exits 1. Name the cask by its
+token alone, such as `tflint` for `terraform-linters/tap/tflint`: with the full name the command
+also prints nothing and exits 1.
+
+An agent's shell does not load `tools/zsh/config/core.zsh`, which exports `XDG_CONFIG_HOME`.
+Without it, brew reads `~/.homebrew/trust.json` instead of the `~/.config/homebrew/trust.json`
+that `u` uses, and refuses third-party packages `u` trusts, so set it first:
 
 ```bash
+export XDG_CONFIG_HOME="${HOME}/.config"
 brew bundle --file=tools/{tool}/Brewfile
 brew list --versions {formula}
 brew list --cask --versions {cask}
@@ -289,6 +296,9 @@ brew list --cask --versions {cask}
 - **Prerequisites**: if the tool's update depends on outside state that would make it fail, such
   as a running daemon or a login, add `tools/{tool}/preflight.bash` from `tools/@new/`. `u` runs
   every one before any update and stops if one fails.
+- **Switching an existing entry to another package**, such as a formula to a cask: follow
+  "Replacing a Brew Package" in `tools/README.md`, because `u` leaves the old package installed
+  and its link in place.
 - **Tests**: a tool's tests go in `tools/{tool}/tests/test_*.py`, which
   `scripts/checks/tests.bash` finds and runs in CI. No registration is needed.
 - **Shell config**: `tools/zsh/config/tools.zsh` finds and sources every `shell.zsh` under `tools/`
