@@ -24,6 +24,11 @@ destination renders them, ticket comments included. A bold label holds no inline
 converters, Jira's among them, end the bold where the code starts. Where a tool's converter breaks
 some markdown, drop only what it breaks, where its skill says it breaks it, and keep the rest.
 
+**Show me times in US Eastern time.** Every time I read in a reply, a report or a question is in
+Eastern time and labelled ET, such as when a check runs, a deadline or a log window. Commands,
+queries, saved files and anything posted where teammates read it keep the time zone the tool or
+destination expects, usually UTC.
+
 **The test is that the reader gets through it once, forward, without going back.** A reader who
 reaches the third paragraph and has to return to the first to remember why they are reading has been
 failed. Length is not the test. Something short that has to be re-read has failed; something longer
@@ -759,7 +764,12 @@ Skip and say nothing if execution went smoothly.
   already cited in a review reply, ticket comment or permalink stops pointing at the branch, and
   the force-push it needs rewrites history a reviewer has already read.
 - Put scratch work (spikes, throwaway repos, proofs of concept) in a directory from `mktemp -d`,
-  never in bare `/tmp`.
+  never in bare `/tmp`. On macOS that directory is under `$TMPDIR`, which `dirhelper` cleans at
+  03:35 every day, deleting files it judges older than 3 days; on 2026-11-28 it deleted the `.py`
+  files of a spike's venv mid-run. Work that may run overnight, or that a later session will reuse,
+  goes in a directory from
+  `mkdir -p ~/.cache/claude-scratch && mktemp -d ~/.cache/claude-scratch/work.XXXXXX` instead,
+  deleted when the work is done.
 - I cannot open your scratchpad. Paste anything I must read or approve into the reply. Never tell
   me to look at a file in it. Files in the working tree are the exception: I read those in
   lazygit.
