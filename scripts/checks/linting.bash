@@ -4,8 +4,9 @@
 # Run with: bash scripts/checks/linting.bash
 #
 # Python: ruff check, with rules from ruff.toml at the root.
-# Shell: shellcheck on every *.sh and *.bash file outside hidden directories, several at a time,
-# with settings from .shellcheckrc.
+# Shell: shellcheck on every *.sh and *.bash file outside hidden directories, and on every tracked
+# file with no extension and a bash shebang, hidden directories included (such as .agents/setup),
+# several at a time, with settings from .shellcheckrc.
 # zsh utils: tools/zsh/utils.zsh parses as bash, because features/setup/wip/setup.bash, a draft
 # that #127 reviews and nothing runs yet, sources it.
 # Skills: every shared skill's SKILL.md frontmatter parses and keeps the session loading it on Opus
@@ -32,13 +33,28 @@ else
   uv run --quiet --with "ruff==${RUFF_VERSION}" ruff check . || failed+=("ruff check")
 fi
 
+# Every *.sh and *.bash file outside hidden directories, and every tracked file with no extension
+# whose first line is a bash shebang, such as tools/codefresh/bin/codefresh and .agents/setup,
+# NUL-separated
+shell_scripts() {
+  find . \( -name '*.sh' -o -name '*.bash' \) -type f -not -path './.*' -print0
+  local file first_line
+  while IFS= read -r -d '' file; do
+    [[ "${file##*/}" != *.* && -f "${file}" ]] || continue
+    first_line=""
+    IFS= read -r first_line <"${file}" || true
+    if [[ "${first_line}" == '#!'*bash* ]]; then
+      printf '%s\0' "./${file}"
+    fi
+  done < <(git ls-files -z)
+}
+
 echo "== shellcheck"
-if [[ -z "$(find . \( -name '*.sh' -o -name '*.bash' \) -type f -not -path './.*' -print -quit)" ]]; then
+if [[ -z "$(shell_scripts | tr '\0' '\n' | head -1)" ]]; then
   echo "No shell scripts found, so shellcheck would check nothing." >&2
   failed+=("shellcheck")
 else
-  find . \( -name '*.sh' -o -name '*.bash' \) -type f -not -path './.*' -print0 |
-    xargs -0 -P 8 -n 16 shellcheck -s bash || failed+=("shellcheck")
+  shell_scripts | xargs -0 -P 8 -n 16 shellcheck -s bash || failed+=("shellcheck")
 fi
 
 # .zsh files are not shellchecked, so zsh-only syntax would break the bash scripts sourcing it

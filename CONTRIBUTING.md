@@ -74,7 +74,8 @@ project uses to get them is open in
 [what-command-starts-the-repos-python.md](docs/questions/what-command-starts-the-repos-python.md).
 
 Shellcheck settings live in `.shellcheckrc`, not in disable comments. Run it only on `*.sh` and
-`*.bash` files.
+`*.bash` files and on extensionless scripts with a bash shebang, such as
+`tools/codefresh/bin/codefresh`, the files `scripts/checks/linting.bash` checks.
 
 Then run what you changed. Tests passing is not evidence that it works:
 
