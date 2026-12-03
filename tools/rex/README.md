@@ -1,6 +1,20 @@
 ## Installation
 
-For now, manually download macOS application here: https://www.superlogical.com/rex/docs/installation
+For now, manually download macOS application here:
+https://www.superlogical.com/rex/docs/installation
+
+## The agent skill and hooks
+
+`rex skill setup` writes a short `rex` skill into each agent, at
+`tools/agents/config/skills/rex/SKILL.md` here, and a session-start hook into
+`tools/claude/config/settings.json`. Both fetch their text from the installed `rex` each time they
+run, so a Rex update changes what agents are told without touching either file. The files change
+only when setup runs again, so `update.bash` runs `rex skill status --json` and fails, naming each
+agent and file, when any item Rex installed for an agent it found is neither `current` nor
+`unsupported`. Run `rex skill setup` then, and commit what it changes. Only a Rex pane puts `rex`
+on `PATH`, so elsewhere the script finds it inside Rex's own folder under
+`~/Library/Application Support/`, and fails, naming the path, when that folder exists without it.
+Tests: `uv run tools/rex/tests/test_update.py`.
 
 ## Keybindings
 
@@ -76,7 +90,8 @@ it mean something did not come back. `config/init.lua` starts nothing of its own
 restore sessions, because a second restorer would bring every session back twice.
 [Decision 009][009] records why.
 
-[009]: https://github.com/ooloth/dotfiles/blob/main/docs/decisions/009-rexs-built-in-session-restore-replaces-the-saver.md
+[009]:
+https://github.com/ooloth/dotfiles/blob/main/docs/decisions/009-rexs-built-in-session-restore-replaces-the-saver.md
 
 ## Claude Code in a new tab
 
@@ -87,19 +102,21 @@ gets this machine's permission mode and the repo's related folders, as `cc` woul
 bash "$DOTFILES/tools/rex/claude-tab.bash" [-s <session>] '<tab name>' <directory> [claude arguments]
 ```
 
-The tab opens in the session for its directory's repository, labelled `Workers (<repo>)`, where
-`<repo>` is the name the repository's `origin` remote ends in, so every checkout and worktree of a
-repository shares one session whatever its folder is called
-([decision 011](../../docs/decisions/011-claude-tabs-open-in-their-repositorys-rex-session.md)). A
-directory outside any repository, or a repository with no `origin`, uses `Workers`, and `-s` names
-another session instead. When the session doesn't exist, the launcher creates it with this tab as
-its first window. The tab opens
-without taking focus: Rex.app would keep showing its own tab anyway, and key bindings such as cmd+g
-would then act on the new tab out of sight, because they go to the server's focused pane. Rex's JSON
-for the new tab goes to stdout, with its pane at `.block_ids[0]` and its session at `.session_id`.
-Capture that pane with `rex capture -s <session_id> -b <pane>`, because Rex looks for a pane only in
-the caller's own session otherwise. Tab names start with a word, not an emoji. Agents start
-every Claude tab this way, as the `use-rex` skill says, so no skill names a permission mode itself.
-A first Claude argument of `--unattended`, which `monitor-prs` and `orchestrate-rex` pass for the
-tabs they open, reaches `cc.bash`, which then starts the tab in auto mode on every machine. Tests:
-`uv run tools/rex/tests/test_claude_tab.py`.
+The tab opens in the session that holds the pane the launcher runs in, beside the tab that asked for
+it ([decision 017](../../docs/decisions/017-claude-tabs-open-in-the-session-that-launched-them.md)).
+The launcher finds that session through `$REX_BLOCK`, and `-s` names another session instead. The
+tab opens without taking focus: Rex.app would keep showing its own tab anyway, and key bindings such
+as cmd+g would then act on the new tab out of sight, because they go to the server's focused pane.
+Rex's JSON for the new tab goes to stdout, with its pane at `.block_ids[0]` and its session at
+`.session_id`. Ask what Claude Code in that pane is doing with `rex block call -s <session_id> -b
+<pane> program_status`, naming the session because Rex looks for a pane only in the caller's own
+session otherwise. Tab names start with a word, not an emoji. Agents start every Claude tab this
+way, as the `use-rex` skill says, so no skill opens a tab in a permission mode of its own choosing.
+A session starts workers that report back to it through the `use-rex` skill's
+`scripts/start_worker.py`, which uses this launcher and also chooses each worker's Claude session ID
+and `SendMessage` name. Its `watch_workers.py` follows `rex events --all` and reports each worker's
+state from the status Claude Code reports to Rex, such as `blocked:question` or `blocked:permission
+trust this folder`, so the session never reads a worker's screen. A first Claude argument of
+`--unattended`, which `monitor-prs` and `start_worker.py` pass for the tabs they open, reaches
+`cc.bash`, which then starts the tab in auto mode on every machine. Tests: `uv run
+tools/rex/tests/test_claude_tab.py`.

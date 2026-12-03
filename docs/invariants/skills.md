@@ -9,9 +9,8 @@ Facts about the shared skills in `tools/agents/config/skills/`, which `~/.claude
   scratch file gets a new directory from `mktemp -d` each time and uses the path it prints. The
   session scratchpad is not an alternative, because only Claude Code has one.
   `tools/agents/check-skills.py` checks every file in every skill that git does not ignore, from
-  `scripts/checks/linting.bash`. The third-party skills in `skills/synced/`, and Orca's `orca-cli`
-  and `orchestration`, which `tools/orca/update.bash` installs, are gitignored, so it does not check
-  them.
+  `scripts/checks/linting.bash`. The third-party skills in `skills/synced/`, and the ones
+  `tools/orca/update.bash` installs from the Orca build, are gitignored, so it does not check them.
 - A script in a shared skill that opens a Claude Code tab passes `--unattended` to the Rex launcher,
   so the session starts in auto mode, never in bypass mode, whatever the machine. Nobody watches a
   session a script starts, and it reads text other people wrote. A tab an agent opens from a skill's
@@ -35,8 +34,8 @@ Facts about the shared skills in `tools/agents/config/skills/`, which `~/.claude
   the session's own level. A skill that wants a cheaper model for mechanical work names it for the
   subagent it launches. `tools/agents/check-skills.py` checks the frontmatter of every
   `skills/<name>/SKILL.md` that git does not ignore, from `scripts/checks/linting.bash`. It does
-  not check the gitignored third-party skills (`skills/synced/`, `orca-cli`, `orchestration`) or the
-  project skills in `.claude/skills/`.
+  not check the gitignored third-party skills, which `.gitignore` lists, or the project skills in
+  `.claude/skills/`.
 - A skill script that an allow rule in `tools/claude/config/settings.json` lets run without a
   prompt is written as the command the rule matches,
   `uv run ~/.claude/skills/<skill>/scripts/<file>`, in every skill's Markdown file, and the rule
