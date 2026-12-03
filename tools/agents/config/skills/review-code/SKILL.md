@@ -1389,21 +1389,25 @@ callout, which addresses an author.
   verdict is handled as `rethink`. The answer naming the fixes also approves committing them and
   pushing them to the PR's branch, merging trunk in first when the branch conflicts, never rebasing.
   Recheck the fix commits at the new head, even when the fixes edit source files. Before the push,
-  `review_dependency_bump.py` and `gh pr checks` still read the PR's old head, so do Step 1a's
-  checks on the fix commits by hand: each changed lockfile entry's hash against the registry, its
-  publisher and install scripts, `npm ci --dry-run --ignore-scripts` with CI's npm, and the audit on
-  both sides. Run the project's checks and tests, then `prove-it-works` on the fix commits' claim,
-  so the changed system runs and not only its tests. Step 1a keeps a release off this machine while
-  it is being judged; once the user approves fixing the PR, its head is the user's own change and
-  runs here like one. Run `wrap-up-codebase` on the fix commits, applying its fixes and putting its
-  asks to the user, before anything is pushed. Check the overlapping PRs' heads first, as the
-  paragraph on the user's own PR says. Do not rerun the other review agents: the commits answer this
-  review's findings, and a change gets one review round. Once pushed, run
-  `review_dependency_bump.py` on the PR again and read `gh pr checks`, so the review of the new head
-  rests on the script's report, not only the checks by hand. Then, unless the rethink choice ended
-  the review, ask the posting question below. Its "yes" means Approve, or Comment when the user
-  leaves unfixed a `must` that counts toward the verdict, and that Comment names the `must` in its
-  body.
+  `review_dependency_bump.py` and `gh pr checks` still read the PR's old head, so do every check the
+  script makes on the fix commits by hand, for each lockfile entry they change: its hash and
+  resolved host against the registry, its publisher, install scripts, new dependencies, `engines`,
+  provenance and publish age, `npm ls` for every parent's range, `npm ci --dry-run --ignore-scripts`
+  with CI's npm, and the audit at the merge base and at the new head. Then make Step 1a's step 3
+  judgements on them, including the changelog for a runtime dependency. Run the project's checks and
+  tests, then `prove-it-works` on the fix commits' claim, so the changed system runs and not only
+  its tests. Step 1a keeps a release off this machine while it is being judged; once the user
+  approves fixing the PR, its head is the user's own change and runs here like one. Run
+  `wrap-up-codebase` on the fix commits, applying its fixes and putting its asks to the user, before
+  anything is pushed. Check the overlapping PRs' heads first, as the paragraph on the user's own PR
+  says. Do not rerun the other review agents: the commits answer this review's findings, and a
+  change gets one review round. Once pushed, run `review_dependency_bump.py` on the PR again and
+  read `gh pr checks`, so the review of the new head rests on the script's report, not only the
+  checks by hand. The pushed head becomes the saved state, so the check before posting finds no head
+  move from the fix commits themselves. Then, unless the rethink choice ended the review, draft the
+  review of the new head and ask the posting question below. Its "yes" means Approve, or Comment
+  when the user leaves unfixed a `must` that counts toward the verdict, and that Comment names the
+  `must` in its body.
 - **When the user cannot push,** ask the posting question below. Its "yes" means Comment, with
   the findings in the body, or under `rethink` with only the approach part.
 
