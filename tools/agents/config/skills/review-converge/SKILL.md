@@ -365,6 +365,12 @@ Once the loop exits, emit the full report in the conversation. **Never abbreviat
 report, including every escalation with its complete lettered option list, must appear in the
 conversation.** Do not produce a condensed summary. Do not write to disk.
 
+The report ends with a numbered Questions list, and it is the report's only numbered list, so the
+user can answer everything by number ("1b, 2 yes"). Each escalation is one question, with its
+evidence and lettered options nested under it. After the escalations comes one question for each
+of the pre-existing issues, coverage gaps and documentation gaps sections that has entries, asking
+whether to pick them up. A section with no entries asks nothing.
+
 Report format:
 
 ````markdown
@@ -417,26 +423,6 @@ These issues reappeared after a fix attempt. One attempt was made; escalating ra
 speculating further.
 
 - `file:line` — [issue] — Attempted: [what was tried] — Why it didn't hold: [best guess]
-
-(None)
-
----
-
-## Escalated items
-
-These require a decision from you. Each lists the options, with my recommendation marked
-`(recommended)`.
-
-Reply with your decisions (e.g. "1b, 2a") and I'll apply them and do one final pass.
-
-1. `file:line` — [issue] — Why escalated: [reason]
-   - (a) [option] (recommended)
-   - (b) [option]
-   - (c) [option if applicable]
-
-2. `file:line` — [issue] — Why escalated: [reason]
-   - (a) [option]
-   - (b) [option]
 
 (None)
 
@@ -504,6 +490,22 @@ recurs] — close it by [a standing agent for X / a standard in
 
 All changes are uncommitted. Run `git diff` to review before committing.
 [N total files modified]
+
+---
+
+## Questions
+
+Reply by number, e.g. "1b, 2 yes". I'll apply your decisions and do one final pass.
+
+1. **[short label]** (`file:line`): which option? I recommend ([letter]).
+   - Why escalated: [reason]
+   - (a) [option] (recommended)
+   - (b) [option]
+   - (c) [option if applicable]
+2. Should I fix the pre-existing issues listed above? [only when that section has entries]
+3. Should I write the coverage-gap tests listed above? [only when that section has entries]
+4. Should I add the documentation listed under Documentation gaps? [only when that section has
+   entries]
 ````
 
 ---
