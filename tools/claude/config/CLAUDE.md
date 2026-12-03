@@ -771,8 +771,10 @@ Skip and say nothing if execution went smoothly.
   `for x in $list` and `${list//,/ }` each pass one string), `read -a` is `read -A`, and arrays
   start at 1. A colon and a letter after a variable is a modifier even inside double quotes
   (with `c=abc`, `"$c:refs/x"` prints `abcefs/x`), so a variable followed by a colon is always
-  written in braces: `git push origin "${sha}:refs/heads/x"`. Run anything written for bash inside
-  `bash -c '…'`.
+  written in braces: `git push origin "${sha}:refs/heads/x"`. Lowercase `path` is tied to `PATH`,
+  so a variable named `path`, such as `for path in a b`, empties `PATH` and every later command in
+  that shell is "command not found"; name it something else, such as `endpoint`. Seen 2026-12-02.
+  Run anything written for bash inside `bash -c '…'`.
 - For anything a browser shows, delegate to `browser-automation-agent`. It brings its own
   Playwright tools; the main session has none.
 - To edit Claude's own config (this file, skills, agents, settings), use the Edit tool on the real
