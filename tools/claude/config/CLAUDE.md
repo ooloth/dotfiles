@@ -176,7 +176,9 @@ are the first Must in `decision-making.md` in the standards.
 ## Protect Your Context Window
 
 - Delegate exploration that would mean reading many files to subagents, so only conclusions enter
-  your context. Do a lookup of one or two known files yourself.
+  your context. Do a lookup of one or two known files yourself. Standards files are the exception:
+  the session applying them reads each one in full itself, as `uphold-standards` says, and never
+  takes a subagent's summary of one.
 - Choose each subagent's model by what its task needs, including subagents a skill launches, and
   name it on every Agent call but the kind the paragraph below exempts, because a call that names
   none runs on a default chosen for no task in particular. Opus wins whenever a task fits it,
