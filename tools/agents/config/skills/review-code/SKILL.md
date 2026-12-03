@@ -1388,14 +1388,19 @@ callout, which addresses an author.
   there are findings, ask which to fix on the PR's branch, or the rethink choice when the Approach
   verdict is handled as `rethink`. The answer naming the fixes also approves committing them and
   pushing them to the PR's branch, merging trunk in first when the branch conflicts, never rebasing.
-  Recheck the fix commits by running Step 1a and the project's checks and tests again at the new
-  head, even when the fixes edit source files. Then run `prove-it-works` on the fix commits' claim,
+  Recheck the fix commits at the new head, even when the fixes edit source files. Before the push,
+  `review_dependency_bump.py` and `gh pr checks` still read the PR's old head, so do Step 1a's
+  checks on the fix commits by hand: each changed lockfile entry's hash against the registry, its
+  publisher and install scripts, `npm ci --dry-run --ignore-scripts` with CI's npm, and the audit on
+  both sides. Run the project's checks and tests, then `prove-it-works` on the fix commits' claim,
   so the changed system runs and not only its tests. Step 1a keeps a release off this machine while
   it is being judged; once the user approves fixing the PR, its head is the user's own change and
   runs here like one. Run `wrap-up-codebase` on the fix commits, applying its fixes and putting its
   asks to the user, before anything is pushed. Check the overlapping PRs' heads first, as the
-  paragraph on the user's own PR says. Do not rerun the other review agents: the commits answer
-  this review's findings, and a change gets one review round. Then, unless the rethink choice ended
+  paragraph on the user's own PR says. Do not rerun the other review agents: the commits answer this
+  review's findings, and a change gets one review round. Once pushed, run
+  `review_dependency_bump.py` on the PR again and read `gh pr checks`, so the review of the new head
+  rests on the script's report, not only the checks by hand. Then, unless the rethink choice ended
   the review, ask the posting question below. Its "yes" means Approve, or Comment when the user
   leaves unfixed a `must` that counts toward the verdict, and that Comment names the `must` in its
   body.
@@ -1412,14 +1417,11 @@ individual findings (e.g., "(1) do it" answers finding #1, not this question). W
 separate, unambiguous reply to the posting question before posting anything to GitHub.
 
 When the user asks to fix the findings instead of posting, make the fixes through the usual commit
-flow, then return here. Recheck the fix commits by running Step 1a, when it applies, and the
-project's checks and tests again at the new head, run `prove-it-works` on the fix commits' claim
-as the bullet above says, and run `wrap-up-codebase` on the fix commits,
-applying its fixes and putting its asks to the user, before anything is pushed, not by rerunning
-the review agents. Any other new commit on the head is checked as "Check what changed since the
-saved state" below says. Draft
-the review of the new head before asking the posting question. For a dependency update that is
-usually an Approve whose sentence before its list names each fix commit and what it resolves.
+flow, recheck and push them as the "When the user can push to the repo" bullet above says, and
+return here. Any other new commit on the head is checked as "Check what changed since the saved
+state" below says. Draft the review of the new head before asking the posting question. For a
+dependency update that is usually an Approve whose sentence before its list names each fix commit
+and what it resolves.
 
 On any answer other than "skip":
 
