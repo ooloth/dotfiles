@@ -61,6 +61,17 @@ Project IDs, subnet self-links, and service account emails are referenced
 through the resource or module that produces them. A hardcoded ID survives the
 rebuild of the thing it names.
 
+**A grant justified by access to another resource takes its members from that resource's grants.**
+When a principal is given access because it already holds access elsewhere,
+such as reading data built from logs it can already read, naming the principal
+again copies the reason without the link. Removing the original access then
+leaves the second grant in place, and nothing notices. Reading each member from
+the grant it depends on, through an output when the two live in separate
+stacks, keeps them together, and a reference to a removed grant fails the plan.
+Where the two stacks apply separately, the comment on the second grant says
+when a change to the first reaches it. A second grant whose source lives
+outside Terraform says so in a comment.
+
 **`for_each` is used over `count` for sets of named things.**
 Removing an element from a `count` list reindexes and recreates everything
 after it. `for_each` keys resources by a stable identifier, so removal affects
