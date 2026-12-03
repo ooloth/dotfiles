@@ -123,11 +123,12 @@ class OneToolTest(unittest.TestCase):
         self.assertEqual(run.status, 0, run.output)
         self.assertEqual(run.steps, [self.bundle("zed"), "link zed"])
 
-    def test_an_update_script_owns_its_tools_link_step(self) -> None:
-        self.home.tool("claude-like", update=True, link=True)
-        run = self.home.u("claude-like")
+    def test_a_tool_is_linked_after_its_update_script_runs(self) -> None:
+        # Such as tmux, whose update.bash doesn't link
+        self.home.tool("tmux", brewfile=True, update=True, link=True)
+        run = self.home.u("tmux")
         self.assertEqual(run.status, 0, run.output)
-        self.assertEqual(run.steps, ["update claude-like"])
+        self.assertEqual(run.steps, [self.bundle("tmux"), "update tmux", "link tmux"])
 
     def test_a_tool_with_nothing_to_run_fails_and_says_which(self) -> None:
         self.home.tool("empty")

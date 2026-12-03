@@ -288,8 +288,8 @@ brew list --cask --versions {cask}
 ## Notes
 
 - **Auto-discovery**: `u` runs every `update.bash` under `tools/` (except `@new` and `@archive`)
-  with no registration. `u {tool}` bundles that tool's Brewfile, then runs its `update.bash`, or
-  its `link.bash` when it has no `update.bash`, so a brew-only tool updates on its own too. An
+  with no registration. `u {tool}` bundles that tool's Brewfile, then runs its `update.bash` and
+  its `link.bash`, whichever it has, so a brew-only tool updates on its own too. An
   `update.bash` never runs `brew bundle` or `brew upgrade`, which
   `features/update/tests/test_tools.py` checks.
   `features/install/tools.bash` only lists `install.bash` files when run for

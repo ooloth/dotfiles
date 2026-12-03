@@ -40,7 +40,7 @@ The @new template directory groups all the related files for a particular tool/u
 1. Update or delete each example file
 1. `u` finds each `update.bash` on its own, so nothing needs registering. A brew tool needs none:
    a full `u` bundles every Brewfile once, and `u <tool>` bundles that tool's Brewfile, then runs
-   its `update.bash`, or its `link.bash` when it has no `update.bash`
+   its `update.bash` and its `link.bash`, whichever it has
 
 ## Deprecating a Tool
 

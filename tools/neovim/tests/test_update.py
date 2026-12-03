@@ -9,7 +9,8 @@ Run with: uv run tools/neovim/tests/test_update.py
 Each test runs the real update.bash under macOS's own bash with `env -i`, a throwaway HOME and a
 fake Homebrew prefix. Stubs stand in for `nvim`, `uv`, `npm` and `node`, so no test reaches the real
 tools. The `brew` stub answers only `--caskroom` and exits 2 on any other call, so a test fails if
-the script ever bundles, upgrades or uninstalls.
+the script ever bundles, upgrades or uninstalls. The HOME already holds the config.nvim clone, and
+the `git` stub exits 2, so a test fails if the script ever clones.
 """
 
 from __future__ import annotations
@@ -58,6 +59,8 @@ class Machine:
         self.root = root
         self.home = root / "home"
         self.home.mkdir()
+        # An installed machine already has the clone install.bash makes, so the update skips it
+        (self.home / "Repos/ooloth/config.nvim").mkdir(parents=True)
         self.stubs = root / "stubs"
         self.stubs.mkdir()
         for name, body in {
@@ -66,6 +69,7 @@ class Machine:
             "uv": "#!/bin/bash\n",
             "npm": "#!/bin/bash\n",
             "node": "#!/bin/bash\n",
+            "git": '#!/bin/bash\necho "unexpected git $*" >&2\nexit 2\n',
         }.items():
             stub = self.stubs / name
             stub.write_text(body)

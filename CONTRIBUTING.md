@@ -90,8 +90,8 @@ Then run what you changed. Tests passing is not evidence that it works:
   ```
 
 - **An `update.bash` or a Brewfile:** run `u <tool>` and check its exit status with `echo $?`. It
-  runs the tool's preflight, bundles its Brewfile, then runs its `update.bash`, or its `link.bash`
-  when it has no `update.bash`. `u` runs the main checkout's scripts, so from a worktree run
+  runs the tool's preflight, bundles its Brewfile, then runs its `update.bash` and its `link.bash`,
+  whichever it has. `u` runs the main checkout's scripts, so from a worktree run
   `bash features/update/tools.bash <tool>`. That runs the real update on this machine. Any link
   step is skipped with a note and the rest of the update runs.
 - **The Claude Code status line:** from the checkout you changed, pipe it a payload Claude Code

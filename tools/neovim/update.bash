@@ -50,10 +50,8 @@ check_tflint_on_path() {
 # a full `u` or by `u neovim` (features/update/tests/test_tools.py)
 info "${TOOL_EMOJI} Updating ${TOOL_LOWER}"
 
-# install.bash clones the config.nvim repo the nvim-ide config loads
-if ! have "${TOOL_COMMAND}"; then
-  bash "${DOTFILES}/tools/${TOOL_LOWER}/install.bash"
-fi
+# install.bash clones the config.nvim repo the nvim-ide config loads, and does nothing once it's there
+bash "${DOTFILES}/tools/${TOOL_LOWER}/install.bash"
 
 debug "🔗 Symlinking ${TOOL_UPPER} configuration"
 run_link_step "${DOTFILES}/tools/${TOOL_LOWER}/link.bash"
