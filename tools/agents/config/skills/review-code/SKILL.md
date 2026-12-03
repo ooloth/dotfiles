@@ -1403,11 +1403,12 @@ callout, which addresses an author.
   says. Do not rerun the other review agents: the commits answer this review's findings, and a
   change gets one review round. Once pushed, run `review_dependency_bump.py` on the PR again and
   read `gh pr checks`, so the review of the new head rests on the script's report, not only the
-  checks by hand. The pushed head becomes the saved state, so the check before posting finds no head
-  move from the fix commits themselves. Then, unless the rethink choice ended the review, draft the
-  review of the new head and ask the posting question below. Its "yes" means Approve, or Comment
-  when the user leaves unfixed a `must` that counts toward the verdict, and that Comment names the
-  `must` in its body.
+  checks by hand. The pushed head becomes the saved state, along with its base and fresh runs of
+  `base_moved.py` and `overlapping_prs.py`, so the check before posting compares against the PR as
+  pushed and finds no head move from the fix commits or a trunk merge made for them. Then, unless
+  the rethink choice ended the review, draft the review of the new head and ask the posting question
+  below. Its "yes" means Approve, or Comment when the user leaves unfixed a `must` that counts
+  toward the verdict, and that Comment names the `must` in its body.
 - **When the user cannot push,** ask the posting question below. Its "yes" means Comment, with
   the findings in the body, or under `rethink` with only the approach part.
 
@@ -1594,8 +1595,8 @@ On any answer other than "skip":
 - Otherwise, collect every finding whose line is in the PR's diff as an inline comment, except on a
   bot's PR, where it goes in the body. GitHub accepts inline
   comments only on lines the diff shows. The reviewer files no ticket for a gap the author can fix.
-- Pin the review to the saved head: the one from Step 1, or the new head once a head move has
-  updated the saved state. The comments then stay on the code you reviewed, and the check above
+- Pin the review to the saved head: the one from Step 1, or the head a fix push or a head move has
+  since made the saved state. The comments then stay on the code you reviewed, and the check above
   makes sure it is still the PR's head.
 - Write the review to a JSON file in a new `mktemp -d` directory with the **Write tool**. Never
   build it with a shell heredoc, `echo`, or command-line arguments: the shell rewrites backticks,
