@@ -434,6 +434,95 @@ class CallersSystemPrompt(unittest.TestCase):
                 )
 
 
+class CallersSystemPromptFile(unittest.TestCase):
+    """A caller's own --append-system-prompt-file, such as a worker's rules, would replace the
+    hints' file, since Claude Code keeps only the last one, so cc.bash reads it into the same
+    file."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.machine = Machine(Path(self._tmp.name))
+        self.rules = Path(self._tmp.name) / "rules.md"
+        self.rules.write_text("Report with SendMessage.")
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_reaches_claude_in_one_file_with_the_hints_under_every_bash(self) -> None:
+        infra = self.machine.sibling("infra")
+        for bash in BASHES:
+            with self.subTest(bash=bash):
+                run = self.machine.run_with_map(
+                    ["infra"], "--append-system-prompt-file", str(self.rules), "go", bash=bash
+                )
+                self.assertEqual(
+                    run.claude,
+                    [
+                        "--permission-mode",
+                        "bypassPermissions",
+                        "--append-system-prompt-file",
+                        f"Report with SendMessage.\n\n{hint('infra', infra)}",
+                        "go",
+                    ],
+                    run.output,
+                )
+
+    def test_the_equals_form_is_read_into_the_same_file(self) -> None:
+        infra = self.machine.sibling("infra")
+        run = self.machine.run_with_map(["infra"], f"--append-system-prompt-file={self.rules}")
+        self.assertEqual(
+            run.claude,
+            [
+                "--permission-mode",
+                "bypassPermissions",
+                "--append-system-prompt-file",
+                f"Report with SendMessage.\n\n{hint('infra', infra)}",
+            ],
+            run.output,
+        )
+
+    def test_one_after_a_double_dash_is_left_alone(self) -> None:
+        infra = self.machine.sibling("infra")
+        run = self.machine.run_with_map(
+            ["infra"], "--", "--append-system-prompt-file", str(self.rules)
+        )
+        self.assertEqual(
+            run.claude,
+            [
+                "--permission-mode",
+                "bypassPermissions",
+                "--append-system-prompt-file",
+                hint("infra", infra),
+                "--",
+                "--append-system-prompt-file",
+                "Report with SendMessage.",
+            ],
+            run.output,
+        )
+
+    def test_without_hints_it_reaches_claude_unchanged(self) -> None:
+        run = self.machine.run_with_map([], "--append-system-prompt-file", str(self.rules), "go")
+        self.assertEqual(
+            run.claude,
+            [
+                "--permission-mode",
+                "bypassPermissions",
+                "--append-system-prompt-file",
+                "Report with SendMessage.",
+                "go",
+            ],
+            run.output,
+        )
+
+    def test_one_that_cannot_be_read_stops_the_session(self) -> None:
+        self.machine.sibling("infra")
+        missing = Path(self._tmp.name) / "missing.md"
+        run = self.machine.run_with_map(["infra"], "--append-system-prompt-file", str(missing))
+        self.assertNotEqual(run.status, 0)
+        self.assertIn(str(missing), run.output)
+        self.assertIsNone(run.claude)
+
+
 class MappedFolder(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()

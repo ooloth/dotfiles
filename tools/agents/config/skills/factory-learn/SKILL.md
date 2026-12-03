@@ -1,6 +1,6 @@
 ---
 name: factory-learn
-description: Learn from one factory run. Given the PR or ticket a run worked on, finds the run's private record, reads its friction, transcripts, token usage and review rounds, asks how the PR fell short of the ticket, and proposes changes to the factory's skills, each with its evidence and a way to check it. Changes nothing until approved.
+description: Learn from one factory run. Given the PR or ticket a run worked on, finds the run's private record, reads its friction, transcripts and token usage, asks how the PR fell short of the ticket, and proposes changes to the factory's skills, each with its evidence and a way to check it. Changes nothing until approved.
 argument-hint: '<PR or ticket URL> [how the PR fell short]'
 disable-model-invocation: true
 ---
@@ -48,7 +48,7 @@ no other run shows is labelled as seen once, and is proposed only when it cost t
 large, because a rule written for one run's slip gets followed as if it always applied. Before
 presenting a proposal, open each transcript record it cites yourself.
 
-Show this run's tokens per stage and its review rounds beside the other runs in
+Show this run's tokens per stage beside the other runs in
 `~/.local/state/factory/runs/`, so a run that cost far more than the others stands out.
 
 ## Present and stop

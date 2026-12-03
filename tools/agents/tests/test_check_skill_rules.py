@@ -78,6 +78,17 @@ class AllowRules(unittest.TestCase):
         self.assertEqual(run.status, 0, run.stdout)
         self.assertIn("Checked 1 allow rules for skill scripts", run.stdout)
 
+    def test_a_rule_whose_command_the_skill_writes_in_a_reference_file_passes(self) -> None:
+        files = skill("See references/run.md.\n") | {"example/references/run.md": COMMAND} | SCRIPT
+        run = run_checker(files, TILDE_RULE)
+        self.assertEqual(run.status, 0, run.stdout)
+
+    def test_a_rule_whose_command_appears_only_in_another_skill_still_fails(self) -> None:
+        files = skill("Nothing here.\n") | skill(COMMAND, name="other") | SCRIPT
+        run = run_checker(files, TILDE_RULE)
+        self.assertNotEqual(run.status, 0, run.stdout)
+        self.assertIn("example never writes", run.stdout)
+
     def test_an_absolute_home_path_rule_fails_and_asks_for_tilde(self) -> None:
         rule = "Bash(uv run /Users/alice/.claude/skills/example/scripts/run.py *)"
         run = run_checker(skill(COMMAND) | SCRIPT, rule)
