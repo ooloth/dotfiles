@@ -1,3 +1,4 @@
-brew "tmux"
-brew "arl/arl/gitmux"  # git info in status line: https://github.com/arl/gitmux
+tap "arl/arl" # for gitmux
 
+brew "tmux"
+brew "arl/arl/gitmux", trusted: true # git info in status line: https://github.com/arl/gitmux

@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-30
+updated: 2026-12-03
 update_when: a laptop is audited, the cleanup dry run runs cleanly, or `u` gains a cleanup step
 decays: fast
 status: open
@@ -114,8 +114,9 @@ Nothing here is settled until it graduates into a decision record.
 - *Sourced (Homebrew 7.0.17, `bundle/subcommand/cleanup.rb:159`):* `brew bundle cleanup --force`
   replaces the trust store with only the Brewfile entries marked `trusted:`. Every tap or package
   trusted any other way, by `brew trust` or by `tools/homebrew/update.bash`, stops being trusted.
-  Only `tflint` is marked today, so "Remove automatically" would leave every other third-party
-  package untrusted until the next `u` trusts its tap again.
+  So under "Remove automatically", a third-party package stays trusted only while its Brewfile
+  entry is marked `trusted:`, and any other stays untrusted until the next `u` trusts its tap
+  again.
 - *Measured (2026-11-30, work laptop):* the `brew autoremove` in `u` uninstalled `python@3.13`,
   which no Brewfile declares and no formula needed any more. The uv tool environments for `keyring`
   and a work CLI had been built on it, so both stopped running, and every later uv install from the

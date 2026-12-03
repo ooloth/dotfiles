@@ -8,5 +8,5 @@ require_relative "../macos/computer"
 # Spacelift's tap ships current releases as a cask.
 if work?
   tap "spacelift-io/spacelift"
-  cask "spacelift-io/spacelift/spacectl"
+  cask "spacelift-io/spacelift/spacectl", trusted: true
 end

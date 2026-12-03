@@ -6,11 +6,11 @@ brew "neovim"
 
 brew "ast-grep"                     # for grug-far: https://ast-grep.github.io/guide/quick-start.html
 brew "bash-language-server"         # bash: https://formulae.brew.sh/formula/bash-language-server
-brew "bufbuild/buf/buf"             # protobuf: ...
+brew "bufbuild/buf/buf", trusted: true # protobuf: ...
 brew "dockerfile-language-server"   # dockerfile: https://formulae.brew.sh/formula/dockerfile-language-server
 brew "hadolint"                     # dockerfile: ...
-brew "hashicorp/tap/terraform"      # terraform (formatting): https://developer.hashicorp.com/terraform/tutorials/aws-get-started/install-cli
-brew "hashicorp/tap/terraform-ls"   # terraform (lsp): https://github.com/hashicorp/terraform-ls/blob/main/docs/installation.md
+brew "hashicorp/tap/terraform", trusted: true # terraform (formatting): https://developer.hashicorp.com/terraform/tutorials/aws-get-started/install-cli
+brew "hashicorp/tap/terraform-ls", trusted: true # terraform (lsp): https://github.com/hashicorp/terraform-ls/blob/main/docs/installation.md
 brew "lua-language-server"          # lua: https://github.com/neovim/nvim-lspconfig/blob/master/doc/configs.md#lua_ls
 brew "marksman"                     # markdown: https://github.com/neovim/nvim-lspconfig/blob/master/doc/configs.md#marksman
 brew "prettier"                     # css/html/javascript/json: https://formulae.brew.sh/formula/prettier

@@ -1,2 +1,2 @@
 tap "jesseduffield/lazydocker"
-brew "jesseduffield/lazydocker/lazydocker"
+brew "jesseduffield/lazydocker/lazydocker", trusted: true
