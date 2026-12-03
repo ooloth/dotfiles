@@ -247,6 +247,10 @@ The test: *does applying this require the author to make a choice?* If no, auto-
 - The reviewer asks to remove, revert or split out part of the change. Doing so gives up what that
   part was for, so whether to agree is the author's call, however explicit the request. The
   escalation says what the part protects and what removing it costs
+- The fix edits a file that "These stop the loop" in the global instructions lists, such as a
+  decision record, an invariant, a standard or an agent instruction file, however mechanical the
+  fix and even as the mechanical half of a split finding. The escalation quotes the exact wording
+  the fix would put in the file, and the option that applies it applies that wording unchanged
 
 **Escalation discipline:**
 
