@@ -345,14 +345,23 @@ Draft every reply Phase 4 would post and put it in the report under Proposed rep
 the reply shape and tone below. A ✅ reply cites a commit that doesn't exist yet, so write `(<sha>)`
 where the hash goes. The hash is the only part filled in later.
 
+The report ends with a numbered Questions list, and it is the report's only numbered list, so the
+user can answer everything by number ("1b, 2 yes"). Each escalation is one question, with its
+evidence and lettered options nested under it. After the escalations come the commit question,
+which covers the working tree as the report shows it, and the posting question, asked only when
+no escalation is open, since answering one redrafts the replies. A question with nothing to act
+on, such as committing when nothing changed, is left out.
+
 **Stop here.** Do not post any GitHub replies or resolve any threads. Wait for the user to review
 the working tree changes and explicitly approve posting replies (e.g. "post the replies", "reply
-and resolve"). The report is the deliverable for this phase.
+and resolve", or yes to the posting question). The report is the deliverable for this phase.
 
 **When the user answers escalations** (e.g. "1b, 2a"), apply each chosen option as an auto-fix
 finding through Step E and the quality gate. Then redraft that comment's reply as ✅ or ❌, set it
 to resolve, and show the updated Proposed replies. The redrafted replies are a new draft and wait
-for approval like the first ones. An escalation the user has not answered keeps its 💬 reply.
+for approval like the first ones. An escalation the user has not answered keeps its 💬 reply. The
+fixes those answers produce were not in the tree the user said to commit, so the updated report
+ends with the commit and posting questions again.
 
 ### Reply shape
 
@@ -444,18 +453,6 @@ Comments that ask for no change. A consequence flagged for later work may need a
 
 ---
 
-## 💬 Escalated items
-
-These require a decision from you. Reply with your decisions (e.g. "1b, 2a") and I'll apply them.
-
-1. 💬 [reviewer] @ `file:line` — [issue] — Why escalated: [reason]
-   - (a) [option] (recommended)
-   - (b) [option]
-
-(None)
-
----
-
 ## ✉️ Proposed replies
 
 Posted only after you approve this wording. `(<sha>)` becomes the pushed commit's short hash.
@@ -478,6 +475,20 @@ Posted only after you approve this wording. `(<sha>)` becomes the pushed commit'
 ## Working tree
 All changes are uncommitted. Run `git diff` to review before committing.
 [N total files modified]
+
+---
+
+## Questions
+
+Reply by number, e.g. "1b, 2 yes".
+
+1. 💬 **[short label]** ([reviewer] @ `file:line`): which option? I recommend ([letter]).
+   - Why escalated: [reason]
+   - (a) [option] (recommended)
+   - (b) [option]
+2. Should I commit the changes above through `/commit` and push them?
+3. Should I post the proposed replies, filling in the pushed commit's hash? [only when no
+   escalation is open]
 ````
 
 ---
