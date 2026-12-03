@@ -89,8 +89,9 @@ A new run loads the pipeline's spec as it is now, when the spec comes from git (
 original build ran, so to pick up a spec change, start a new run instead of restarting.
 
 To try a spec change before it merges, pass the local file with `--yaml`, run from the repo that
-holds it. The wrapper mounts the current directory when an argument names a file in it, except when
-it is your home folder or a folder above it, so a relative path works from inside the repo:
+holds it. The wrapper mounts the current directory when any argument names a file or folder that
+exists, except when it is your home folder or a folder above it. Only paths inside the current
+directory resolve in the container, so a relative path works from inside the repo:
 
 ```bash
 codefresh run <pipeline-name> --trigger <trigger-name> -b <branch> -s <full-sha> \
