@@ -31,10 +31,12 @@ codefresh get builds <build-id> -o json
 codefresh logs <build-id> | grep -E -B 10 -A 20 -i "error|fail|found.*error"
 ```
 
-`codefresh logs` on a build that is still running or waiting for approval can print nothing and
-never return, and the wrapper stops it after 2 minutes with exit code 142 and a line on stderr
+A plain `codefresh logs` on a build that is still running or waiting for approval can print nothing
+and never return, and the wrapper stops it after 90 seconds with exit code 142 and a line on stderr
 saying so. Check the status with `codefresh get builds <build-id> -o json` first, and read logs once
-it has finished.
+it has finished. A finished build's `logs` occasionally hangs the same way, and running it again
+prints the log. `codefresh logs -f` follows a running build, but the wrapper allows it an hour,
+which is longer than a Bash call can wait, so poll the status instead.
 
 A build at `pending-approval` prints no log until it ends. Read its effects instead: image tags in
 Artifact Registry and the CD commit in the repo the pipeline commits image tags to, which the
@@ -61,7 +63,7 @@ the tail and work backwards:
 codefresh logs <build-id> 2>&1 | tail -100
 
 # Then narrow with grep if needed
-codefresh logs <build-id> 2>&1 | grep -E -B 5 -A 15 "FAILED|ERROR|AssertionError|raise " | tail -150
+codefresh logs <build-id> | grep -E -B 5 -A 15 "FAILED|ERROR|AssertionError|raise " | tail -150
 ```
 
 ### Failure type heuristics
@@ -87,8 +89,8 @@ A new run loads the pipeline's spec as it is now, when the spec comes from git (
 original build ran, so to pick up a spec change, start a new run instead of restarting.
 
 To try a spec change before it merges, pass the local file with `--yaml`, run from the repo that
-holds it. The wrapper mounts the current directory, except when it is your home folder or a folder
-above it, so a relative path works from inside the repo:
+holds it. The wrapper mounts the current directory when an argument names a file in it, except when
+it is your home folder or a folder above it, so a relative path works from inside the repo:
 
 ```bash
 codefresh run <pipeline-name> --trigger <trigger-name> -b <branch> -s <full-sha> \

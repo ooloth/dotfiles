@@ -4,10 +4,10 @@
 # Both local installs are broken: the Homebrew tap's packaged binary crashes on startup
 # ("Cannot find module '/snapshot/cli/...'"), and the npm package depends on a git fork of firebase,
 # which npm 12 refuses to fetch by default. The container gets ~/.cfconfig, read-only, so
-# commands that write it (such as `codefresh auth create-context`) fail here. It also gets the
-# current directory, read-only and at the same path, so a file argument such as
-# `codefresh run ... --yaml build/pipelines/spec.yaml` resolves as it would on the host, except
-# from HOME or a folder above it (see below).
+# commands that write it (such as `codefresh auth create-context`) fail here. When an argument
+# names a file or folder that exists, the container also gets the current folder, read-only and at
+# the same path, so a path inside it, such as `codefresh run ... --yaml build/pipelines/spec.yaml`,
+# resolves as it would on the host. `logs` runs under a time limit. Both are explained below.
 set -euo pipefail
 
 if ! docker info >/dev/null 2>&1; then
@@ -15,60 +15,137 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
+# The subcommand is the first argument that is neither a global option nor the value of one, so
+# `codefresh --insecure logs <id>` is still recognised as `logs`. These are the global options
+# `codefresh --help` lists that take a value.
+subcommand=""
+skip_value=false
+for arg in "$@"; do
+  if [[ "${skip_value}" == true ]]; then
+    skip_value=false
+    continue
+  fi
+  case "${arg}" in
+    --cfconfig | --request-timeout | --request-max-retries | --request-retry-delay) skip_value=true ;;
+    -*) ;;
+    *)
+      subcommand="${arg}"
+      break
+      ;;
+  esac
+done
+
 # `logs` prints nothing and never exits without a terminal, so it always gets one. Other
 # subcommands get one only when stdout is a terminal, because a terminal ends each line with \r and
 # that would corrupt captured output such as `id=$(codefresh run ... --detach)`.
 tty_flag=()
-if [[ -t 1 || "${1:-}" == logs ]]; then
+if [[ -t 1 || "${subcommand}" == logs ]]; then
   tty_flag=(--tty)
 fi
 
-# The current folder is not mounted when it is HOME or a folder above it, such as /Users or /,
-# because that shares the whole home folder with Docker, which is slow and makes Docker Desktop
-# warn about it. A relative file argument, such as `--yaml Repos/<repo>/spec.yaml`, then fails to
-# resolve, so run commands that take one from inside the repo that holds the file.
+# The current folder is mounted only when an argument, or the value of a `--flag=value` argument,
+# names a file or folder that exists, so a call such as `get builds` from ~/Repos shares nothing
+# with the third-party image. It is never mounted when it is HOME or a folder above it, by any
+# path, because that shares the whole home folder with Docker, and Docker Desktop then warns "You
+# have opted to share your home directory with a container. This can affect your system
+# performance." Comparing folders with -ef, rather than comparing paths, also catches a symlink to
+# HOME, a differently cased path and /System/Volumes/Data/Users/<user>. A relative file argument
+# then fails to resolve, so run commands that take one from inside the folder that holds the file.
+is_home_or_above() {
+  local dir="${HOME%/}"
+  while true; do
+    [[ "${PWD}" -ef "${dir:-/}" ]] && return 0
+    [[ -z "${dir}" ]] && return 1
+    dir="${dir%/*}"
+  done
+}
+
+names_a_path=false
+for arg in "$@"; do
+  if [[ -n "${arg}" && (-e "${arg}" || -e "${arg#*=}") ]]; then
+    names_a_path=true
+    break
+  fi
+done
+
 workdir_flags=()
-case "${HOME%/}/" in
-  "${PWD%/}/"*) ;;
-  *) workdir_flags=(--volume "${PWD}:${PWD}:ro" --workdir "${PWD}") ;;
-esac
+if [[ "${names_a_path}" == true ]] && ! is_home_or_above; then
+  workdir_flags=(--volume "${PWD}:${PWD}:ro" --workdir "${PWD}")
+fi
 
 # A plain `logs` of a build whose log is still on Firebase, such as one that is running or waiting
-# for approval, can print nothing and never exit: the CLI opens a Firebase connection and never
-# closes it. A finished build's log comes from storage instead and prints in seconds (about 5 s for
-# 1 MB). When the caller of a hung `logs` dies, the container keeps running, because nothing tells
-# it to stop (some ran for days). So `logs` runs under busybox's `timeout` inside the container,
-# where the limit holds even when the docker client is killed: 120 s for a plain `logs`, and 3600 s
-# with `-f`, which follows a running build to its end (deploys take about 25 min). `timeout` sends
-# SIGALRM, which nothing else sends the CLI, so exit code 142 means the limit stopped it, and the
-# wrapper then says so on stderr, since `timeout` prints nothing.
+# for approval, can print nothing and never exit. The CLI awaits a Firebase read
+# (`jobIdRef.once('value', ...)` in the image's codefresh-sdk/lib/logic/logs.helper.js) that has
+# no timeout of its own and may never answer. A finished build's log usually prints in seconds,
+# but its read can hang too, and the same `logs` run again then prints it. When the caller of a
+# hung `logs` dies, the container keeps running, because nothing tells it to stop. So `logs` runs under the image's busybox `timeout` inside the
+# container, where the limit holds even when the docker client is killed: 90 s for a plain `logs`,
+# which ends inside the 120 s an agent's Bash call waits by default, and an hour with `-f`, which
+# follows a running build to its end. `timeout` sends SIGALRM, which nothing else sends the CLI, so
+# exit code 142 means the limit stopped it (124 if the image ever ships coreutils `timeout`), and
+# 137 means `-k` killed it 10 s later. The wrapper says which on stderr, since `timeout` prints
+# nothing.
 # `--init` makes tini PID 1: busybox `timeout` hands PID 1 to the program it runs, and the kernel
 # ignores signals to PID 1 that the program doesn't handle, so without it nothing is stopped.
 limit_flags=()
-command=("$@")
-if [[ "${1:-}" == logs ]]; then
-  seconds=120
+container_args=("$@")
+if [[ "${subcommand}" == logs ]]; then
+  limit_seconds=90
   for arg in "$@"; do
-    [[ "${arg}" == -f ]] && seconds=3600
+    if [[ "${arg}" == -f ]]; then
+      limit_seconds=3600
+    fi
   done
   limit_flags=(--init --entrypoint timeout)
-  command=(-s ALRM -k 10 "${seconds}" codefresh "$@")
+  container_args=(-s ALRM -k 10 "${limit_seconds}" codefresh "$@")
+fi
+
+# On its own line, so a failed `readlink` leaves TZ empty rather than stopping the script under
+# `set -e`
+tz="${TZ:-}"
+if [[ -z "${tz}" ]]; then
+  tz="$(readlink /etc/localtime 2>/dev/null | sed 's|.*/zoneinfo/||')" || tz=""
 fi
 
 # The ${...+...} form keeps an empty array from tripping `set -u` in macOS's bash 3.2
 docker_command=(docker run --rm ${tty_flag[@]+"${tty_flag[@]}"} ${limit_flags[@]+"${limit_flags[@]}"}
-  --env TZ="${TZ:-$(readlink /etc/localtime | sed 's|.*/zoneinfo/||')}"
+  --env TZ="${tz}"
   --volume "${HOME}/.cfconfig:/root/.cfconfig:ro"
   ${workdir_flags[@]+"${workdir_flags[@]}"}
-  codefresh/cli ${command[@]+"${command[@]}"})
+  codefresh/cli ${container_args[@]+"${container_args[@]}"})
 
-if [[ "${1:-}" != logs ]]; then
+if [[ "${subcommand}" != logs ]]; then
   exec "${docker_command[@]}"
 fi
 
+# `logs` can't `exec`, because the wrapper reports how it ended. So docker runs in the background
+# and the wrapper passes each stop signal on as TERM, which the docker client forwards to the
+# container. A background job starts with SIGINT ignored, so Ctrl-C reaches the client only this
+# way. `wait` returns early when a trapped signal arrives, so it repeats until docker has exited.
+"${docker_command[@]}" &
+docker_pid=$!
+trap 'kill -TERM "${docker_pid}" 2>/dev/null || true' TERM HUP INT
+
 status=0
-"${docker_command[@]}" || status=$?
-if [[ "${status}" -eq 142 ]]; then
-  echo "codefresh: stopped \`logs\` after ${seconds} s. A build that is still running or waiting for approval can make it wait forever, so check its status with \`codefresh get builds <build-id> -o json\` and read its logs once it has finished." >&2
-fi
+while true; do
+  status=0
+  wait "${docker_pid}" || status=$?
+  if ! kill -0 "${docker_pid}" 2>/dev/null; then
+    break
+  fi
+done
+
+case "${status}" in
+  142 | 124)
+    if [[ "${limit_seconds}" -eq 3600 ]]; then
+      advice="A long build can outlast it, so check its status with \`codefresh get builds <build-id> -o json\` and read its logs once it has finished."
+    else
+      advice="A build that is still running or waiting for approval can make a plain \`logs\` wait forever, so check its status with \`codefresh get builds <build-id> -o json\`. Once it has finished, read its logs, and if a finished build's \`logs\` hangs, run it again."
+    fi
+    echo "codefresh: stopped \`logs\` after ${limit_seconds} s. ${advice}" >&2 || true
+    ;;
+  137)
+    echo "codefresh: \`logs\` was killed (exit 137), either 10 s after its ${limit_seconds} s limit or from outside." >&2 || true
+    ;;
+esac
 exit "${status}"
