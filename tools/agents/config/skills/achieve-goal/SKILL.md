@@ -17,12 +17,21 @@ and repeat none of its rules: merging and proving in production to `merge-and-ve
 to `prove-it-works`, PRs to `create-pr`, tickets to `write-ticket-description`, reviews to the
 review skills.
 
-A step that changes code, or a review, runs in a worker of its own when this session runs in Rex,
-which means `REX_BLOCK` is set and `TMUX` isn't, as step 9 of the global `CLAUDE.md` decides: read
-the `use-rex` skill's map and `references/orchestration.md`, and start each with `start_worker.py`.
-The worker's detail stays in its tab, and only state and conclusions reach this session, which may
-run all day. A step small enough for a subagent, or any step outside Rex, runs here or in a
-subagent, except in Orca, where `use-orca` decides. A brief, a ticket comment, a PR description,
+Each step runs where it gains the most, and how quickly you could do it yourself is not the test.
+Most steps of a goal turn on how the pieces fit together: the order they land in, what each assumes
+about the others, and the decisions they share. Such a step runs in this session, which holds that
+view, even when it is long or asks the user for decisions along the way. A batch of related merges
+is one: this session runs each PR's `merge-and-verify` in turn, so each effect is proven on its own
+and one way of resolving conflicts holds across all of them. A step that gains from independence of
+this session's framing, such as a review, runs apart from it. A bounded step whose result you check
+here, such as a read across several files or one mechanical edit, goes to a subagent. A worker is
+only for a step that shares nothing with the rest of the goal and would otherwise wait while this
+session is busy with another step, such as unrelated work in another repo during a rollout. In Rex,
+which means `REX_BLOCK` is set and `TMUX` isn't, start it with `start_worker.py` as the `use-rex`
+skill's `references/orchestration.md` says. In Orca, `use-orca` decides. A worker is this
+session's subagent, not a window for the user: its questions, approvals and results reach the user
+through this session. The exception is a handoff that ends this session's part, such as a draft PR
+passed to its review session. A brief, a ticket comment, a PR description,
 review replies or a commit message is written under the skill that owns it. A brief for one names
 that skill and passes on the user's decisions in the user's own words, and says nothing about its
 shape. Post what a skill produced as written, except an edit the destination forces, which you show

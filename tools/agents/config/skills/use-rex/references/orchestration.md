@@ -1,8 +1,12 @@
 # Starting Claude Code workers and hearing from them
 
 Read this before you start a Claude Code session in a Rex tab that works for yours and reports
-back, such as a worker that changes code, a review, a `/commit` or a `merge-and-verify`. A tab
-handed to the user, which nobody waits on, starts with the launcher alone, as `SKILL.md` says.
+back. Which steps get one is the calling skill's choice, such as `achieve-goal`'s rule for where
+each step runs: a worker is for a step that needs a session of its own, never the default for a
+code change, a commit or a merge. A worker is your subagent, not a window the user moves between:
+its questions and results reach the user through your session, and the user opens its tab only for
+a prompt that only that tab can take. A tab handed to the user, which nobody waits on, starts with
+the launcher alone, as `SKILL.md` says.
 
 You stay responsible for each worker until it reports `finished` and you have checked its result.
 A worker tells you what happened only by `SendMessage`, and Rex tells you each time its state
@@ -125,11 +129,9 @@ worker's tab, and don't retry it yourself.
 - **A review posted under the user's name,** of someone else's PR: start it the same way, with
   arguments that say to stop at its posting question. Relay its drafts to the user, and send their
   answer to the worker, quoted, so `review-code`'s own Step 5 posts it.
-- **A commit:** the worker that made a change runs `/commit` in its own session, where the skill's
-  `git status` reads the right repo. For a change you made yourself, start a worker in that repo
-  with `--command '/commit'` only once the user has given the commit signal for it, quoting their
-  signal in the command's arguments, so its checks don't block you and the user can watch. The
-  signal covers only the tree they reviewed.
+- **A commit:** whoever made a change runs `/commit` for it in its own session, where the skill's
+  `git status` reads the repo it changed: a worker for its own change, and you for yours. The
+  user's commit signal covers only the tree they reviewed.
 - **`merge-and-verify`:** open it in the ticket's session, labelled `PR <n> (<author>):
   merge-and-verify`, in the repo's main checkout rather than the PR's worktree, so its cleanup step
   can remove that worktree, with `--command '/merge-and-verify <owner>/<repo>#<n> approved by the
