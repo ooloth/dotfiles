@@ -15,6 +15,8 @@ layout without complaint, so these are found only by checking:
     no empty code block, which is what a block whose lines sit left of its fence becomes
     no ``` shown as text outside a code block
     no code block left outside the task-list step it belongs to
+    an <img> in every row whose summary starts with 📸, and a <video> in every row whose summary
+      starts with 🎬, which is what a bare user-attachments link to a video renders as
 
   In the markdown itself,
     no <summary> or </details> on a list item's line, and no <details> on a bullet's line
@@ -196,6 +198,44 @@ SUMMARY_FIX = (
 )
 
 
+@dataclass(frozen=True)
+class Evidence:
+    """What a row whose summary starts with an emoji must show, and how its absence is named."""
+
+    tag: str
+    kind: str
+    thing: str
+
+
+# A row's emoji names the evidence its What I saw holds. A video renders as a <video> inside a
+# <details> of its own, so it is found among the row's descendants, not only its children.
+EVIDENCE_BY_EMOJI = {
+    "📸": Evidence(tag="img", kind="screenshot missing", thing="a screenshot"),
+    "🎬": Evidence(tag="video", kind="recording missing", thing="a recording"),
+}
+
+
+def evidence_problems(details: Element) -> list[Problem]:
+    summary = next((child for child in details.elements() if child.tag == "summary"), None)
+    if summary is None:
+        return []
+    title = squeeze(summary.text())
+    evidence = next(
+        (found for emoji, found in EVIDENCE_BY_EMOJI.items() if title.startswith(emoji)), None
+    )
+    if evidence is None or any(element.tag == evidence.tag for element in details.walk()):
+        return []
+    return [
+        rendered(
+            evidence.kind,
+            f'the row "{title}" promises {evidence.thing} but holds none, so a reviewer who opens'
+            " it finds only text, or a pointer to another row they can't see from here",
+            f"put {evidence.thing} of this row's own run in its What I saw, or change the emoji to"
+            " the evidence the row holds",
+        )
+    ]
+
+
 def details_problems(details: Element) -> list[Problem]:
     found: list[Problem] = []
     if details.parent is None or details.parent.tag != "li":
@@ -278,6 +318,7 @@ def check_html(html: str) -> list[Problem]:
     for element in root.walk():
         if element.tag == "details":
             found.extend(details_problems(element))
+            found.extend(evidence_problems(element))
         elif element.tag == "pre" and not element.text().strip():
             found.append(
                 rendered(

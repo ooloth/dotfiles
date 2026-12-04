@@ -142,6 +142,73 @@ class TestRenderedHtml:
         assert '"📄 Row ten\'s behaviour"' in problems[0].what
 
 
+def evidence_row_html(summary: str, what_i_saw: str) -> str:
+    """A row whose What I saw holds `what_i_saw`, laid out as GitHub's markdown API renders one."""
+    return f"""<ol dir="auto">
+<li>
+<details>
+<summary>{summary}</summary>
+<h4 dir="auto">🧾 Proven by</h4>
+<ul dir="auto">
+<li>The run below</li>
+</ul>
+<h4 dir="auto">👀 What I saw</h4>
+<ul dir="auto">
+<li>{what_i_saw}</li>
+</ul>
+</details>
+</li>
+</ol>
+"""
+
+
+# An image and a bare attachment link in a row's What I saw, as GitHub's markdown API rendered
+# them, with the signed URLs cut short and the camera icon's path left out. A video comes inside a
+# <details> of its own, whose summary is the file's name.
+IMAGE_HTML = """<p dir="auto">The chart:</p>
+<p dir="auto"><a target="_blank" rel="noopener noreferrer" href="https://private-user-images.githubusercontent.com/1/2-a.png"><img src="https://private-user-images.githubusercontent.com/1/2-a.png" alt="The chart" style="max-width: 100%;"></a></p>"""
+VIDEO_HTML = """<p dir="auto">A recording:</p>
+<details open="" class="details-reset border rounded-2">
+  <summary class="tmp-px-3 py-2">
+    <svg aria-hidden="true" class="octicon octicon-device-camera-video"></svg>
+    <span class="m-1">colours-walkthrough.mp4</span>
+    <span class="dropdown-caret"></span>
+  </summary>
+  <video src="https://private-user-images.githubusercontent.com/1/2-a.mp4" controls="controls" muted="muted">
+  </video>
+</details>"""
+LINK_HTML = """<p dir="auto">A recording: <a href="https://example.com/a.mp4" rel="nofollow">https://example.com/a.mp4</a></p>"""
+
+
+class TestEvidence:
+    """A 📸 row holds a screenshot and a 🎬 row a recording, in the row itself."""
+
+    def test_screenshot_row_with_an_image_passes(self) -> None:
+        assert check_pr_body.check_html(evidence_row_html("📸 The chart shows", IMAGE_HTML)) == []
+
+    def test_screenshot_row_with_no_image_is_reported_by_its_summary(self) -> None:
+        html = evidence_row_html("📸 The chart shows", "<p>See the first row's screenshot</p>")
+        problems = check_pr_body.check_html(html)
+        assert kinds(problems) == ["screenshot missing"]
+        assert '"📸 The chart shows"' in problems[0].what
+
+    def test_recording_row_with_a_video_passes(self) -> None:
+        assert check_pr_body.check_html(evidence_row_html("🎬 Colours stay", VIDEO_HTML)) == []
+
+    def test_recording_row_with_only_a_link_is_reported_by_its_summary(self) -> None:
+        problems = check_pr_body.check_html(evidence_row_html("🎬 Colours stay", LINK_HTML))
+        assert kinds(problems) == ["recording missing"]
+        assert '"🎬 Colours stay"' in problems[0].what
+
+    @pytest.mark.parametrize(
+        "summary",
+        ["📄 The log says so", "🧪 Only tests show it", "<b>🛠️ Setup</b>", "<b>🧹 Clean up</b>"],
+        ids=["text", "tests", "setup", "clean up"],
+    )
+    def test_rows_of_other_kinds_need_no_image_or_video(self, summary: str) -> None:
+        assert check_pr_body.check_html(evidence_row_html(summary, "<p>Plain text</p>")) == []
+
+
 # Rows 9 and 10 of a real description as GitHub's markdown API rendered them, trimmed and with
 # their summaries renamed. Row 10 sat under `10. <details>` with its content indented three spaces,
 # as for `9. `, so it fell out of the list item: GitHub gave the emptied <details> its own
