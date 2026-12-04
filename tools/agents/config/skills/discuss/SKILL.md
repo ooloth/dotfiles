@@ -133,6 +133,15 @@ cost.
    (the vertical-slice and design-coupling Shoulds in `deployment.md`). How each PR is sliced into
    commits is left to `/design`.
 
+   Where the approach plans PRs to be built at the same time, it promises they won't conflict only
+   after checking. For each PR, it follows every action and request the PR adds from where it
+   starts, such as the button a person clicks, to where its result appears, and lists every file
+   on that path, including files another PR owns. Two PRs whose lists share a file conflict when
+   their edits touch the same or adjacent lines, so the approach either moves that change into a
+   PR both build on, or orders the PRs and names which one builds on the other. Where the overlap
+   is unclear, a trial merge settles it: in a copy of the repo under `mktemp -d`, one branch per PR
+   makes a stub edit to each file on its list, and each pair of branches is merged.
+
    Scope each property to the behaviour this work changes. Where a risk this work exposes could be
    stated broadly enough to bind code the work does not otherwise touch, state it at the narrowest
    scope that still covers that risk, and name what it deliberately leaves uncovered among the
