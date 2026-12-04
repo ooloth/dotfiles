@@ -23,8 +23,9 @@ allowed-tools: [Bash, Read, Write, Glob, Grep]
    GitHub issue the PR fully resolves. Inside "Working Through to a Draft PR", ask nothing: leave
    out what you can't find, say in the description that it is missing, and list it in `missing.txt`
    for `create-pr` to report. In an unattended run, ask nothing and leave out what you can't find
-   without mentioning it. Otherwise, ask the user for what you can't find (Jira URL, Slack thread),
-   and for a screen recording of a UI change.
+   without mentioning it. Otherwise, ask the user for what you can't find (Jira URL, Slack thread).
+   A screen recording of a UI change comes from the proof, recorded by the browser agent; ask the
+   user for one only when the agent can't record.
 3. For each screenshot or recording the proof cites, open it and check it shows what its claim
    says, nothing secret, and nothing the repo's data rules keep out of GitHub. A replaced label
    leaves the screen's other values real. Then upload it as `use-gh` describes and use the returned
@@ -54,7 +55,8 @@ allowed-tools: [Bash, Read, Write, Glob, Grep]
 - [ ] Reviewed all commits and file changes from step 1's output (run in a later command, `BASE`
       is no longer set, so `git log $BASE..HEAD` would print nothing)
 - [ ] Found the Jira/Slack links, or got them as step 2 describes
-- [ ] Got a screen recording of a UI change as step 2 describes
+- [ ] Got a screen recording of a UI change from the proof, or from the user when the agent couldn't
+      record
 - [ ] "Why" focuses on impact/outcome, and pre-empts the obvious reviewer question
 - [ ] What ends with the "See <ticket ID> for detailed explanations…" bullet when the ticket records
   an approach or a design, and holds no code block
