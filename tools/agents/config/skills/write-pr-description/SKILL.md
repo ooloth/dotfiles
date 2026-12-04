@@ -221,7 +221,8 @@ into steps of the row it proves and run again, or left out.
   of it. So the body is never posted until `check_pr_body.py` passes, as step 5 says. It renders
   the body through GitHub's markdown API and checks the markup rules in this section, no code
   block in What, at least one bullet and only bullets under Proven by, no property number, no
-  home-folder or `mktemp -d` path written out in a step's code block and no Pre-merge heading.
+  home-folder or `mktemp -d` path written out in a step's code block, no Pre-merge heading, and
+  every 📸 row holding an image and every 🎬 row a video.
   Nothing checks hard wrapping, a path written as `~` or `$HOME` or in inline code, the outline's
   order or a row's three headings, so read the body for those.
 
