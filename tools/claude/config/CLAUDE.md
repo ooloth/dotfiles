@@ -778,6 +778,8 @@ Skip and say nothing if execution went smoothly.
   reviewer asks for a rebase. A rebase gives every commit on the branch a new hash, so any hash
   already cited in a review reply, ticket comment or permalink stops pointing at the branch, and
   the force-push it needs rewrites history a reviewer has already read.
+- A stacked branch whose base PR squash-merged takes the default branch with `merge-and-verify`'s
+  `scripts/rebuild_stacked.py`, giving the base PR's final head.
 - Put scratch work (spikes, throwaway repos, proofs of concept) in a directory from `mktemp -d`,
   never in bare `/tmp`. On macOS that directory is under `$TMPDIR`, which `dirhelper` cleans at
   03:35 every day, deleting files it judges older than 3 days; on 2026-11-28 it deleted the `.py`
