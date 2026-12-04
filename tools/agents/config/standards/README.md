@@ -105,7 +105,8 @@ extra file costs one read, and a skipped one means missed guidance.
 - **`documentation.md`** — any file change that affects documented behaviour or has accompanying
   docs; diagrams and tables in ticket comments and PR descriptions
 - **`error-handling.md`** — fallible operations, error propagation paths, user-facing error output
-- **`git.md`** — any code that runs git commands; loaded alongside language-agnostic files
+- **`git.md`** — any code that runs git commands, and how a branch takes in changes from another
+  branch
 - **`instrumentation.md`** — logging, metric and trace call sites; log format, levels and field
   content
 - **`observability.md`** — what a failure, or a fault the code recovered from, has to reveal; what
