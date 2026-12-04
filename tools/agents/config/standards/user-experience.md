@@ -47,6 +47,15 @@ A user who learns one part of the interface can predict how other parts
 behave. Flags, parameters, response shapes, and terminology follow a single
 convention throughout.
 
+**A dialog that closes returns focus to the element that opened it, which the code that opened it
+passes in.**
+When a dialog closes, focus goes back to the control that opened it, so a keyboard user carries on
+from where they were rather than from the top of the page. The opener is passed in by the code that
+opens the dialog, not read from the focused element at that moment, because Safari doesn't focus a
+button on a mouse click: the focused element is then the page body, and focus falls to the top of
+the page with nothing to show it. Where one dialog opens another in its place, focus returns to the
+first dialog's opener, since the second's opener is gone once it closes.
+
 ## Consider
 
 **Common workflows have examples.**
