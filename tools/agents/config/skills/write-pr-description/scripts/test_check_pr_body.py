@@ -164,7 +164,8 @@ def evidence_row_html(summary: str, what_i_saw: str) -> str:
 
 # An image and a bare attachment link in a row's What I saw, as GitHub's markdown API rendered
 # them, with the signed URLs cut short and the camera icon's path left out. A video comes inside a
-# <details> of its own, whose summary is the file's name.
+# <details> of its own, whose summary is the file's name. LINK_HTML is written by hand: a link to a
+# video that rendered as a plain link, not a player.
 IMAGE_HTML = """<p dir="auto">The chart:</p>
 <p dir="auto"><a target="_blank" rel="noopener noreferrer" href="https://private-user-images.githubusercontent.com/1/2-a.png"><img src="https://private-user-images.githubusercontent.com/1/2-a.png" alt="The chart" style="max-width: 100%;"></a></p>"""
 VIDEO_HTML = """<p dir="auto">A recording:</p>

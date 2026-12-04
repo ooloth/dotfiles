@@ -21,7 +21,7 @@ layout without complaint, so these are found only by checking:
   In the markdown itself,
     no <summary> or </details> on a list item's line, and no <details> on a bullet's line
       (`1. <details>` is how a row starts, so a numbered <details> is allowed)
-    no fenced code block in the What section
+    no code block, fenced or indented, in the What section
     at least one bullet, and only bullets, under each `#### 🧾 Proven by` heading
     no property number such as P1
     no link to a local path: ](/ , ](~ or ](file:
@@ -42,8 +42,9 @@ Usage:
 
 Exit codes:
   0  every check passed; post the file's text unchanged
-  1  each problem is printed as `<file>:<line>: <kind>: <what happens>. Fix: <how>`, or with
-     `rendered` in place of the line for one found in the HTML, and the last line ends
+  1  each problem is printed as `<file>:<line>: <kind>: <what happens>. Fix: <how>`, with
+     `rendered` in place of the line for one found in the HTML and `live` for a description
+     someone changed on GitHub since it was read, and the last line ends
      `post nothing until then`, which tells this list from uv failing with exit 1
   2  a check could not run (gh missing or failing, a file unreadable, bad arguments), or the
      script crashed; stderr says which. Never read this as 0.
