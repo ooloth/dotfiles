@@ -87,7 +87,7 @@ How you gather the proof is yours to decide. What you return must meet this bar:
   in `~/Library/Caches/playwright-mcp`, so copy each one cited into the evidence folder.
 - **An annotated screenshot of a web page,** with notes in a margin joined to the elements they
   describe, is made with
-  `uv run <this skill's folder>/scripts/annotate_screenshot.py --spec <spec.json>
+  `uv run ~/.claude/skills/prove-it-works/scripts/annotate_screenshot.py --spec <spec.json>
   --out <folder>/<name>.png`,
   whose docstring describes the spec. It draws nothing into the page it captures, so the image still
   shows what the app renders. Use it when a reader needs to be shown where to look in a screenshot;

@@ -293,6 +293,7 @@
       "Bash(uv run ~/.claude/skills/use-rex/scripts/watch_workers.py *)",
       "Bash(uv run ~/.claude/skills/use-rex/scripts/show_workers.py *)",
       "Bash(uv run ~/.claude/skills/use-rex/scripts/read_worker_report.py *)",
+      "Bash(uv run ~/.claude/skills/prove-it-works/scripts/annotate_screenshot.py *)",
       "Skill(commit)",
       "Skill(create-pr)",
       "Bash(git add *)",

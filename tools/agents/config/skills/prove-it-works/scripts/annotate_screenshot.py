@@ -6,7 +6,7 @@
 """Make an annotated screenshot of a web page: a 2x crop with notes in a margin, joined to elements.
 
 Run:
-  uv run annotate_screenshot.py --spec <spec.json> --out <folder>/<name>.png
+  uv run annotate_screenshot.py --spec <spec.json> --out <folder>/<name>.png [--remote-host HOST]
 
 with each header's value in the environment variable the spec names for it, such as
 `ANNOTATE_TOKEN=$(...) uv run annotate_screenshot.py ...`.
@@ -33,9 +33,13 @@ The spec is JSON:
     "width": 1100
   }
 
+- `url` is a page on this machine (`localhost`, `127.x.x.x` or `::1`). Any other host runs only when
+  the command names it with `--remote-host`, so a run that leaves this machine says so where the
+  command is reviewed.
 - `headers` name the environment variable that holds each value, so no value is written in the
-  spec, the command line or the output. They are sent only to the page's own origin. A variable that
-  is not set stops the run.
+  spec, the command line or the output. Each variable's name starts with `ANNOTATE_`, so only a
+  value exported for this run can be sent, never a secret already in the environment. Headers are
+  sent only to the page's own origin. A variable that is not set stops the run.
 - `stubs` answer each request matching `url_glob` with a UTF-8 file in the spec's folder, as JSON
   when it ends in `.json` and as text otherwise. They show screens the real data never produces.
 - `ready` is a selector the page must show before anything is measured.
@@ -46,8 +50,8 @@ The spec is JSON:
 - `side` puts the margin on the `left` (default) or `right`. `width` is the window width, 320 to
   2560, default 1100.
 
-stdout gets a JSON summary: the URL as parsed, the crop in the page's CSS pixels, whether it was
-cut, each target's selector, index and box in the crop's CSS pixels, and the image's path, pixel
+stdout gets a JSON summary: the URL as parsed, the remote host the command allowed (or null), the
+crop in the page's CSS pixels, whether it was cut, each target's selector, index and box in the crop's CSS pixels, and the image's path, pixel
 size and the CSS size of the frame it was taken from.
 
 Every expected failure exits 1 with a sentence on stderr: a variable not set, Chrome missing, a page
@@ -66,6 +70,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import ipaddress
 import json
 import math
 import os
@@ -105,6 +110,15 @@ class _Frozen(BaseModel):
 class HeaderFromEnv(_Frozen):
     name: str = Field(min_length=1, pattern=r"^[A-Za-z0-9-]+$")
     env: str = Field(min_length=1, pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+    @field_validator("env")
+    @classmethod
+    def exported_for_this_run(cls, env: str) -> str:
+        if not env.startswith("ANNOTATE_") or env == "ANNOTATE_":
+            raise ValueError(
+                f"{env} must start with ANNOTATE_, so only a value exported for this run is sent"
+            )
+        return env
 
 
 class RouteStub(_Frozen):
@@ -154,6 +168,7 @@ class ShotRequest:
     spec: ShotSpec
     stubs: tuple[StubAnswer, ...]
     out: Path
+    remote_host: str | None  # the host outside this machine the command allowed, if any
 
 
 @dataclass(frozen=True)
@@ -320,11 +335,21 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        usage="%(prog)s --spec SPEC --out OUT",
+        usage="%(prog)s --spec SPEC --out OUT [--remote-host HOST]",
     )
     parser.add_argument("--spec", help="the JSON spec this docstring describes (required)")
     parser.add_argument("--out", help="the PNG to write; nothing may exist there (required)")
+    parser.add_argument("--remote-host", help="a host outside this machine the spec's url may name")
     return parser
+
+
+def on_this_machine(host: str) -> bool:
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host.strip("[]")).is_loopback
+    except ValueError:
+        return False
 
 
 def parse_arguments(argv: list[str]) -> ShotRequest | BadArguments:
@@ -332,6 +357,7 @@ def parse_arguments(argv: list[str]) -> ShotRequest | BadArguments:
     raw = build_parser().parse_args(argv)
     spec_text: str | None = raw.spec
     out_text: str | None = raw.out
+    remote_host: str | None = raw.remote_host
     problems: list[str] = []
     if out_text is None:
         problems.append("--out is required: the PNG to write")
@@ -353,6 +379,12 @@ def parse_arguments(argv: list[str]) -> ShotRequest | BadArguments:
             for issue in error.errors():
                 where = ".".join(str(part) for part in issue["loc"]) or "spec"
                 problems.append(f"{where}: {issue['msg']}")
+    if spec is not None:
+        host = spec.url.host or ""
+        if not on_this_machine(host) and host != remote_host:
+            problems.append(
+                f"url: the host {host} is not this machine; pass --remote-host {host} to allow it"
+            )
     stubs: list[StubAnswer] = []
     if spec is not None and spec_text is not None:
         for stub in spec.stubs:
@@ -369,7 +401,7 @@ def parse_arguments(argv: list[str]) -> ShotRequest | BadArguments:
             stubs.append(StubAnswer(url_glob=stub.url_glob, body=body, content_type=content_type))
     if problems or spec is None or out_text is None:
         return BadArguments(tuple(problems))
-    return ShotRequest(spec=spec, stubs=tuple(stubs), out=Path(out_text))
+    return ShotRequest(spec=spec, stubs=tuple(stubs), out=Path(out_text), remote_host=remote_host)
 
 
 def resolve_headers(spec: ShotSpec, environ: Mapping[str, str]) -> dict[str, str] | MissingEnvVars:
@@ -641,6 +673,7 @@ def run(request: ShotRequest, environ: Mapping[str, str]) -> Outcome:
     pixels = png_pixels(image.png)
     summary = {
         "url": str(request.spec.url),
+        "remote_host": request.remote_host,
         "crop": vars(shot.crop),
         "cut_right": shot.cut_right,
         "targets": [

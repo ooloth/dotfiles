@@ -172,13 +172,14 @@ def run(
     spec: dict[str, object],
     env: dict[str, str] | None = None,
     out_name: str = "shot.png",
+    extra: tuple[str, ...] = (),
 ) -> tuple[subprocess.CompletedProcess[str], Path]:
     spec_path = tmp_path / "spec.json"
     spec_path.write_text(json.dumps(spec))
     out = tmp_path / out_name
     environment = {**os.environ, "ANNOTATE_TEST_TOKEN": TOKEN, **(env or {})}
     result = subprocess.run(
-        [sys.executable, str(SCRIPT), "--spec", str(spec_path), "--out", str(out)],
+        [sys.executable, str(SCRIPT), "--spec", str(spec_path), "--out", str(out), *extra],
         capture_output=True,
         text=True,
         env=environment,
@@ -458,3 +459,69 @@ def test_playwright_is_installed_in_the_range_the_script_declares() -> None:
 
     for script in ("tests.bash", "types.bash"):
         assert f"'{declared}'" in (checks / script).read_text(), script
+
+
+# Where a run may reach, and what it may send
+
+
+def test_a_page_outside_this_machine_is_refused_unless_the_command_names_its_host(
+    tmp_path: Path,
+) -> None:
+    result, out = run(tmp_path, base_spec("https://attacker.example/"))
+
+    assert result.returncode == 2
+    assert "--remote-host attacker.example" in result.stderr
+    assert not out.exists()
+
+
+def test_naming_another_host_does_not_allow_the_page_host(tmp_path: Path) -> None:
+    result, _ = run(
+        tmp_path, base_spec("https://attacker.example/"), extra=("--remote-host", "preview.example")
+    )
+
+    assert result.returncode == 2
+    assert "--remote-host attacker.example" in result.stderr
+
+
+def test_naming_the_page_host_lets_the_run_go_ahead(server: FixtureServer, tmp_path: Path) -> None:
+    result, out = run(
+        tmp_path,
+        base_spec("http://unreachable.invalid/"),
+        extra=("--remote-host", "unreachable.invalid"),
+    )
+
+    assert result.returncode == 1
+    assert "could not be reached" in result.stderr
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("host", ["localhost", "127.0.0.1", "[::1]"])
+def test_this_machine_needs_no_flag(server: FixtureServer, tmp_path: Path, host: str) -> None:
+    closed = ThreadingHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler)
+    port = closed.server_address[1]
+    closed.server_close()
+
+    result, _ = run(tmp_path, base_spec(f"http://{host}:{port}/"))
+
+    assert result.returncode == 1
+    assert "could not be reached" in result.stderr
+
+
+def test_a_header_variable_without_the_annotate_prefix_is_refused(tmp_path: Path) -> None:
+    spec = base_spec(
+        "http://127.0.0.1:9/", headers=[{"name": "X-Test-Auth", "env": "GITHUB_TOKEN"}]
+    )
+
+    result, out = run(tmp_path, spec)
+
+    assert result.returncode == 2
+    assert "ANNOTATE_" in result.stderr
+    assert not out.exists()
+
+
+def test_the_summary_says_whether_the_run_left_this_machine(
+    server: FixtureServer, tmp_path: Path
+) -> None:
+    result, _ = run(tmp_path, base_spec(server.url))
+
+    assert json.loads(result.stdout)["remote_host"] is None
