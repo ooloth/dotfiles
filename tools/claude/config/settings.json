@@ -272,6 +272,7 @@
       "mcp__atlassian-rovo__addCommentToJiraIssue",
       "mcp__atlassian-rovo__transitionJiraIssue",
       "mcp__atlassian-rovo__editJiraIssue",
+      "mcp__atlassian-rovo__createConfluencePage",
       "mcp__playwright",
       "Bash(gh issue comment * --body-file *)",
       "Bash(gh pr comment *)",
