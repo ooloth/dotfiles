@@ -272,6 +272,7 @@
       "mcp__atlassian-rovo__addCommentToJiraIssue",
       "mcp__atlassian-rovo__transitionJiraIssue",
       "mcp__atlassian-rovo__editJiraIssue",
+      "mcp__playwright",
       "Bash(gh issue comment * --body-file *)",
       "Bash(gh pr comment *)",
       "Bash(gh pr edit *)",
@@ -312,6 +313,7 @@
       "Bash(gh pr merge *)"
     ],
     "deny": [
+      "mcp__playwright__browser_run_code_unsafe",
       "Bash(git push --force origin main *)",
       "Bash(git push --force origin master *)",
       "Bash(git push -f origin main *)",
