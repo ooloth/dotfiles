@@ -90,7 +90,10 @@ How you gather the proof is yours to decide. What you return must meet this bar:
   `uv run <this skill's folder>/scripts/annotate_screenshot.py --spec <spec.json>
   --out <folder>/<name>.png`,
   whose docstring describes the spec. It draws nothing into the page it captures, so the image still
-  shows what the app renders.
+  shows what the app renders. Use it when a reader needs to be shown where to look in a screenshot;
+  a plain screenshot from the browser automation is enough otherwise. Header values, such as a
+  sign-in token, come from environment variables the spec names, so they stay out of the command
+  line.
 - **Each screenshot is opened and checked before it is cited:** it shows the expected window, and
   nothing secret.
 - **Nothing secret appears** in the saved files or the report.
