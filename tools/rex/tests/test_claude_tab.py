@@ -9,8 +9,9 @@ Run with: uv run tools/rex/tests/test_claude_tab.py
 
 Each test builds a throwaway HOME holding the repo at ~/Repos/ooloth/dotfiles, the install path in
 utils.bash, and runs the launcher under macOS's own bash. A `rex` stub on PATH records the arguments
-of every call. It answers `window ls` for the calling pane with the session the test sets, and for
-`window new` it does what the real tab would: it runs the command after `--` in the `-c` directory.
+of every call. It answers `whoami` for the pane in $REX_BLOCK with the session the test sets,
+refuses a pane's ID given to `window ls -s` as current Rex does, and for `window new` it does what
+the real tab would: it runs the command after `--` in the `-c` directory.
 A `claude` stub records the arguments cc.bash hands it, so a test sees the permission mode the tab's
 Claude would really start with, and nothing reaches the real Rex or Claude Code.
 """
@@ -33,22 +34,34 @@ SCRIPT = Path("tools/rex/claude-tab.bash")
 CC = Path("tools/claude/cc.bash")
 
 WINDOW_JSON = '{"window_id":"window:1","block_ids":["block:1"]}'
-# What `rex window ls -s <pane> --json` prints for the session holding the calling pane, trimmed
-HERE = '{"session_id":"session:here","label":"Hub","windows":[]}'
+# What `REX_BLOCK=<pane> rex whoami --json` prints for the pane, trimmed. __BLOCK__ stands for the
+# REX_BLOCK the stub was given, as Rex names the pane it was asked about.
+HERE = '{"session_id":"session:here","block_id":"__BLOCK__","window_id":"window:here"}'
 
-# Records each call's arguments in its own numbered file. `window ls` prints $REX_LISTING, or fails
-# when $REX_LIST_FAILS is set. `window new` prints what the real one prints with --json, or
-# $REX_WINDOW_JSON when it is set, then runs the tab's command in the tab's directory, as the real
-# tab would.
+# Records each call's arguments in its own numbered file, and for `whoami` the REX_BLOCK it was
+# given after them. `whoami` prints $REX_WHOAMI, or fails when $REX_WHOAMI_FAILS is set. `window ls`
+# refuses a pane's ID given as -s with the error rex 0.1.0-preview.16 prints. `window new` prints
+# what the real one prints with --json, or $REX_WINDOW_JSON when it is set, then runs the tab's
+# command in the tab's directory, as the real tab would.
 REX_STUB = f"""#!/bin/bash
 window_json='{WINDOW_JSON}'
 calls=("${{REX_LOG}}"/*)
 [[ -e "${{calls[0]}}" ]] || calls=()
-for arg in "$@"; do printf '%s\\0' "$arg"; done > "${{REX_LOG}}/$(printf '%03d' "${{#calls[@]}}")"
+log="${{REX_LOG}}/$(printf '%03d' "${{#calls[@]}}")"
+for arg in "$@"; do printf '%s\\0' "$arg"; done > "${{log}}"
 case "$1 $2" in
+  "whoami --json")
+    printf 'REX_BLOCK=%s\\0' "${{REX_BLOCK:-}}" >> "${{log}}"
+    if [[ -n "${{REX_WHOAMI_FAILS:-}}" ]]; then echo "Error: no server" >&2; exit 3; fi
+    printf '%s\\n' "${{REX_WHOAMI//__BLOCK__/${{REX_BLOCK:-}}}}"
+    exit 0
+    ;;
   "window ls")
-    if [[ -n "${{REX_LIST_FAILS:-}}" ]]; then echo "Error: no server" >&2; exit 3; fi
-    printf '%s\\n' "${{REX_LISTING}}"
+    if [[ "$3" == "-s" && "$4" == block:* ]]; then
+      echo "Error: session target \"$4\" not found: \"$4\" is a block ID, not a session" >&2
+      exit 1
+    fi
+    echo '{{"session_id":"session:here","windows":[]}}'
     exit 0
     ;;
   *) json="${{REX_WINDOW_JSON:-${{window_json}}}}" ;;
@@ -125,8 +138,8 @@ class Machine:
         *args: str,
         computer: str = "air",
         pane: str | None = "block:here",
-        listing: str = HERE,
-        list_fails: bool = False,
+        whoami: str = HERE,
+        whoami_fails: bool = False,
         window_json: str | None = None,
         script: Path | None = None,
         cwd: Path | None = None,
@@ -144,14 +157,14 @@ class Machine:
             "CLAUDE_LOG": str(self._claude_log),
             "TAB_LOG": str(self.tab_log),
             "COMPUTER": computer,
-            "REX_LISTING": listing,
+            "REX_WHOAMI": whoami,
             # Set even when empty, so cc.bash keeps it rather than reading the repo's private.env
             "PRIVATE_RELATED_REPOS": related,
             # Set, so the work laptop's cc.bash doesn't refuse to start for want of it
             "PRIVATE_VERTEX_ONLY_REPOS": "",
         }
-        if list_fails:
-            env["REX_LIST_FAILS"] = "1"
+        if whoami_fails:
+            env["REX_WHOAMI_FAILS"] = "1"
         if window_json is not None:
             env["REX_WINDOW_JSON"] = window_json
         # Rex sets REX_BLOCK, the pane's id, in every pane it opens; REX_SESSION is not read
@@ -316,13 +329,16 @@ class PaneSession(MachineTest):
         }
         subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, check=True)
 
-    def test_the_panes_session_is_listed_through_the_pane_then_gets_the_tab(self) -> None:
+    def test_whoami_names_the_panes_session_then_that_session_gets_the_tab(self) -> None:
         run = self.machine.run("Review", str(self.machine.app), pane="block:caller")
 
         self.assertEqual(run.status, 0, run.stderr)
         self.assertEqual(
             [call[:4] for call in run.rex_calls],
-            [["window", "ls", "-s", "block:caller"], ["window", "new", "-s", "session:here"]],
+            [
+                ["whoami", "--json", "REX_BLOCK=block:caller"],
+                ["window", "new", "-s", "session:here"],
+            ],
         )
 
     def test_a_repositorys_tab_opens_in_the_panes_session_too(self) -> None:
@@ -350,19 +366,34 @@ class PaneSession(MachineTest):
 
         self.assertEqual(json.loads(run.stdout)["session_id"], "session:other", run.stderr)
 
-    def test_a_failed_listing_opens_nothing(self) -> None:
-        run = self.machine.run("Review", str(self.machine.app), list_fails=True)
+    def test_a_failed_whoami_opens_nothing(self) -> None:
+        run = self.machine.run("Review", str(self.machine.app), whoami_fails=True)
 
         self.assertNotEqual(run.status, 0)
-        self.assertEqual([call[:2] for call in run.rex_calls], [["window", "ls"]])
+        self.assertEqual([call[:2] for call in run.rex_calls], [["whoami", "--json"]])
 
-    def test_a_listing_that_names_no_session_opens_nothing(self) -> None:
-        for listing in ("not json", '{"windows":[]}', '{"session_id":"","windows":[]}'):
-            with self.subTest(listing=listing):
-                run = self.machine.run("Review", str(self.machine.app), listing=listing)
+    def test_a_whoami_that_names_no_session_opens_nothing(self) -> None:
+        for whoami in (
+            "not json",
+            '{"block_id":"__BLOCK__"}',
+            '{"session_id":"","block_id":"__BLOCK__"}',
+            '{"session_id":null,"block_id":null}',
+        ):
+            with self.subTest(whoami=whoami):
+                run = self.machine.run("Review", str(self.machine.app), whoami=whoami)
 
                 self.assertNotEqual(run.status, 0)
-                self.assertEqual([call[:2] for call in run.rex_calls], [["window", "ls"]])
+                self.assertEqual([call[:2] for call in run.rex_calls], [["whoami", "--json"]])
+
+    def test_a_whoami_about_another_pane_opens_nothing(self) -> None:
+        run = self.machine.run(
+            "Review",
+            str(self.machine.app),
+            whoami='{"session_id":"session:there","block_id":"block:other"}',
+        )
+
+        self.assertNotEqual(run.status, 0)
+        self.assertEqual([call[:2] for call in run.rex_calls], [["whoami", "--json"]])
 
     def test_a_new_tab_without_a_pane_is_refused(self) -> None:
         run = self.machine.run(

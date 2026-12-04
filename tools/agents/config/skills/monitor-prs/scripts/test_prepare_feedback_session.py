@@ -29,7 +29,8 @@ WORKERS = '{"sessions":[{"session_id":"session:workers","label":"Workers (widget
 PANE_SESSION = "session:pane"
 LABEL = "PR 5 (ooloth): review-pr-comments-converge"
 
-# `session list` prints $REX_SESSIONS, or fails when $REX_LIST_FAILS is set. `window ls` prints
+# `session list` prints $REX_SESSIONS, or fails when $REX_LIST_FAILS is set. `whoami` names the
+# pane's session for the pane in $REX_BLOCK, as the launcher asks for it. `window ls` prints
 # $REX_WINDOWS, naming the pane's session when the listing doesn't name one. `window new` prints the JSON the real one prints, or fails when $REX_NEW_FAILS is
 # set, without running the tab's command, so no Claude Code starts.
 FAKE_REX = """#!/usr/bin/env python3
@@ -45,6 +46,8 @@ match args[:2]:
             print("Error: connection refused", file=sys.stderr)
             sys.exit(3)
         print(os.environ["REX_SESSIONS"])
+    case ["whoami", "--json"]:
+        print(json.dumps({"session_id": "session:pane", "block_id": os.environ.get("REX_BLOCK")}))
     case ["window", "ls"]:
         listing = json.loads(os.environ.get("REX_WINDOWS", '{"windows":[]}'))
         listing.setdefault("session_id", "session:pane")

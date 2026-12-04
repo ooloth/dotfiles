@@ -23,14 +23,16 @@ refuse() {
   exit 2
 }
 
-# Prints the ID of the session that holds pane $1. Rex reads a pane's ID given as -s as the session
-# that holds the pane now, so this follows the pane if its tab moves. A listing that names no
-# session stops the launcher, so a tab never opens in a session nobody chose.
+# Prints the ID of the session that holds pane $1. `rex whoami` names the session that holds the
+# pane in REX_BLOCK now, so this follows the pane if its tab moves; Rex refuses a pane's ID given
+# as -s. An answer that names no session, or names another pane, stops the launcher, so a tab never
+# opens in a session nobody chose.
 pane_session() {
-  local listed
+  local located
   # bash 3.2 doesn't carry set -e into the $(pane_session) that calls this, so fail explicitly
-  listed="$(rex window ls -s "$1" --json)" || return
-  printf '%s' "${listed}" | jq -er '.session_id | select(type == "string" and length > 0)'
+  located="$(REX_BLOCK="$1" rex whoami --json)" || return
+  printf '%s' "${located}" | jq -er --arg pane "$1" \
+    'select(.block_id == $pane) | .session_id | select(type == "string" and length > 0)'
 }
 
 main() {

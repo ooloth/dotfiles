@@ -15,15 +15,16 @@ date: 2026-12-01
   ([hub 035](https://github.com/ooloth/hub/blob/main/docs/decisions/035-hubs-rex-tabs-open-beside-the-tui-and-name-their-project.md)),
   so hub no longer finds or shares the launcher's tabs, which was 011's reason for matching hub's
   sessions.
-- Rex sets `REX_BLOCK`, the pane's id, in every pane, and `rex window ls -s <pane> --json` names the
-  session that holds that pane now, even after its tab moves to another session (read 2026-11-30).
+- Rex sets `REX_BLOCK`, the pane's id, in every pane, and `REX_BLOCK=<pane> rex whoami --json` names
+  the session that holds that pane now, even after its tab moves to another session. Rex refuses a
+  pane's id given as `-s` (read 2026-12-03, rex 0.1.0-preview.16).
 
 ## Decision
 
 A Claude tab opened without an explicit session goes in the session that holds the pane the
-launcher runs in. `claude-tab.bash` lists that session through `$REX_BLOCK`, opens the tab there
-with `--focus=false`, and prints the session it used. It never looks up or creates a session. A
-caller names another session with `-s`.
+launcher runs in. `claude-tab.bash` asks `rex whoami` for that session through `$REX_BLOCK`, opens
+the tab there with `--focus=false`, and prints the session it used. It never looks up or creates a
+session. A caller names another session with `-s`.
 
 This supersedes 011.
 
