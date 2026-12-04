@@ -485,13 +485,14 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      window as `pr-573-review-code`. Give the reviewer the PR and nothing from this session.
    - **Starting the review ends this session's part in the work.** This session does not read,
      verify, summarise or relay the reviewer's findings, and does not wait for them. A session
-     driving a goal with `achieve-goal` is the exception to this bullet and the next: it reads and
-     judges each review as that skill says, briefs each review with the user's own bar for it, and
-     carries on until the goal is done.
+     driving a goal with `achieve-goal` keeps driving the goal's other steps, and still hands every
+     review off this way, without reading it.
    - **The message that starts the review is the handoff.** It names the review tab, makes step
      11's offer, and then runs `wrap-up-session`, so the user can see whether this session can be
      closed. The review it starts belongs to the review session, so it is not one of this session's
-     Open items.
+     Open items. In a session driving a goal with `achieve-goal`, the handoff is only the review
+     tab's name in that skill's table: it makes no offer and runs no `wrap-up-session` until the
+     goal ends.
    - **A change gets one review round.** A session whose commits answer a review's findings starts
      no further review of them. Its fixes ship on its own checks and manual verification, because
      each fresh review finds something and so never ends the rounds by itself. Such a session still

@@ -117,18 +117,14 @@ worker's tab, and don't retry it yourself.
 
 ## Tabs that run one skill
 
-- **A review:** give it a detached worktree at the PR's head
-  (`git worktree add --detach "$(mktemp -d)/review-<n>" <head-sha>`) and the tab label
-  `PR <n> (<author>): review-code`, started with `--command '/review-code …'`, whose arguments say
-  any bar the user has set for the review and to post, edit and commit nothing. The worker sends its
-  report by message. A review before a PR is marked ready is the author's own, so its arguments also
-  say that every finding is a fix or a question for the user, never one left for a later reviewer. A
-  worker leaves its PR's review to you, as its rules say. A review tab for the PR that you didn't
-  start doesn't report back: close it and start one of your own. Remove each review worktree once
-  its tab is closed.
-- **A review posted under the user's name,** of someone else's PR: start it the same way, with
-  arguments that say to stop at its posting question. Relay its drafts to the user, and send their
-  answer to the worker, quoted, so `review-code`'s own Step 5 posts it.
+- **A review:** never a worker. Open it with the launcher, as `SKILL.md` says, as a tab handed to
+  the user, labelled `PR <n> (<author>): review-code`, in a detached worktree at the PR's head
+  (`git worktree add --detach "$(mktemp -d)/review-<n>" <head-sha>`). Nobody waits on it: the user
+  reads its report and discusses it in that tab. The session that opened the tab removes the
+  worktree in its end-of-session clean-up, once Rex no longer lists the tab.
+- **A review posted under the user's name,** of someone else's PR: start it the same way, as a tab
+  handed to the user, with arguments that say to stop at its posting question. The user answers
+  that question in the review's tab, and `review-code`'s own Step 5 posts what they approve.
 - **A commit:** whoever made a change runs `/commit` for it in its own session, where the skill's
   `git status` reads the repo it changed: a worker for its own change, and you for yours. The
   user's commit signal covers only the tree they reviewed.

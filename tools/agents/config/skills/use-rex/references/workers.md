@@ -42,9 +42,10 @@ message from your orchestrator, and it starts your next turn.
 
 ## Your PR's review
 
-Unless your orchestrator only watches, it starts the review of any PR you open and sends you the
-findings the user accepts. So where the global `CLAUDE.md`'s step 9 would have you start a review,
-start none: report `finished`, saying the draft PR is open, and end your turn.
+Your orchestrator hands your PR's review to a review session the user reads directly, and never
+relays its findings. So where the global `CLAUDE.md`'s step 9 would have you start a review, start
+none: report `finished`, saying the draft PR is open, and end your turn. When the user wants
+findings fixed, they tell your orchestrator, which sends you their words, quoted.
 
 ## Messages you receive
 

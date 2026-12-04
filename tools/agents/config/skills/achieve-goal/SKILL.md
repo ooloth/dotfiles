@@ -93,19 +93,16 @@ series: each PR, whether it merged, what its proof showed, and where and why the
 
 ## Reviews
 
-In Rex, a review runs in a worker started as `use-rex`'s `references/orchestration.md` says, never
-by hand in this session. Outside Rex, open it as step 9 of the global `CLAUDE.md` says, passing
-`--session-id <uuid>` you choose to `cc.bash`, and read the review's report from its transcript,
-`~/.claude/projects/*/<uuid>.jsonl`, once it ends. Before a PR is marked ready, it gets
-`review-code`, and `review-adversarial` too when it touches auth, credentials, migrations or
-infrastructure. Each finding reaches the user only with your own verdict on it: open the code it
-cites, decide whether the claim is true, whether it matters at this PR's scope and whether the fix
-is the right size, and say plainly whether you agree and why. Where the reviewer and the PR's worker
-disagree or overlap, reconcile them into one recommendation, so the user can accept it without
-reading the report. Send every finding the user accepts to the PR's worker, quoted as the user's
-acceptance, or, outside Rex, fix it in this session. A summary gives every finding its own bullet,
-dropped ones included, labelled with the PR and the review's own number, such as `280-1`, and a
-point under a finding gets a letter, such as `280-1a`.
+A review is handed off, never run through this session. Before a PR is marked ready, open a review
+session for it as step 9 of the global `CLAUDE.md` says, running `review-code`, and
+`review-adversarial` too when the PR touches auth, credentials, migrations or infrastructure. Give
+the reviewer the PR and nothing from this session. The user reads the review's report in that
+session and discusses it there, because a report relayed through another session loses what the
+reviewer knew and could have explained. This session never reads, verifies, summarises or judges a
+review's findings, and never starts a review as a worker. It tracks only the PR's state, such as
+"review open in tab PR 123 (alice): review-code", "ready" or "merged", and picks the PR up again
+when the user says its review is dealt with, or when the PR's own state shows it, such as a new
+push or the PR marked ready.
 
 ## Every reply
 
@@ -148,7 +145,7 @@ again. Workers are the exception: only the run folder's `workers.json` records t
 folder's path under the table in every reply.
 
 Before a session ends with work unfinished, find what exists only in it: reasoning, discoveries and
-decisions no ticket or PR records, a review nobody has judged yet, and a worker's open question.
+decisions no ticket or PR records, and a worker's open question.
 Draft where each belongs, such as a ticket comment for a change of approach, show each draft in
 full, and post only what the user approves.
 
