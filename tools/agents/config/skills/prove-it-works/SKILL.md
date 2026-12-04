@@ -85,6 +85,12 @@ How you gather the proof is yours to decide. What you return must meet this bar:
   `gcloud auth login --update-adc`, as `CONTRIBUTING.md` in the dotfiles repo describes. What a
   browser shows can instead be a screenshot or recording taken by the browser automation. Those land
   in `~/Library/Caches/playwright-mcp`, so copy each one cited into the evidence folder.
+- **An annotated screenshot of a web page,** with notes in a margin joined to the elements they
+  describe, is made with
+  `uv run <this skill's folder>/scripts/annotate_screenshot.py --spec <spec.json>
+  --out <folder>/<name>.png`,
+  whose docstring describes the spec. It draws nothing into the page it captures, so the image still
+  shows what the app renders.
 - **Each screenshot is opened and checked before it is cited:** it shows the expected window, and
   nothing secret.
 - **Nothing secret appears** in the saved files or the report.
