@@ -85,6 +85,13 @@ How you gather the proof is yours to decide. What you return must meet this bar:
   `gcloud auth login --update-adc`, as `CONTRIBUTING.md` in the dotfiles repo describes. What a
   browser shows can instead be a screenshot or recording taken by the browser automation. Those land
   in `~/Library/Caches/playwright-mcp`, so copy each one cited into the evidence folder.
+- **A page the browser automation can't open directly is served to it.** The Playwright tools refuse
+  `file:` URLs, so a local HTML file, such as a reference design, is copied into a folder of its own
+  and served from there on `127.0.0.1` only: `python3 -I -m http.server <port> --bind 127.0.0.1
+  --directory <folder>`. A local server that answers only requests carrying a signed header, as an
+  app behind an identity proxy does, is reached through a small local proxy that adds the header to
+  each request and passes the server's response headers through unchanged, so the page still runs
+  under the server's own security policy.
 - **An annotated screenshot of a web page,** with notes in a margin joined to the elements they
   describe, is made with
   `uv run ~/.claude/skills/prove-it-works/scripts/annotate_screenshot.py --spec <spec.json>

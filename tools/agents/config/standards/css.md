@@ -94,6 +94,33 @@ comparison covers states a page reaches after input, such as a form with an
 answer typed in, and both captures drive the page into the same state, since a
 state reached in one capture and not the other reads as a change in style.
 
+**A change made to match a reference design records, for each area, how its
+computed styles differ from the reference's, and the reason for each
+difference it keeps.**
+Paired elements of the reference and the page, such as a card, a table header
+cell and a button, are read at the same viewport widths and compared property
+by property: font size, weight, line height, colour, background, padding,
+margin, border, radius and shadow. The two pages usually show different data,
+so a pixel diff of screenshots flags rows and labels that are not style at
+all, while a comparison of computed styles names the element and the property.
+Screenshots of both side by side still show what no property list does, such
+as how a whole area is laid out. Each area is compared as it is built rather
+than once at the end, since a difference in a shared piece, found late, is
+found under every area built on it. A difference kept on purpose, such as a
+darker shade where the reference's text fails contrast, is named with its
+reason in the change.
+
+**Classes copied from a reference built on another major version of a utility
+framework are translated to the version the page runs.**
+A major version renames utilities and retunes their values, so a class list
+copied unchanged reads as identical and renders differently. Tailwind 4's
+`shadow-xs` is `0 1px 2px 0 rgb(0 0 0 / 0.05)`, the value Tailwind 3's
+`shadow-sm` had, and Tailwind 4 defines its colours in OKLCH, so its
+`blue-600` is a more saturated blue than Tailwind 3's (Tailwind 4.3.5's
+`theme.css`, read 2026-12-04). The change names the version the reference was
+built with, and the comparison of computed styles above is what shows a class
+that was not translated.
+
 ## Consider
 
 **`color-scheme` is declared to match the palettes that actually exist.**

@@ -37,6 +37,13 @@ linked, not copied, because a copy goes stale at the next change to its source. 
 command needs in order to run is part of the command, not a copy. A value quoted to show how a
 figure was worked out links its source.
 
+**A doc or comment states what must hold, not how the code holds it today.**
+Like a test that asserts behaviour rather than implementation, a doc or comment says what must stay
+true, why, and what enforces it. Details the code may change without breaking that stay in the
+code, so changing them never needs a second edit elsewhere. A rule is stated as the property it
+protects, not the arrangement that meets it now. When a change a reviewer would welcome makes a
+sentence false, the sentence was written at the wrong level.
+
 **Recorded facts name their source.**
 Every fact a doc records, such as a figure or a quoted behavior, carries where it came from, such as
 the page, file or measurement it was read from. That includes a comment in code or config that
