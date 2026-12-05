@@ -339,3 +339,14 @@ rex.action({
 })
 
 rex.bind("cmd+g", "lazygit")
+
+-- After a server restart, Rex resumes each Claude Code session with `claude --resume <id>` and the
+-- flags and variables its built-in rule keeps
+-- (https://www.superlogical.com/rex/docs/customize/resume-rules). That rule refuses a session started
+-- with a flag it doesn't list, so a worker started with its rules file
+-- (tools/agents/config/skills/use-rex/scripts/start_worker.py) would come back as a plain shell. A
+-- resumed program starts with a new terminal's environment, so the Vertex AI project and region
+-- tools/claude/cc.bash exports would be lost.
+rex.set("resume.trust.claude.flags.--append-system-prompt-file", { "keep", values = 1 })
+rex.set("resume.trust.claude.env.ANTHROPIC_VERTEX_PROJECT_ID", "keep")
+rex.set("resume.trust.claude.env.CLOUD_ML_REGION", "keep")

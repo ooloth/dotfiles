@@ -37,8 +37,7 @@
 # ALIASES #
 ###########
 
-# cc.bash picks the permission mode for this machine, adds the repo's related folders and, on the
-# work laptop, runs the work logins
+# cc.bash picks the permission mode for this machine and, on the work laptop, runs the work logins
 alias cc="bash ${DOTFILES}/tools/claude/cc.bash"
 alias ccc="bash ${DOTFILES}/tools/claude/cc.bash --continue"
 
@@ -53,7 +52,7 @@ if is_work; then
   }
 
   # Starts a session that stays on Vertex AI whatever the switch in settings.json says. It starts
-  # through cc.bash, so it gets the permission mode, related repos and Vertex AI project `cc` gets.
+  # through cc.bash, so it gets the permission mode and Vertex AI project `cc` gets.
   # cc.bash's --vertex adds the --settings that outranks the user settings file, and refuses to
   # start when PRIVATE_VERTEX_PROJECT is empty, as it does for a repo that must always use Vertex AI.
   cc-vertex() {

@@ -6,12 +6,18 @@ standards every session loads come from `tools/agents/config/` instead.
 
 ## Starting a session
 
-`cc` starts Claude Code with this machine's permission mode, told where the repos related to the
-current one are cloned, and `ccc` continues the last session. Both run `cc.bash`, whose header says
-what it passes. On the work laptop each start first runs `auth`, which logs in to any work tool
-whose credentials have expired, except a start with `--unattended`, where nobody is there to
-finish a login. A caller can pass its own `--permission-mode` and `--append-system-prompt`; the
-header says how `cc.bash` treats each.
+`cc` starts Claude Code with this machine's permission mode, and `ccc` continues the last session.
+Both run `cc.bash`, whose header says what it passes. On the work laptop each start first runs
+`auth`, which logs in to any work tool whose credentials have expired, except a start with
+`--unattended`, where nobody is there to finish a login. A caller can pass its own
+`--permission-mode`; the header says how `cc.bash` treats it.
+
+On the work laptop, a session is told where the repos related to the current one are cloned,
+however it was started. The `SessionStart` hook in `settings.json` runs `related_repos.py` on a
+fresh start, after `/clear` and after compaction, and adds a line for each repo that
+`PRIVATE_RELATED_REPOS` pairs with the folder's name. It skips a resumed session, which already
+holds those lines from its first start. Any problem with the machine's values shows as a message
+each time the hook runs. Tests: `uv run tools/claude/tests/test_related_repos.py`.
 
 ## The status line
 

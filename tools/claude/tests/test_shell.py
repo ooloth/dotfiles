@@ -39,8 +39,7 @@ def claude_started_by(command: str, stubs: Path) -> list[str]:
             "COMPUTER": "work",
             "CLAUDE_LOG": str(log),
             "PRIVATE_VERTEX_PROJECT": "example-vertex-1234",
-            # Set, even empty, so cc.bash keeps what it inherited and names no related repos
-            "PRIVATE_RELATED_REPOS": "",
+            # Set, even empty, so cc.bash keeps what it inherited rather than reading private.env
             "PRIVATE_VERTEX_ONLY_REPOS": "",
         }
         script = (
@@ -59,7 +58,7 @@ def claude_started_by(command: str, stubs: Path) -> list[str]:
 
 class CcVertex(unittest.TestCase):
     def test_starts_claude_as_cc_does_but_on_vertex(self) -> None:
-        # A session on Vertex AI gets the same permission mode and related repos as `cc`, so
+        # A session on Vertex AI gets the same permission mode as `cc`, so
         # switching to it when the subscription's limit is reached keeps the same safety checks.
         # Vertex is chosen with --settings, which outranks the switch in the user settings file, and
         # cc.bash adds it when passed --vertex, as it does for a repo that must always use Vertex.

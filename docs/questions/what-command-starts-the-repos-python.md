@@ -18,7 +18,8 @@ needs a way to start one of the repo's Python entry points. The callers are bash
 hook in `tools/claude/config/settings.json`, its `PreToolUse` hook, which starts use-jira's markdown
 check with `uv run --quiet --script <path>` and needs the network on a cache miss, its
 `statusLine` command, which runs `tools/claude/statusline.py` every few seconds through
-that script's `uv run --offline --script` shebang, the CI workflow,
+that script's `uv run --offline --script` shebang, its `SessionStart` hook, which starts
+`tools/claude/related_repos.py` with `uv run --quiet --offline --script <path>`, the CI workflow,
 Amp orbs running `scripts/check.bash` on Debian, and the instruction in
 `tools/claude/config/CLAUDE.md` that starts `cc.bash`. Without one stated command, each sub-issue
 of the port picks its own, and a start that rewrites `uv.lock`, needs the network, or runs code

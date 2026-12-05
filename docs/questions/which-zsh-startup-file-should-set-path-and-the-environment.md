@@ -65,6 +65,12 @@ Nothing here is settled until it graduates into a decision record.
   `tools/claude/config/settings.json`, which Claude Code reads however it starts. That covers Claude
   Code without any of the options above; only what differs by machine still depends on `.zshrc`.
 
+- *Measured (2026-12-04, this Mac):* a Claude Code session Rex resumed after a server restart had
+  `COMPUTER`, `EDITOR` and `XDG_CONFIG_HOME`, which `.zshrc` sets, so Rex resumes a program through
+  an interactive zsh. The `SessionStart` hook `tools/claude/related_repos.py` reads `COMPUTER` and
+  `PRIVATE_RELATED_REPOS` from that environment, so a session started where `.zshrc` never ran,
+  such as from an editor, gets a warning instead of the hints.
+
 - *Measured (2026-10-25, this Mac):* a lazygit block that Rex started with no `shell` option
   showed `zsh:1: command not found: lazygit`. The same block, started with `shell = "none"` and
   `/opt/homebrew/bin/zsh -i -c lazygit`, drew its screen about 600 ms after the action ran, in the

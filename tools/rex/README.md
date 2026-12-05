@@ -82,12 +82,21 @@ still checked by pressing the keys in the app.
 
 The Rex server restores its sessions itself when it starts again, after a reboot or a server
 restart. Each session comes back with its tabs, splits, floating layers, labels and active tab, and
-each pane opens a new shell in the directory its program was in. Running programs and scrollback do
-not come back. Each server keeps this in `servers/<id>/snapshot/` under
-`~/Library/Application Support/rex/`, next to its log, `servers/<id>.log`. After a restart that log
-has a `restored saved sessions` line, and non-zero `skipped_sessions` or `skipped_blocks` counts on
-it mean something did not come back. `config/init.lua` starts nothing of its own to save or
-restore sessions, because a second restorer would bring every session back twice.
+each pane opens a new shell in the directory its program was in. Scrollback does not come back, and
+neither does a running program, except Claude Code. The `rex __internal session-start` hook in
+`tools/claude/config/settings.json` reports each Claude Code session, and Rex starts it again in its
+pane with `claude --resume <id>` and the flags and variables its `claude` rule keeps.
+`config/init.lua` adds `--append-system-prompt-file` to that rule, so a worker comes back with its
+rules while its run folder lasts, and stops with Claude Code's "file not found" error once macOS has
+cleaned that folder out of `$TMPDIR`. It also keeps the Vertex AI project and region `cc.bash`
+exports. `rex config check` lists the rule,
+and `rex block call -b "$REX_BLOCK" program_resume_records` shows what a pane would resume. Each
+server keeps its sessions in `servers/<id>/snapshot/` under `~/Library/Application Support/rex/`,
+next to its log, `servers/<id>.log`. After a restart that log has a `restored saved sessions` line,
+and non-zero `skipped_sessions` or `skipped_blocks` counts on it mean something did not come back.
+A `resuming saved program` line names each program that came back. `config/init.lua` starts
+nothing of its own to save or restore sessions, because a second restorer would bring every session
+back twice.
 [Decision 009][009] records why.
 
 [009]:
@@ -96,7 +105,7 @@ https://github.com/ooloth/dotfiles/blob/main/docs/decisions/009-rexs-built-in-se
 ## Claude Code in a new tab
 
 `claude-tab.bash` opens a Rex tab running Claude Code through `tools/claude/cc.bash`, so the tab
-gets this machine's permission mode and the repo's related folders, as `cc` would give them:
+gets this machine's permission mode, as `cc` would give it:
 
 ```sh
 bash "$DOTFILES/tools/rex/claude-tab.bash" [-s <session>] '<tab name>' <directory> [claude arguments]

@@ -76,18 +76,9 @@ echo "${{json}}"
 (cd "${{dir}}" && "$@") > "${{TAB_LOG}}" 2>&1
 """
 
-# cc.bash passes --append-system-prompt-file a /dev/fd path to a pipe it opened. That path names a
-# descriptor of whichever process opens it, so only the stub can read it, and it records the text
-# in the path's place
 CLAUDE_STUB = """#!/bin/bash
-previous=""
 for arg in "$@"; do
-  if [[ "$previous" == --append-system-prompt-file ]]; then
-    printf '%s\\0' "$(cat "$arg")"
-  else
-    printf '%s\\0' "$arg"
-  fi
-  previous="$arg"
+  printf '%s\\0' "$arg"
 done > "${CLAUDE_LOG}"
 """
 
@@ -143,10 +134,8 @@ class Machine:
         window_json: str | None = None,
         script: Path | None = None,
         cwd: Path | None = None,
-        related: str = "",
     ) -> Run:
-        """Run the launcher, by default the shipped one, as an agent in a Rex pane would, with
-        PRIVATE_RELATED_REPOS set to `related`."""
+        """Run the launcher, by default the shipped one, as an agent in a Rex pane would."""
         shutil.rmtree(self._rex_log, ignore_errors=True)
         self._rex_log.mkdir()
         self._claude_log.unlink(missing_ok=True)
@@ -158,9 +147,8 @@ class Machine:
             "TAB_LOG": str(self.tab_log),
             "COMPUTER": computer,
             "REX_WHOAMI": whoami,
-            # Set even when empty, so cc.bash keeps it rather than reading the repo's private.env
-            "PRIVATE_RELATED_REPOS": related,
-            # Set, so the work laptop's cc.bash doesn't refuse to start for want of it
+            # Set, so cc.bash keeps what it inherited rather than reading the repo's private.env, and
+            # the work laptop's cc.bash doesn't refuse to start for want of it
             "PRIVATE_VERTEX_ONLY_REPOS": "",
         }
         if whoami_fails:
@@ -213,25 +201,6 @@ class PermissionMode(MachineTest):
                 self.assertEqual(
                     run.claude, ["--permission-mode", "bypassPermissions", "/review"], run.stderr
                 )
-
-
-class RelatedRepos(MachineTest):
-    def test_tab_gets_the_related_repo_hint_cc_adds(self) -> None:
-        app = self.machine.repos / "example-app"
-        app.mkdir()
-        infra = self.machine.repos / "example-infra"
-        infra.mkdir()
-
-        run = self.machine.run(
-            "Review", str(app), "/review", computer="work", related="example-app=example-infra"
-        )
-
-        assert run.claude is not None, run.stderr
-        self.assertEqual(
-            run.claude[:3], ["--permission-mode", "auto", "--append-system-prompt-file"]
-        )
-        self.assertIn(f"Related repo: `example-infra` at `{infra}`.", run.claude[3])
-        self.assertEqual(run.claude[4:], ["/review"])
 
 
 class TabRequest(MachineTest):

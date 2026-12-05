@@ -21,10 +21,10 @@ say, and points to the file for each job:
 bash ~/Repos/ooloth/dotfiles/tools/rex/claude-tab.bash [-s <session>] '<tab name>' <directory> [claude arguments]
 ```
 
-It runs Claude through `tools/claude/cc.bash`, which picks this machine's permission mode and adds
-the repo's related folders. Never start `claude` in a tab yourself, with or without
-`--permission-mode`. The right mode differs between machines, and a session started in the default
-mode stops at its first skill prompt, where nobody is watching.
+It runs Claude through `tools/claude/cc.bash`, which picks this machine's permission mode. Never
+start `claude` in a tab yourself, with or without `--permission-mode`. The right mode differs
+between machines, and a session started in the default mode stops at its first skill prompt, where
+nobody is watching.
 
 A tab nobody will watch work, such as one `monitor-prs` or `start_worker.py` opens, passes
 `--unattended` as its first Claude argument, before the prompt. `cc.bash` then starts it in auto
