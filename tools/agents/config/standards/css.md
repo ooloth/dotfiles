@@ -121,6 +121,21 @@ copied unchanged reads as identical and renders differently. Tailwind 4's
 built with, and the comparison of computed styles above is what shows a class
 that was not translated.
 
+**A part of the page that waits on data draws at its final size before the
+data arrives, so its arrival moves nothing.**
+A part that renders nothing, or a one-line placeholder, until its answer
+arrives grows when the answer lands and pushes everything below it down, so a
+reader about to click finds the target has moved. Each part reserves its final
+size while it loads: its frame, heading and labels drawn as they will be, with
+the values left blank. Where the final size depends on the data, such as a
+table's row count, the part takes a fixed height and scrolls inside it. A part
+that keeps its previous answer on screen while a new one loads, dimmed and
+marked busy, moves nothing on a change either. A "Loading…" message waits
+about a second, so a quick answer never flashes one. The cumulative layout
+shift of a load with every answer delayed is 0, measured in a browser, because
+test environments draw no layout. Seen 2026-12-05 in a work dashboard, which
+scored 0.06 to 0.30 on load until every section drew its frame, and 0 after.
+
 ## Consider
 
 **`color-scheme` is declared to match the palettes that actually exist.**
