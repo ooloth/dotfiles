@@ -139,8 +139,7 @@ worker's tab, and don't retry it yourself.
   every question its final message asks is answered, but keep it open while an accepted watch or a
   scheduled *not measured yet* check is still to run, because both run in that tab.
 - **A side job** for a ticket that runs a long time, or that the user may want to watch or approve,
-  goes in a new tab in that ticket's session, because the launcher otherwise puts it in the
-  repository's `Workers (<repo>)` session. A bounded question with one answer goes to a subagent
+  goes in a new tab in that ticket's session. A bounded question with one answer goes to a subagent
   instead.
 
 Rename a tab when it starts a different skill. Close tabs whose job is finished, such as a commit
