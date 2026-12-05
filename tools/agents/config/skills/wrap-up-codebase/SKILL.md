@@ -61,6 +61,10 @@ the README, the agent instructions and CONTRIBUTING, where stale claims about a 
 Your own list and the fresh subagent both look for:
 
 - Comments, docstrings, READMEs and agent instruction files that are no longer true
+- Comments and docs that restate what the code is free to change, such as a value, a structure or
+  who calls what, instead of what must hold and why. The fix deletes the restatement or rewrites it
+  as the property it serves, as the `documentation.md` Must on stating what must hold asks. Seen
+  2026-12-04 in a work repo, where several such comments went stale in every PR
 - TODOs, stubs, skipped tests, dead code and commented-out code
 - Two coexisting ways of doing the same thing, where the next agent could copy the wrong one
 - Names of files, functions, types or docs that no longer describe what they hold
