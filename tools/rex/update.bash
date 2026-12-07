@@ -26,9 +26,36 @@ elif [[ ! -x "${rex_cli}" ]]; then
     error "Rex is installed, but its rex command is neither on PATH nor at ${rex_cli}"
     exit 1
   fi
-  echo "⏭️ Rex isn't installed here, so its agent skill and hooks aren't checked" >&2
+  echo "⏭️ Rex isn't installed here, so its init.lua and agent skill and hooks aren't checked" >&2
   exit 0
 fi
+
+# A mistake in init.lua's change to a built-in resume rule leaves out the whole built-in rule with a
+# warning (https://www.superlogical.com/rex/docs/customize/resume-rules, "Debugging"), and
+# `rex config check` exits 1 only for an error (its --help), so after the next server restart every
+# Claude Code pane would come back as a plain shell with nothing having failed. So any warning or error from loading this checkout's init.lua, and any rule left out, fails
+# the update. A report missing either list would otherwise pass with nothing checked.
+init_lua="${DOTFILES}/tools/rex/config/init.lua"
+config="$("${rex_cli}" config check --json "${init_lua}")" || {
+  error "rex config check failed, so ${init_lua} wasn't checked: ${config}"
+  exit 1
+}
+problems="$(jq -r '
+  if (.diagnostics | type) != "array" or (.resume_rules_omitted | type) != "array" then
+    error("has no list of diagnostics or of resume rules left out")
+  else
+    (.diagnostics[] | "\(.source): \(.severity): \(.message)"),
+    (.resume_rules_omitted[] | "\(.source): the \(.name) resume rule is left out (\(.reason))")
+  end' <<<"${config}" 2>&1)" || {
+  error "rex config check printed a report this script can't read (${problems}): ${config}"
+  exit 1
+}
+if [[ -n "${problems}" ]]; then
+  printf '%s\n' "${problems}" >&2
+  error "Rex isn't using every rule in ${init_lua}; fix the lines above (rex config check lists them)"
+  exit 1
+fi
+echo "✅ Every rule in Rex's init.lua is in force"
 
 status="$("${rex_cli}" skill status --json)" || {
   error "rex skill status failed, so the agent skill and hooks Rex installed weren't checked"

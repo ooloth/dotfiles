@@ -2,7 +2,7 @@
 number: 004
 status: accepted
 date: 2026-10-20
-amended: 2026-12-01
+amended: 2026-12-06
 ---
 
 # 004 — `u` checks only what would make an update fail, and prints no warnings
@@ -100,3 +100,15 @@ those files are agent config this repo tracks, a newer Rex can leave them behind
 else to say so, and `u` is the run read after every update. It does not block the other updates:
 `u` carries on and exits 1 at the end, as for any failed update. The fix is to run
 `rex skill setup` and commit what it changes.
+
+## Addendum (2026-12-06): `u` fails when a Rex rule in `init.lua` is not in force
+
+`tools/rex/update.bash` also fails `u` when `rex config check` on the checkout's `init.lua` reports
+a warning or error, or leaves a resume rule out. A mistake in a change to a built-in rule leaves out
+the whole built-in rule with a warning
+([Resume Rules](https://www.superlogical.com/rex/docs/customize/resume-rules#debugging), read
+2026-12-06), and `rex config check` exits 1 only for an error (its `--help`, read 2026-12-06), so
+after the next server restart every Claude Code pane would come back as a plain shell with nothing
+having said so. The addendum above applies for the same reasons: its resume rules decide how agent
+sessions come back, and the repo tracks them, and `u` is the run read after every update. It does
+not block the other updates.

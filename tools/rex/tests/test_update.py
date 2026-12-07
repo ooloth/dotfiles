@@ -3,15 +3,17 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Tests for tools/rex/update.bash, which links Rex's config and checks that the skill
-and hooks `rex skill setup` installed into each agent still match the installed Rex.
+"""Tests for tools/rex/update.bash, which links Rex's config, checks that every rule in this
+checkout's init.lua is in force, and checks that the skill and hooks `rex skill setup` installed
+into each agent still match the installed Rex.
 
 Run with: uv run tools/rex/tests/test_update.py
 
 Each test runs the script under macOS's own bash with a throwaway HOME. Without a dotfiles install
 in that HOME, the link step skips itself; the link test gives HOME one that resolves to this
-checkout. A `rex` stub prints the `rex skill status --json` report the test sets and exits with
-the status it sets. It is reached either on PATH, as inside a Rex pane, or at the CLI path in
+checkout. A `rex` stub prints the `rex config check --json` and `rex skill status --json` reports
+the test sets and exits with the statuses it sets, and records which config file it was asked to
+check. It is reached either on PATH, as inside a Rex pane, or at the CLI path in
 Rex's Application Support folder, as anywhere else. No test reaches the real Rex.
 """
 
@@ -33,10 +35,34 @@ REX_SUPPORT = Path("Library/Application Support/com.superlogical.rex")
 REX_CLI = REX_SUPPORT / "RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
 
 REX_STUB = """#!/bin/bash
-[[ "$*" == "skill status --json" ]] || { echo "unexpected rex call: $*" >&2; exit 2; }
-printf '%s\\n' "${FAKE_REX_STATUS}"
-exit "${FAKE_REX_EXIT:-0}"
+if [[ "$*" == "skill status --json" ]]; then
+  printf '%s\\n' "${FAKE_REX_STATUS}"
+  exit "${FAKE_REX_EXIT:-0}"
+fi
+if [[ $# -eq 4 && "$1 $2 $3" == "config check --json" ]]; then
+  printf '%s\\n' "$4" >>"${FAKE_REX_CONFIG_LOG}"
+  printf '%s\\n' "${FAKE_REX_CONFIG}"
+  exit "${FAKE_REX_CONFIG_EXIT:-0}"
+fi
+echo "unexpected rex call: $*" >&2
+exit 2
 """
+
+
+def config_report(
+    diagnostics: list[dict[str, str]] | None = None, omitted: list[dict[str, str]] | None = None
+) -> str:
+    """The parts of `rex config check --json` the script reads, shaped as Rex 1.0.2-preview.1
+    prints them: the warnings and errors from loading the file, and the resume rules it left out."""
+    return json.dumps(
+        {
+            "path": "/home/alice/.config/rex/init.lua",
+            "exists": True,
+            "resume_rules": [{"name": "codex", "built_in": True}],
+            "resume_rules_omitted": omitted or [],
+            "diagnostics": diagnostics or [],
+        }
+    )
 
 
 def report(
@@ -130,6 +156,8 @@ class UpdateTest(unittest.TestCase):
         self,
         status: str = report(),
         exit_code: int = 0,
+        config: str = config_report(),
+        config_exit_code: int = 0,
         rex_on_path: bool = True,
         home_setup: list[str] | None = None,
     ) -> subprocess.CompletedProcess[str]:
@@ -154,12 +182,17 @@ class UpdateTest(unittest.TestCase):
                     "PATH": f"{stubs}:{JQ_DIR}:/usr/bin:/bin",
                     "FAKE_REX_STATUS": status,
                     "FAKE_REX_EXIT": str(exit_code),
+                    "FAKE_REX_CONFIG": config,
+                    "FAKE_REX_CONFIG_EXIT": str(config_exit_code),
+                    "FAKE_REX_CONFIG_LOG": str(Path(home) / "config-checks.log"),
                 },
                 capture_output=True,
                 text=True,
                 check=False,
             )
             self.linked = (Path(home) / ".config/rex/init.lua").resolve()
+            log = Path(home) / "config-checks.log"
+            self.config_checked = log.read_text().splitlines() if log.exists() else []
             return run
 
     def test_passes_when_every_detected_agent_is_current_or_unsupported(self) -> None:
@@ -230,6 +263,50 @@ class UpdateTest(unittest.TestCase):
         run = self.run_update(rex_on_path=False)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("Rex isn't installed", run.stdout + run.stderr)
+
+    def test_checks_this_checkouts_init_lua(self) -> None:
+        run = self.run_update()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(self.config_checked, [str(REPO / "tools/rex/config/init.lua")])
+
+    def test_fails_naming_the_rule_and_its_line_when_rex_leaves_a_resume_rule_out(self) -> None:
+        omitted = [{"name": "claude", "reason": "mistake", "source": "init.lua:350"}]
+        run = self.run_update(config=config_report(omitted=omitted))
+        output = run.stdout + run.stderr
+        self.assertNotEqual(run.returncode, 0, output)
+        self.assertIn("claude", output)
+        self.assertIn("init.lua:350", output)
+
+    def test_fails_quoting_a_warning_from_loading_init_lua(self) -> None:
+        warning = {
+            "severity": "warning",
+            "source": "init.lua:1",
+            "message": 'setting: resume.trust.claude: unknown member "value"',
+        }
+        run = self.run_update(config=config_report(diagnostics=[warning]))
+        output = run.stdout + run.stderr
+        self.assertNotEqual(run.returncode, 0, output)
+        self.assertIn("init.lua:1", output)
+        self.assertIn('unknown member "value"', output)
+
+    def test_fails_when_rex_cannot_check_init_lua(self) -> None:
+        run = self.run_update(config="Error: no such file", config_exit_code=1)
+        output = run.stdout + run.stderr
+        self.assertNotEqual(run.returncode, 0, output)
+        self.assertIn("rex config check", output)
+
+    def test_fails_on_a_config_report_it_cannot_read(self) -> None:
+        cases = {
+            "not json": "not json",
+            "no diagnostics": json.dumps({"resume_rules_omitted": []}),
+            "no omitted rules": json.dumps({"diagnostics": []}),
+        }
+        for case, config in cases.items():
+            with self.subTest(case=case):
+                run = self.run_update(config=config)
+                output = run.stdout + run.stderr
+                self.assertNotEqual(run.returncode, 0, output)
+                self.assertIn("can't read", output)
 
     def test_links_rexs_config_from_the_install(self) -> None:
         run = self.run_update(home_setup=["install"])

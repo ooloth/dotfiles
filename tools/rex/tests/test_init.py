@@ -940,7 +940,7 @@ class ClaudeCodeResume(unittest.TestCase):
     def test_a_resumed_session_keeps_a_workers_rules_and_its_vertex_project_and_region(
         self,
     ) -> None:
-        # Rex resumes Claude Code with `claude --resume` alone, so a flag or variable its rule
+        # Rex resumes Claude Code with only the flags and variables its rule keeps, so one the rule
         # doesn't keep is lost, and a session started with a flag the rule doesn't list is not
         # resumed at all
         self.assertEqual(

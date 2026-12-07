@@ -342,7 +342,8 @@ rex.bind("cmd+g", "lazygit")
 
 -- After a server restart, Rex resumes each Claude Code session with `claude --resume <id>` and the
 -- flags and variables its built-in rule keeps
--- (https://www.superlogical.com/rex/docs/customize/resume-rules). That rule refuses a session started
+-- (https://www.superlogical.com/rex/docs/customize/resume-rules, and for variables the Server
+-- 0.1.0-preview.27 release notes). That rule refuses a session started
 -- with a flag it doesn't list, so a worker started with its rules file
 -- (tools/agents/config/skills/use-rex/scripts/start_worker.py) would come back as a plain shell. A
 -- resumed program starts with a new terminal's environment, so the Vertex AI project and region
