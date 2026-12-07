@@ -59,7 +59,7 @@ if cases and cases:sub(1, 1) == "@" then
   cases = file:read("*a")
   file:close()
 end
-local bindings, actions, logs, started = {}, {}, {}, {}
+local bindings, actions, logs, started, settings = {}, {}, {}, {}, {}
 local focus_calls, nvim_calls, shown, opened = {}, {}, {}, {}
 local fake
 
@@ -142,6 +142,23 @@ local exec = setmetatable({
 rex = {
   bind = function(k, target, args) bindings[k] = { target = target, args = args } end,
   action = function(def) actions[def.name] = def end,
+  -- Records each setting as its key and a string of its value: a word, or a table's positional
+  -- words then its named members in key order
+  set = function(k, value)
+    local words = {}
+    if type(value) == "table" then
+      for _, v in ipairs(value) do words[#words + 1] = tostring(v) end
+      local names = {}
+      for name in pairs(value) do
+        if type(name) ~= "number" then names[#names + 1] = name end
+      end
+      table.sort(names)
+      for _, name in ipairs(names) do words[#words + 1] = name .. "=" .. tostring(value[name]) end
+    else
+      words[1] = tostring(value)
+    end
+    settings[#settings + 1] = { k, table.concat(words, " ") }
+  end,
   log = function(message) logs[#logs + 1] = message end,
   client = {
     queue = function(name, args)
@@ -265,7 +282,10 @@ if key == "<startup>" then
   local runs, count = {}, 0
   for i, argv in ipairs(started) do runs[i] = list(argv) end
   for _ in pairs(bindings) do count = count + 1 end
-  io.write(string.format('{"started":[%s],"logs":%s,"bindings":%d}', table.concat(runs, ","), list(logs), count))
+  local set = {}
+  for i, pair in ipairs(settings) do set[i] = list(pair) end
+  io.write(string.format('{"started":[%s],"logs":%s,"bindings":%d,"settings":[%s]}',
+    table.concat(runs, ","), list(logs), count, table.concat(set, ",")))
   return
 end
 
@@ -493,13 +513,14 @@ class Startup:
     started: list[list[str]]
     logs: list[str]
     bindings: int
+    settings: list[list[str]]
 
 
 def start_rex() -> Startup:
     run = run_harness("<startup>", "", "")
     outcome = run.outcome
     assert isinstance(outcome, dict)
-    return Startup(outcome["started"], outcome["logs"], outcome["bindings"])
+    return Startup(outcome["started"], outcome["logs"], outcome["bindings"], outcome["settings"])
 
 
 DIRECTIONS = {"ctrl+h": "left", "ctrl+j": "down", "ctrl+k": "up", "ctrl+l": "right"}
@@ -913,6 +934,23 @@ class LoadingTheConfig(unittest.TestCase):
         startup = start_rex()
         self.assertEqual(startup.started, [])
         self.assertEqual(startup.logs, [])
+
+
+class ClaudeCodeResume(unittest.TestCase):
+    def test_a_resumed_session_keeps_a_workers_rules_and_its_vertex_project_and_region(
+        self,
+    ) -> None:
+        # Rex resumes Claude Code with only the flags and variables its rule keeps, so one the rule
+        # doesn't keep is lost, and a session started with a flag the rule doesn't list is not
+        # resumed at all
+        self.assertEqual(
+            start_rex().settings,
+            [
+                ["resume.trust.claude.flags.--append-system-prompt-file", "keep values=1"],
+                ["resume.trust.claude.env.ANTHROPIC_VERTEX_PROJECT_ID", "keep"],
+                ["resume.trust.claude.env.CLOUD_ML_REGION", "keep"],
+            ],
+        )
 
 
 if __name__ == "__main__":

@@ -6,12 +6,14 @@ standards every session loads come from `tools/agents/config/` instead.
 
 ## Starting a session
 
-`cc` starts Claude Code with this machine's permission mode, told where the repos related to the
-current one are cloned, and `ccc` continues the last session. Both run `cc.bash`, whose header says
-what it passes. On the work laptop each start first runs `auth`, which logs in to any work tool
-whose credentials have expired, except a start with `--unattended`, where nobody is there to
-finish a login. A caller can pass its own `--permission-mode` and `--append-system-prompt`; the
-header says how `cc.bash` treats each.
+`cc` starts Claude Code with this machine's permission mode, and `ccc` continues the last session.
+Both run `cc.bash`, whose header says what it passes. On the work laptop each start first runs
+`auth`, which logs in to any work tool whose credentials have expired, except a start with
+`--unattended`, where nobody is there to finish a login. A caller can pass its own
+`--permission-mode`; the header says how `cc.bash` treats it.
+
+A repo whose work reaches into another repo names that repo in its own `CLAUDE.md` or `AGENTS.md`,
+which every session in any of its checkouts reads, however it was started.
 
 ## The status line
 

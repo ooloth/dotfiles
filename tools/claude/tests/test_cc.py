@@ -4,18 +4,15 @@
 # dependencies = ["hypothesis"]
 # ///
 """Tests for tools/claude/cc.bash, which starts Claude Code in a permission mode, after the work
-logins on the work laptop, told where a repo's related repos are, and held on Vertex AI in a repo
-PRIVATE_VERTEX_ONLY_REPOS lists or when passed --vertex, refusing to start where that could fail.
+logins on the work laptop, and held on Vertex AI in a repo PRIVATE_VERTEX_ONLY_REPOS lists or when
+passed --vertex, refusing to start where that could fail.
 
 Run with: uv run tools/claude/tests/test_cc.py
 
 Each test builds a throwaway HOME holding the repo at ~/Repos/ooloth/dotfiles, the install path in
 utils.bash, and runs the script from the folder the test names, under macOS's own bash except
 where a test names another. A `claude` stub on PATH records its arguments separated by NUL bytes,
-with the text of an --append-system-prompt-file in place of its path, so no test reaches the real
-Claude Code.
-The tests of the map's handling in general source the real cc.bash and replace only its
-`related_repos` lookup before calling `main`.
+so no test reaches the real Claude Code.
 """
 
 from __future__ import annotations
@@ -33,18 +30,9 @@ from hypothesis import strategies as st
 REPO = Path(__file__).resolve().parent.parent.parent.parent
 SCRIPT = "tools/claude/cc.bash"
 
-# cc.bash passes --append-system-prompt-file a /dev/fd path to a pipe it opened. That path names a
-# descriptor of whichever process opens it, so only the stub can read it, and it records the text
-# in the path's place
 CLAUDE_STUB = """#!/bin/bash
-previous=""
 for arg in "$@"; do
-  if [[ "$previous" == --append-system-prompt-file ]]; then
-    printf '%s\\0' "$(cat "$arg")"
-  else
-    printf '%s\\0' "$arg"
-  fi
-  previous="$arg"
+  printf '%s\\0' "$arg"
 done > "${CLAUDE_LOG}"
 printf '%s\\n' "${ANTHROPIC_VERTEX_PROJECT_ID-<unset>}" "${CLOUD_ML_REGION-<unset>}" > "${CLAUDE_LOG}.env"
 printf 'claude\\n' >> "${CLAUDE_LOG}.order"
@@ -111,11 +99,6 @@ class Machine:
         # Variables every run leaves unset, overriding the defaults and extra_env
         self.unset: set[str] = set()
 
-    def sibling(self, name: str) -> Path:
-        folder = self.repos / name
-        folder.mkdir()
-        return folder
-
     def make_git_repo(self, folder: Path) -> None:
         """Turn `folder` into a git repo with one commit, so a worktree can be added to it."""
         git = [
@@ -165,19 +148,16 @@ class Machine:
             check=True,
         )
 
-    def _env(self, computer: str, related: str | None) -> dict[str, str]:
-        # A PRIVATE_* variable is always set, even when empty, so cc.bash keeps what it inherited
-        # rather than reading the repo's private.env. None leaves PRIVATE_RELATED_REPOS unset.
-        private = (
-            {"PRIVATE_UNRELATED": ""} if related is None else {"PRIVATE_RELATED_REPOS": related}
-        )
+    def _env(self, computer: str) -> dict[str, str]:
         env = {
             "HOME": str(self.home),
             "PATH": f"{self.stubs}:/usr/bin:/bin:/usr/sbin:/sbin",
             "CLAUDE_LOG": str(self._claude_log),
             "COMPUTER": computer,
             "PRIVATE_VERTEX_ONLY_REPOS": "",
-            **private,
+            # Set even when a test unsets every other PRIVATE_* variable, so cc.bash keeps what it
+            # inherited rather than reading the repo's private.env
+            "PRIVATE_UNUSED": "",
             **self.extra_env,
         }
         return {key: value for key, value in env.items() if key not in self.unset}
@@ -187,16 +167,14 @@ class Machine:
         order = Path(f"{self._claude_log}.order")
         return order.read_text().splitlines() if order.exists() else []
 
-    def _run(
-        self, command: list[str], computer: str, cwd: Path | None, related: str | None = ""
-    ) -> Run:
+    def _run(self, command: list[str], computer: str, cwd: Path | None) -> Run:
         self._claude_log.unlink(missing_ok=True)
         Path(f"{self._claude_log}.order").unlink(missing_ok=True)
         Path(f"{self._claude_log}.notified").unlink(missing_ok=True)
         result = subprocess.run(
             command,
             cwd=cwd or self.app,
-            env=self._env(computer, related),
+            env=self._env(computer),
             capture_output=True,
             text=True,
             check=False,
@@ -215,29 +193,17 @@ class Machine:
         return project, region
 
     def run(
-        self, *args: str, computer: str = "air", cwd: Path | None = None, related: str | None = ""
-    ) -> Run:
-        """Run the shipped cc.bash, as `cc` does, with PRIVATE_RELATED_REPOS set to
-        `related`, or unset when it is None."""
-        return self._run(["/bin/bash", str(REPO / SCRIPT), *args], computer, cwd, related)
-
-    def run_with_map(
         self,
-        related: list[str],
         *args: str,
         computer: str = "air",
         cwd: Path | None = None,
         bash: str = "/bin/bash",
     ) -> Run:
-        """Run the shipped cc.bash under `bash` with its lookup replaced by one that lists
-        `related`."""
-        lines = "".join(f"printf '%s\\n' {r!r}; " for r in related)
-        program = f'source "$1"; related_repos() {{ {lines}:; }}; shift; main "$@"'
-        command = [bash, "-c", program, "_", str(REPO / SCRIPT), *args]
-        return self._run(command, computer, cwd)
+        """Run the shipped cc.bash under `bash`, as `cc` does."""
+        return self._run([bash, str(REPO / SCRIPT), *args], computer, cwd)
 
 
-class UnmappedFolder(unittest.TestCase):
+class MachineMode(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.machine = Machine(Path(self._tmp.name))
@@ -405,39 +371,13 @@ class CallersMode(unittest.TestCase):
 
 
 # Every bash on this machine, since `cc` runs cc.bash under the bash on PATH while the other tests
-# use macOS's bash 3.2, and the two keep a process substitution open for different lengths of time
+# use macOS's bash 3.2
 BASHES = sorted({"/bin/bash", *filter(None, [shutil.which("bash")])})
 
 
-class CallersSystemPrompt(unittest.TestCase):
-    def test_reaches_claude_beside_the_related_repo_hints_under_every_bash(self) -> None:
-        for bash in BASHES:
-            with self.subTest(bash=bash), tempfile.TemporaryDirectory() as tmp:
-                machine = Machine(Path(tmp))
-                infra = machine.sibling("infra")
-
-                run = machine.run_with_map(
-                    ["infra"], "--append-system-prompt", "hub's guidance", bash=bash
-                )
-
-                self.assertEqual(
-                    run.claude,
-                    [
-                        "--permission-mode",
-                        "bypassPermissions",
-                        "--append-system-prompt-file",
-                        hint("infra", infra),
-                        "--append-system-prompt",
-                        "hub's guidance",
-                    ],
-                    run.output,
-                )
-
-
 class CallersSystemPromptFile(unittest.TestCase):
-    """A caller's own --append-system-prompt-file, such as a worker's rules, would replace the
-    hints' file, since Claude Code keeps only the last one, so cc.bash reads it into the same
-    file."""
+    """A caller's own --append-system-prompt-file, such as a worker's rules, reaches Claude Code as
+    the path the caller gave, so Rex can resume the session with the same file after a restart."""
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -448,211 +388,28 @@ class CallersSystemPromptFile(unittest.TestCase):
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def test_reaches_claude_in_one_file_with_the_hints_under_every_bash(self) -> None:
-        infra = self.machine.sibling("infra")
+    def test_reaches_claude_unchanged_under_every_bash(self) -> None:
         for bash in BASHES:
-            with self.subTest(bash=bash):
-                run = self.machine.run_with_map(
-                    ["infra"], "--append-system-prompt-file", str(self.rules), "go", bash=bash
-                )
-                self.assertEqual(
-                    run.claude,
-                    [
-                        "--permission-mode",
-                        "bypassPermissions",
+            for computer, mode in (("air", "bypassPermissions"), ("work", "auto")):
+                with self.subTest(bash=bash, computer=computer):
+                    run = self.machine.run(
                         "--append-system-prompt-file",
-                        f"Report with SendMessage.\n\n{hint('infra', infra)}",
+                        str(self.rules),
                         "go",
-                    ],
-                    run.output,
-                )
-
-    def test_the_equals_form_is_read_into_the_same_file(self) -> None:
-        infra = self.machine.sibling("infra")
-        run = self.machine.run_with_map(["infra"], f"--append-system-prompt-file={self.rules}")
-        self.assertEqual(
-            run.claude,
-            [
-                "--permission-mode",
-                "bypassPermissions",
-                "--append-system-prompt-file",
-                f"Report with SendMessage.\n\n{hint('infra', infra)}",
-            ],
-            run.output,
-        )
-
-    def test_one_after_a_double_dash_is_left_alone(self) -> None:
-        infra = self.machine.sibling("infra")
-        run = self.machine.run_with_map(
-            ["infra"], "--", "--append-system-prompt-file", str(self.rules)
-        )
-        self.assertEqual(
-            run.claude,
-            [
-                "--permission-mode",
-                "bypassPermissions",
-                "--append-system-prompt-file",
-                hint("infra", infra),
-                "--",
-                "--append-system-prompt-file",
-                "Report with SendMessage.",
-            ],
-            run.output,
-        )
-
-    def test_without_hints_it_reaches_claude_unchanged(self) -> None:
-        run = self.machine.run_with_map([], "--append-system-prompt-file", str(self.rules), "go")
-        self.assertEqual(
-            run.claude,
-            [
-                "--permission-mode",
-                "bypassPermissions",
-                "--append-system-prompt-file",
-                "Report with SendMessage.",
-                "go",
-            ],
-            run.output,
-        )
-
-    def test_one_that_cannot_be_read_stops_the_session(self) -> None:
-        self.machine.sibling("infra")
-        missing = Path(self._tmp.name) / "missing.md"
-        run = self.machine.run_with_map(["infra"], "--append-system-prompt-file", str(missing))
-        self.assertNotEqual(run.status, 0)
-        self.assertIn(str(missing), run.output)
-        self.assertIsNone(run.claude)
-
-
-class MappedFolder(unittest.TestCase):
-    def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory()
-        self.machine = Machine(Path(self._tmp.name))
-
-    def tearDown(self) -> None:
-        self._tmp.cleanup()
-
-    def test_names_each_related_repo_in_order_before_the_users_arguments(self) -> None:
-        infra = self.machine.sibling("infra")
-        docs = self.machine.sibling("docs")
-
-        run = self.machine.run_with_map(["infra", "docs"], "--continue")
-
-        self.assertEqual(run.status, 0, run.output)
-        self.assertEqual(
-            run.claude,
-            [
-                "--permission-mode",
-                "bypassPermissions",
-                "--append-system-prompt-file",
-                f"{hint('infra', infra)}\n{hint('docs', docs)}",
-                "--continue",
-            ],
-        )
-
-    def test_says_a_related_repo_is_not_cloned_where_it_was_looked_for(self) -> None:
-        docs = self.machine.sibling("docs")
-
-        run = self.machine.run_with_map(["infra", "docs"])
-
-        self.assertEqual(run.status, 0, run.output)
-        infra = self.machine.repos / "infra"
-        self.assertEqual(
-            run.claude,
-            [
-                "--permission-mode",
-                "bypassPermissions",
-                "--append-system-prompt-file",
-                f"Related repo: `infra` is not cloned at `{infra}`.\n{hint('docs', docs)}",
-            ],
-        )
-
-    def test_a_worktree_finds_related_repos_beside_its_main_checkout(self) -> None:
-        infra = self.machine.sibling("infra")
-        self.machine.make_git_repo(self.machine.app)
-        worktree = self.machine.repos / "app-worktrees" / "feature"
-        self.machine.add_worktree(self.machine.app, worktree)
-
-        run = self.machine.run_with_map(["infra"], cwd=worktree)
-
-        self.assertEqual(
-            run.claude,
-            [
-                "--permission-mode",
-                "bypassPermissions",
-                "--append-system-prompt-file",
-                hint("infra", infra),
-            ],
-            run.output,
-        )
-
-
-def hint(name: str, path: Path) -> str:
-    """The system prompt line that tells a session about one related repo."""
-    return (
-        f"Related repo: `{name}` at `{path}`. It is a working checkout that may be on a feature"
-        " branch or behind origin. To read origin's current default branch, run"
-        " `git -C <path> fetch origin` and then `git -C <path> show origin/HEAD:<file>`. Don't"
-        " change its branch or files; to change that repo, add a worktree beside it."
-    )
-
-
-class RelatedReposFromPrivateEnv(unittest.TestCase):
-    """PRIVATE_RELATED_REPOS pairs a folder prefix with the repo a session there is told about."""
-
-    PAIRS = "example-app=example-infra example-infra=example-app"
-
-    def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory()
-        self.machine = Machine(Path(self._tmp.name))
-        self.app_repo = self.machine.sibling("example-app")
-        self.infra_repo = self.machine.sibling("example-infra")
-
-    def tearDown(self) -> None:
-        self._tmp.cleanup()
-
-    def test_on_the_work_laptop_each_checkout_worktree_and_clone_names_its_related_repo(
-        self,
-    ) -> None:
-        cases = {
-            "example-app": ("example-infra", self.infra_repo),
-            "example-app-ticket-186": ("example-infra", self.infra_repo),
-            "example-infra": ("example-app", self.app_repo),
-            "example-infra-ticket-295": ("example-app", self.app_repo),
-        }
-        for folder_name, (name, path) in cases.items():
-            with self.subTest(folder=folder_name):
-                folder = self.machine.repos / folder_name
-                folder.mkdir(exist_ok=True)
-
-                run = self.machine.run(computer="work", cwd=folder, related=self.PAIRS)
-
-                self.assertEqual(
-                    run.claude,
-                    ["--permission-mode", "auto", "--append-system-prompt-file", hint(name, path)],
-                    run.output,
-                )
-
-    def test_a_personal_mac_names_nothing_even_with_pairs_set(self) -> None:
-        run = self.machine.run(computer="air", cwd=self.infra_repo, related=self.PAIRS)
-
-        self.assertEqual(run.claude, ["--permission-mode", "bypassPermissions"], run.output)
-
-    def test_on_the_work_laptop_an_unset_key_is_named_and_claude_still_starts(self) -> None:
-        run = self.machine.run(computer="work", cwd=self.infra_repo, related=None)
-
-        self.assertEqual(run.claude, ["--permission-mode", "auto"], run.output)
-        self.assertIn("PRIVATE_RELATED_REPOS is unset", run.output)
-
-    def test_a_folder_no_prefix_matches_names_nothing(self) -> None:
-        run = self.machine.run(computer="work", related=self.PAIRS)
-
-        self.assertEqual(run.claude, ["--permission-mode", "auto"], run.output)
-
-    def test_with_an_empty_key_a_session_names_nothing_and_prints_nothing(self) -> None:
-        run = self.machine.run(computer="work", cwd=self.infra_repo)
-
-        self.assertEqual(run.claude, ["--permission-mode", "auto"], run.output)
-        self.assertEqual(run.output, "")
+                        computer=computer,
+                        bash=bash,
+                    )
+                    self.assertEqual(
+                        run.claude,
+                        [
+                            "--permission-mode",
+                            mode,
+                            "--append-system-prompt-file",
+                            str(self.rules),
+                            "go",
+                        ],
+                        run.output,
+                    )
 
 
 # The setting that keeps a session on Vertex AI whatever the switch in the user settings file says.
@@ -840,7 +597,7 @@ class AmpOrb(unittest.TestCase):
             machine = Machine(Path(tmp))
             machine.unset = {"PRIVATE_VERTEX_ONLY_REPOS"}
 
-            run = machine.run("review this", computer="orb", related=None)
+            run = machine.run("review this", computer="orb")
 
             self.assertEqual(
                 run.claude, ["--permission-mode", "bypassPermissions", "review this"], run.output
@@ -897,7 +654,7 @@ class VertexOption(unittest.TestCase):
 # Flags cc.bash may pass as a separate argument ahead of the caller's own, each taking exactly one
 # value. Any other flag is written as --flag=<value>, so a flag that takes several values can't read
 # the caller's arguments as more of its own.
-SINGLE_VALUE_FLAGS = {"--append-system-prompt-file", "--permission-mode"}
+SINGLE_VALUE_FLAGS = {"--permission-mode"}
 
 
 def arguments_that_could_take_the_callers(added: list[str]) -> list[str]:
@@ -914,19 +671,12 @@ def arguments_that_could_take_the_callers(added: list[str]) -> list[str]:
 
 class AddedArguments(unittest.TestCase):
     def test_leave_the_callers_arguments_to_the_caller(self) -> None:
-        cases = {
-            "personal mac": ("air", []),
-            "work laptop": ("work", []),
-            "a cloned related repo": ("work", ["infra"]),
-            "a related repo that is not cloned": ("work", ["infra", "missing"]),
-        }
-        for label, (computer, related) in cases.items():
-            with self.subTest(label):
+        for computer in ("air", "work"):
+            with self.subTest(computer):
                 with tempfile.TemporaryDirectory() as tmp:
                     machine = Machine(Path(tmp))
-                    machine.sibling("infra")
 
-                    run = machine.run_with_map(related, "review this", computer=computer)
+                    run = machine.run("review this", computer=computer)
 
                 assert run.claude is not None, run.output
                 self.assertEqual(run.claude[-1], "review this", run.output)

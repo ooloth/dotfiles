@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-06
+updated: 2026-12-06
 update_when: a zsh startup file changes what it sets, or another program is found that starts zsh without reading .zshrc
 decays: fast
 status: open
@@ -64,6 +64,10 @@ Nothing here is settled until it graduates into a decision record.
   that are the same on every machine moved to the `env` block and `model` key of
   `tools/claude/config/settings.json`, which Claude Code reads however it starts. That covers Claude
   Code without any of the options above; only what differs by machine still depends on `.zshrc`.
+
+- *Measured (2026-12-04, this Mac):* a Claude Code session Rex resumed after a server restart had
+  `COMPUTER`, `EDITOR` and `XDG_CONFIG_HOME`, which `.zshrc` sets, so Rex resumes a program through
+  an interactive zsh.
 
 - *Measured (2026-10-25, this Mac):* a lazygit block that Rex started with no `shell` option
   showed `zsh:1: command not found: lazygit`. The same block, started with `shell = "none"` and

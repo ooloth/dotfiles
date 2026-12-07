@@ -4,9 +4,10 @@ workers' transcripts.
 Imported by start_worker.py, watch_workers.py, show_workers.py and read_worker_report.py, which sit
 beside it. It is never run on its own.
 
-Each orchestrator keeps its workers in `<run>/workers.json`, where `<run>` is a folder it made with
-`mktemp -d`. A worker's record holds everything needed to find it again: its Claude session ID,
-which names its transcript, its peer name, which `SendMessage` takes, and its Rex pane, whose
+Each orchestrator keeps its workers in `<run>/workers.json`, where `<run>` is a folder it made
+outside `$TMPDIR`, because Rex resumes a worker with the rules file start_worker.py writes there. A
+worker's record holds everything needed to find it again: its Claude session ID, which names its
+transcript, its peer name, which `SendMessage` takes, and its Rex pane, whose
 events say what state it is in.
 """
 

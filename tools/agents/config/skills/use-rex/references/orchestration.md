@@ -45,8 +45,12 @@ closes, so the watch shows the worker exit and close.
 
 ## Start each worker with `start_worker.py`
 
-Make one run folder with `mktemp -d`, and write each worker's brief to its own file there: the
-ticket, the PR, what to do, and what to report back. Then start the worker:
+Make one run folder with
+`mkdir -p ~/.cache/claude-scratch && mktemp -d ~/.cache/claude-scratch/run.XXXXXX`, and write each
+worker's brief to its own file there: the ticket, the PR, what to do, and what to report back. The
+folder stays out of `$TMPDIR`, where macOS deletes files older than 3 days, because Rex resumes a
+worker after a restart with the rules file `start_worker.py` writes into it, and Claude Code refuses
+to start when that file is gone. Then start the worker:
 
 ```sh
 uv run ~/.claude/skills/use-rex/scripts/start_worker.py <run> <name> '<tab label>' <directory> <run>/brief-<name>.md --session <rex session>
@@ -139,9 +143,11 @@ worker's tab, and don't retry it yourself.
   every question its final message asks is answered, but keep it open while an accepted watch or a
   scheduled *not measured yet* check is still to run, because both run in that tab.
 - **A side job** for a ticket that runs a long time, or that the user may want to watch or approve,
-  goes in a new tab in that ticket's session, because the launcher otherwise puts it in the
-  repository's `Workers (<repo>)` session. A bounded question with one answer goes to a subagent
+  goes in a new tab in that ticket's session. A bounded question with one answer goes to a subagent
   instead.
 
 Rename a tab when it starts a different skill. Close tabs whose job is finished, such as a commit
-tab after its commit lands. Leave alone any tab you didn't open.
+tab after its commit lands. Leave alone any tab you didn't open. Once every worker's tab in a run
+has closed, remove the run folder you made under `~/.cache/claude-scratch`; keep it while any is
+open, since Rex may resume that worker. A run folder another skill names, such as a factory run's
+record, belongs to that skill and stays.

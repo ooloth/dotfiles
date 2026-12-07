@@ -11,7 +11,9 @@ https://www.superlogical.com/rex/docs/installation
 run, so a Rex update changes what agents are told without touching either file. The files change
 only when setup runs again, so `update.bash` runs `rex skill status --json` and fails, naming each
 agent and file, when any item Rex installed for an agent it found is neither `current` nor
-`unsupported`. Run `rex skill setup` then, and commit what it changes. Only a Rex pane puts `rex`
+`unsupported`. Run `rex skill setup` then, and commit what it changes. Before that, it runs
+`rex config check` on this checkout's `config/init.lua` and fails on any warning or error from
+loading it, or any resume rule it leaves out. Only a Rex pane puts `rex`
 on `PATH`, so elsewhere the script finds it inside Rex's own folder under
 `~/Library/Application Support/`, and fails, naming the path, when that folder exists without it.
 Tests: `uv run tools/rex/tests/test_update.py`.
@@ -57,11 +59,10 @@ cmd+shift+r to rename the session:
 cmd+g runs the `lazygit` action, which works like the tmux popup on prefix g. It opens lazygit in a
 floating layer covering the whole tab, in the directory of whatever runs in the
 focused pane. A new float would otherwise start in the home directory. Quitting lazygit closes the
-float. Two things in current Rex differ from the tmux popup: a float that takes focus ends any zoom,
-which an open Rex bug ("Focused floating layer clears pane zoom, and closing it doesn't restore
-it") reports, and after the float closes Rex focuses the tab's last pane rather than the one cmd+g
-was pressed in. Lazygit starts through an interactive zsh, because the login shell Rex uses for
-commands does not read `.zshrc`, where PATH, EDITOR and XDG_CONFIG_HOME are set.
+float. One thing in current Rex differs from the tmux popup: after the float closes Rex focuses the
+tab's last pane rather than the one cmd+g was pressed in. Lazygit starts through an interactive
+zsh, because the login shell Rex uses for commands does not read `.zshrc`, where PATH, EDITOR and
+XDG_CONFIG_HOME are set.
 
 After editing it, run `rex config check`, then `rex config reload`. `rex keymap` lists what loaded.
 `config/init.lua` is linked into `~/.config/rex`, so saving it changes your running Rex at once.
@@ -82,12 +83,26 @@ still checked by pressing the keys in the app.
 
 The Rex server restores its sessions itself when it starts again, after a reboot or a server
 restart. Each session comes back with its tabs, splits, floating layers, labels and active tab, and
-each pane opens a new shell in the directory its program was in. Running programs and scrollback do
-not come back. Each server keeps this in `servers/<id>/snapshot/` under
+each pane opens a new shell in the directory its program was in. Scrollback does not come back. A
+running program comes back only when one of Rex's resume rules trusts it, and `rex config check`
+lists the rules in force ([Resume Rules](https://www.superlogical.com/rex/docs/customize/resume-rules)).
+
+Claude Code is one of those programs. The `rex __internal session-start` hook in
+`tools/claude/config/settings.json` reports each session, and Rex starts it again in its pane with
+`claude --resume <id>` and the flags and variables its `claude` rule keeps. `config/init.lua`
+changes that rule so a worker comes back with its rules file and a Vertex AI session keeps the
+project and region `cc.bash` exports; a worker's rules file lives in its run folder, which the
+`use-rex` skill keeps outside `$TMPDIR`. `update.bash` fails `u` when Rex leaves out a resume rule
+in `init.lua`, because a mistake in a change to a built-in rule leaves out the whole rule.
+`rex block call -b "$REX_BLOCK" program_resume_records` shows what a pane would resume.
+
+Each server keeps its sessions in `servers/<id>/snapshot/` under
 `~/Library/Application Support/rex/`, next to its log, `servers/<id>.log`. After a restart that log
 has a `restored saved sessions` line, and non-zero `skipped_sessions` or `skipped_blocks` counts on
-it mean something did not come back. `config/init.lua` starts nothing of its own to save or
-restore sessions, because a second restorer would bring every session back twice.
+it mean something did not come back. A `resuming saved program` line names each program Rex started
+again, which shows the attempt, not that the program is still running. `config/init.lua` starts
+nothing of its own to save or restore sessions, because a second restorer would bring every session
+back twice.
 [Decision 009][009] records why.
 
 [009]:
@@ -96,7 +111,7 @@ https://github.com/ooloth/dotfiles/blob/main/docs/decisions/009-rexs-built-in-se
 ## Claude Code in a new tab
 
 `claude-tab.bash` opens a Rex tab running Claude Code through `tools/claude/cc.bash`, so the tab
-gets this machine's permission mode and the repo's related folders, as `cc` would give them:
+gets this machine's permission mode, as `cc` would give it:
 
 ```sh
 bash "$DOTFILES/tools/rex/claude-tab.bash" [-s <session>] '<tab name>' <directory> [claude arguments]
