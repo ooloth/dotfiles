@@ -79,6 +79,14 @@ branch's current tip, and a line another PR changed after the fork reads one way
 way before this change. The merge base is what the change is measured against, so it is the Base
 ref in Step 2.
 
+**For PR scope, also make a checkout of the reviewed head that nothing else moves.** Another
+session can commit to or edit the user's own checkout while the agents read it, and an agent that
+reads the working tree then reviews code the PR doesn't hold, with nothing to show it. Run
+`git fetch origin <headRefOid>`, then `mktemp -d`, then
+`git worktree add --detach <that folder>/head <headRefOid>` as a separate command. Every agent reads
+files and runs the diff command in that worktree, and the Diff command line in Step 2 names it with
+`git -C <path>`. Remove it once Step 5 ends or the review stops.
+
 **For PR scope, also list the base-branch commits since the merge base:**
 
 ```bash

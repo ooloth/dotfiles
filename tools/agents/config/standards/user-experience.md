@@ -56,6 +56,17 @@ button on a mouse click: the focused element is then the page body, and focus fa
 the page with nothing to show it. Where one dialog opens another in its place, focus returns to the
 first dialog's opener, since the second's opener is gone once it closes.
 
+**A part of a page that keeps its previous answer on screen while its new one loads offers no action
+that acts on a different selection.**
+Keeping the previous answer on screen, dimmed, keeps the page's shape, but every control in that
+part now sits beside figures that no longer belong to the current selection. A click on a row there
+that opens detail for the current selection shows figures that disagree with the row the reader
+clicked, or none at all. So the part disables the actions that would use the new selection until
+its answer arrives. It also draws itself as of the selection its answer was for, its columns
+included, which the code keeps beside the answer rather than reading from the current selection.
+Seen 2026-12-07 in a work dashboard, where a click on a dimmed user row opened that user's counts
+for the newly chosen range.
+
 ## Consider
 
 **Common workflows have examples.**
