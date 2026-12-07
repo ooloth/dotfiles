@@ -66,6 +66,17 @@ observations about typical practice.
   for the machine. A test of a script that branches on `is_work`, `is_air`, `is_mini` or `is_orb`
   chooses the machine by setting `COMPUTER`, because `networksetup` is called by absolute path and
   no stub on `PATH` reaches it. `tools/macos/tests/test_utils.py` checks each part.
+- zsh's `tools/macos/shell.zsh` sets `COMPUTER` itself and keeps none its caller set. Outside an
+  orb it reads `COMPUTER_NAME`, and asks `scutil` only when that is unset: `Air` and `Mini` are
+  personal Macs and every other name is a work Mac. So a test that sources it chooses the machine
+  by setting `COMPUTER_NAME`, as `tools/zsh/tests/test_hooks.py` does.
+- Nothing a shell runs at startup writes a tool's shared config file, such as gcloud's
+  `configurations/config_default`. Every shell that starts at the same moment would write it too,
+  and a tool that rewrites the whole file without a lock, as gcloud's `PersistProperty` does, then
+  loses one shell's settings to another's, with no error. A setting the shell needs comes from an
+  environment variable the tool reads instead, such as `CLOUDSDK_CORE_CUSTOM_CA_CERTS_FILE` in
+  `tools/zsh/config/tools.zsh`. `tools/zsh/tests/test_hooks.py` checks that a work shell runs no
+  `gcloud`.
 - A Brewfile learns which Mac it runs on only from `tools/macos/computer.rb`, loaded with
   `require_relative "../macos/computer"`, and asks `air?`, `mini?` or `work?`. Homebrew's
   `bin/brew` re-runs itself under `env -i`, keeping only a short list of variables and every

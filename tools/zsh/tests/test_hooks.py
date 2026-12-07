@@ -3,8 +3,10 @@
 # requires-python = ">=3.11"
 # ///
 """Tests for activate_venv in tools/zsh/config/hooks.zsh, which activates the nearest Python virtual
-environment when zsh starts and on every cd, for the Python search paths the shell leaves unset, and
-for warn_secret_in_history, which keeps lines holding a literal secret out of the history file.
+environment when zsh starts and on every cd, for the Python search paths the shell leaves unset, for
+warn_secret_in_history, which keeps lines holding a literal secret out of the history file, and for
+the Netskope certificate variables tools/zsh/config/tools.zsh exports without writing gcloud's
+config.
 
 Run with: uv run tools/zsh/tests/test_hooks.py
 
@@ -139,6 +141,86 @@ class PythonSearchPaths(unittest.TestCase):
             timeout=30,
         )
         self.assertEqual(result.stdout.strip(), "<none> <none>")
+
+
+NETSKOPE_CA_VARIABLES = (
+    "NETSKOPE_CA_BUNDLE",
+    "CLOUDSDK_CORE_CUSTOM_CA_CERTS_FILE",
+    "REQUESTS_CA_BUNDLE",
+    "NODE_EXTRA_CA_CERTS",
+    "CURL_CA_BUNDLE",
+    "SSL_CERT_FILE",
+    "HEX_CACERTS_PATH",
+    "GRPC_DEFAULT_SSL_ROOTS_FILE_PATH",
+)
+
+
+class NetskopeCertificates(unittest.TestCase):
+    """A shell that writes gcloud's config races every other shell starting with it, and a lost race
+    drops core/account, so the work shell trusts Netskope's CA through variables alone."""
+
+    bin: Path
+    _stubs: tempfile.TemporaryDirectory
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        # One gcloud stub for every test, read-only, logging to the file each test names
+        cls._stubs = tempfile.TemporaryDirectory()
+        cls.bin = Path(cls._stubs.name).resolve() / "bin"
+        cls.bin.mkdir()
+        gcloud = cls.bin / "gcloud"
+        gcloud.write_text('#!/bin/sh\necho "gcloud $*" >> "${GCLOUD_LOG}"\n')
+        gcloud.chmod(0o755)
+        cls.bin.chmod(0o555)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.bin.chmod(0o755)
+        cls._stubs.cleanup()
+
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name).resolve()
+        self.home = root / "home"
+        # IT's env.sh runs `gcloud config set` in the background whenever gcloud is on PATH. This
+        # one runs it directly, so a shell that sources it leaves a line in the log
+        netskope = self.home / ".config" / "netskope"
+        netskope.mkdir(parents=True)
+        (netskope / "env.sh").write_text("gcloud config set core/custom_ca_certs_file x\n")
+        self.gcloud_log = root / "gcloud.log"
+
+    def work_shell(self) -> dict[str, str]:
+        script = f"source '{UTILS}'\nsource '{TOOLS}'\n" + "".join(
+            f'print -r -- "{name}=${{{name}-<unset>}}"\n' for name in NETSKOPE_CA_VARIABLES
+        )
+        result = subprocess.run(
+            ["zsh", "-f", "-c", script],
+            env={
+                "HOME": str(self.home),
+                "PATH": f"{self.bin}:/usr/bin:/bin",
+                "TERM": "dumb",
+                # Any name but Air or Mini is the work laptop, as tools/macos/shell.zsh decides
+                "COMPUTER_NAME": "work",
+                "DOTFILES": str(REPO),
+                "GCLOUD_LOG": str(self.gcloud_log),
+            },
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=30,
+        )
+        lines = (line.partition("=") for line in result.stdout.splitlines() if "=" in line)
+        return {name: value for name, _, value in lines if name in NETSKOPE_CA_VARIABLES}
+
+    def test_starting_a_work_shell_never_runs_gcloud(self) -> None:
+        self.work_shell()
+        calls = self.gcloud_log.read_text() if self.gcloud_log.exists() else ""
+        self.assertEqual(calls, "")
+
+    def test_a_work_shell_points_every_tool_at_the_netskope_bundle(self) -> None:
+        bundle = str(self.home / ".config" / "netskope" / "nscacert_combined.pem")
+        self.assertEqual(self.work_shell(), dict.fromkeys(NETSKOPE_CA_VARIABLES, bundle))
 
 
 # Every way a secret was seen or could plausibly be typed after each marker. Flags take `=` or a run

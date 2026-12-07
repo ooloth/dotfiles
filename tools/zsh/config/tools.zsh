@@ -42,8 +42,20 @@ if is_work; then
   export C_INCLUDE_PATH="/opt/homebrew/Cellar/librdkafka/$librdkafka_version/include"
   export LIBRARY_PATH="/opt/homebrew/Cellar/librdkafka/$librdkafka_version/lib"
 
-  # Netskope
-  source "${HOME}/.config/netskope/env.sh"
+  # Netskope: the exports from IT's env.sh, cloned at ~/.config/netskope/env.sh, copied rather than
+  # sourced, so compare this with that file's latest version now and then. Its
+  # `gcloud config set core/custom_ca_certs_file` in every new shell rewrites gcloud's config file
+  # with no lock (properties_file.PersistProperty in the SDK), so shells starting together can drop
+  # core/account from it. gcloud reads CLOUDSDK_CORE_CUSTOM_CA_CERTS_FILE as that setting instead.
+  # `auth` (features/auth) sets the account again when anything else drops it.
+  export NETSKOPE_CA_BUNDLE="${HOME}/.config/netskope/nscacert_combined.pem"
+  export CLOUDSDK_CORE_CUSTOM_CA_CERTS_FILE="$NETSKOPE_CA_BUNDLE"
+  export REQUESTS_CA_BUNDLE="$NETSKOPE_CA_BUNDLE"
+  export NODE_EXTRA_CA_CERTS="$NETSKOPE_CA_BUNDLE"
+  export CURL_CA_BUNDLE="$NETSKOPE_CA_BUNDLE"
+  export SSL_CERT_FILE="$NETSKOPE_CA_BUNDLE"
+  export HEX_CACERTS_PATH="$NETSKOPE_CA_BUNDLE"
+  export GRPC_DEFAULT_SSL_ROOTS_FILE_PATH="$NETSKOPE_CA_BUNDLE"
 
   # Roadie
   export ROADIE_BANNER=false
