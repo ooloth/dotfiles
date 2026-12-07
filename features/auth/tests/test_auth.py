@@ -3,14 +3,15 @@
 # requires-python = ">=3.11"
 # dependencies = ["hypothesis"]
 # ///
-"""Tests for features/auth/auth.py, which logs in to the work tools whose credentials have expired.
+"""Tests for features/auth/auth.py, which logs in to the work tools whose credentials have expired
+and sets gcloud's default account when it's unset.
 
 Run with: uv run features/auth/tests/test_auth.py
 
 Most tests load the script in-process and hand `run` a FakeShell. It answers each check the way the
 real tool answered when its credential was valid or expired, when the server could not be reached,
-or, for argocd, when the server had revoked the refresh token, and it records each login it is
-asked to run. The end-to-end tests run the script as a subprocess with stub gcloud, spacectl and
+or, for argocd, when the server had revoked the refresh token, and for gcloud's default account,
+when it held another account, and it records each login it is asked to run. The end-to-end tests run the script as a subprocess with stub gcloud, spacectl and
 argocd commands on PATH that record their arguments. The lock tests run real processes under one
 HOME, with stubs that remember a login, so one run's login is seen by another.
 """
@@ -56,7 +57,7 @@ DEV = auth.ArgoServer("cd-dev.example.com")
 # The first is the default context, as in private.env
 SERVERS = (PROD, DEV)
 ACCOUNT = auth.SpaceliftAccount("example")
-State = Literal["valid", "expired", "unreachable", "revoked"]
+State = Literal["valid", "expired", "unreachable", "revoked", "another_account"]
 
 # What each tool prints in each state, shortened. The gcloud and spacectl unreachable answers, and
 # the argocd ones, are what the real commands printed on this laptop, the first through a proxy that
@@ -83,6 +84,19 @@ ANSWERS = {
             " port=443): Max retries exceeded with url: /token\n",
         ),
     },
+    # `gcloud config get account` on this laptop: the account, nothing on stdout when it's unset,
+    # and gcloud's first error line when it couldn't read its config (a config folder that's a file)
+    "gcloud-default-account": {
+        "valid": auth.CheckResult(0, f"{auth.INTERNAL_ACCOUNT}\n", ""),
+        "expired": auth.CheckResult(0, "", "(unset)\n"),
+        "another_account": auth.CheckResult(0, "someone@example.com\n", ""),
+        "unreachable": auth.CheckResult(
+            1,
+            "",
+            "ERROR: gcloud failed to load. This usually indicates corruption in your gcloud"
+            " installation or problems with your Python interpreter.\n",
+        ),
+    },
     "spacectl": {
         "valid": auth.CheckResult(0, "alice", ""),
         "expired": auth.CheckResult(
@@ -97,6 +111,11 @@ ANSWERS = {
         ),
     },
 }
+
+
+def answers_for(command: tuple[str, ...]) -> str:
+    """Which tool's answers a check gets: gcloud's account check prints an account, not a token."""
+    return "gcloud-default-account" if command[:3] == ("gcloud", "config", "get") else command[0]
 
 
 @dataclass
@@ -123,7 +142,7 @@ class FakeShell:
         (login,) = [item for item in self._logins() if item.check == command]
         if login.name in self.timed_out:
             return auth.TimedOut()
-        return ANSWERS[command[0]][self.states[login.name]]
+        return ANSWERS[answers_for(command)][self.states[login.name]]
 
     def attach(self, command: tuple[str, ...]) -> int:
         self.attached.append(command)
@@ -274,8 +293,11 @@ class OnlyExpiredLoginsRun(unittest.TestCase):
         spacelift=login_state,
         argocd_prod=st.sampled_from(["valid", "expired", "unreachable", "revoked"]),
         argocd_dev=st.sampled_from(["valid", "expired", "unreachable", "revoked"]),
+        gcloud_default_account=st.sampled_from(
+            ["valid", "expired", "unreachable", "another_account"]
+        ),
         missing=st.frozensets(st.sampled_from(["gcloud", "spacectl", "argocd"])),
-        works=st.lists(st.booleans(), min_size=5, max_size=5),
+        works=st.lists(st.booleans(), min_size=6, max_size=6),
     )
     def test_logins_run_for_exactly_the_expired_ones_and_exit_follows_the_final_statuses(
         self,
@@ -284,6 +306,7 @@ class OnlyExpiredLoginsRun(unittest.TestCase):
         spacelift: State,
         argocd_prod: State,
         argocd_dev: State,
+        gcloud_default_account: State,
         missing: frozenset[str],
         works: list[bool],
     ) -> None:
@@ -291,7 +314,14 @@ class OnlyExpiredLoginsRun(unittest.TestCase):
         states = dict(
             zip(
                 names(items),
-                [google_internal, google_external, spacelift, argocd_prod, argocd_dev],
+                [
+                    google_internal,
+                    google_external,
+                    spacelift,
+                    argocd_prod,
+                    argocd_dev,
+                    gcloud_default_account,
+                ],
                 strict=True,
             )
         )
@@ -539,7 +569,7 @@ class CheckMode(unittest.TestCase):
         outcomes = auth.run(auth.Mode.CHECK, items, shell, ignore, FreeLock())
 
         self.assertEqual(shell.attached, [])
-        self.assertEqual([outcome.before for outcome in outcomes], [auth.Expired()] * 5)
+        self.assertEqual([outcome.before for outcome in outcomes], [auth.Expired()] * 6)
         self.assertFalse(auth.all_valid(outcomes))
 
 
@@ -585,7 +615,7 @@ class ArgoCdStatus(unittest.TestCase):
         self.assertEqual(outcomes[4].after, auth.Valid())
 
     def test_each_server_is_its_own_login_named_after_it(self) -> None:
-        argocd = configured_logins()[3:]
+        argocd = configured_logins()[3:5]
 
         self.assertEqual(names(argocd), [f"Argo CD ({PROD})", f"Argo CD ({DEV})"])
         self.assertEqual([item.login[-1] for item in argocd], list(SERVERS))
@@ -689,6 +719,72 @@ class GcloudAndSpacectlStatus(unittest.TestCase):
             self.assertIsInstance(outcome.before, auth.Unchecked)
 
 
+class GcloudDefaultAccount(unittest.TestCase):
+    """gcloud's default configuration names the account plain gcloud, bq and kubectl commands use,
+    apart from the credentials the Google logins check."""
+
+    def default_account(self, items: tuple):
+        (item,) = [item for item in items if item.check == ("gcloud", "config", "get", "account")]
+        return item
+
+    def test_the_internal_account_is_valid(self) -> None:
+        status = auth.read_gcloud_default_account(ANSWERS["gcloud-default-account"]["valid"])
+        self.assertEqual(status, auth.Valid())
+
+    def test_an_unset_account_is_expired(self) -> None:
+        status = auth.read_gcloud_default_account(ANSWERS["gcloud-default-account"]["expired"])
+        self.assertEqual(status, auth.Expired())
+
+    def test_another_account_is_unchecked_and_named(self) -> None:
+        answer = ANSWERS["gcloud-default-account"]["another_account"]
+        status = auth.read_gcloud_default_account(answer)
+        self.assertEqual(status, auth.Unchecked("set to someone@example.com"))
+
+    def test_a_failed_check_is_unchecked_with_gclouds_first_error_line(self) -> None:
+        answer = ANSWERS["gcloud-default-account"]["unreachable"]
+        status = auth.read_gcloud_default_account(answer)
+        self.assertEqual(status, auth.Unchecked(answer.stderr.splitlines()[0]))
+
+    def test_an_unset_account_is_set_to_the_internal_one_without_a_browser(self) -> None:
+        items = configured_logins()
+        account = self.default_account(items)
+        states: dict[str, State] = dict.fromkeys(names(items), "valid")
+        states[account.name] = "expired"
+        shell = FakeShell(items, states, dict.fromkeys(names(items), True))
+
+        outcomes = auth.run(auth.Mode.REFRESH, items, shell, ignore, FreeLock())
+
+        self.assertEqual(
+            shell.attached, [("gcloud", "config", "set", "account", auth.INTERNAL_ACCOUNT)]
+        )
+        self.assertTrue(auth.all_valid(outcomes))
+
+    def test_check_mode_reports_an_unset_account_and_sets_nothing(self) -> None:
+        items = configured_logins()
+        account = self.default_account(items)
+        states: dict[str, State] = dict.fromkeys(names(items), "valid")
+        states[account.name] = "expired"
+        shell = FakeShell(items, states, dict.fromkeys(names(items), True))
+
+        outcomes = auth.run(auth.Mode.CHECK, items, shell, ignore, FreeLock())
+
+        self.assertEqual(shell.attached, [])
+        (outcome,) = [o for o in outcomes if o.name == account.name]
+        self.assertEqual(outcome.before, auth.Expired())
+
+    def test_another_account_is_left_as_it_is(self) -> None:
+        items = configured_logins()
+        account = self.default_account(items)
+        states: dict[str, State] = dict.fromkeys(names(items), "valid")
+        states[account.name] = "another_account"
+        shell = FakeShell(items, states, dict.fromkeys(names(items), True))
+
+        outcomes = auth.run(auth.Mode.REFRESH, items, shell, ignore, FreeLock())
+
+        self.assertEqual(shell.attached, [])
+        self.assertFalse(auth.all_valid(outcomes))
+
+
 class SubprocessShellLimits(unittest.TestCase):
     def test_a_check_slower_than_the_timeout_is_reported_as_timed_out(self) -> None:
         with mock.patch.object(auth, "CHECK_TIMEOUT_SECONDS", 0.2):
@@ -748,10 +844,10 @@ class PrivateSettings(unittest.TestCase):
 
         outcomes = auth.run(auth.Mode.REFRESH, items, shell, ignore, FreeLock())
 
-        self.assertEqual(len(outcomes), 4)
+        self.assertEqual(len(outcomes), 5)
         self.assertEqual(outcomes[3].before, auth.NotConfigured("PRIVATE_ARGOCD_SERVERS"))
         self.assertIn("PRIVATE_ARGOCD_SERVERS", auth.describe(outcomes[3]))
-        self.assertEqual(len(shell.attached), 3)
+        self.assertEqual(len(shell.attached), 4)
 
     def test_without_an_account_spacelift_names_the_key_and_the_other_logins_still_run(
         self,
@@ -767,11 +863,16 @@ class PrivateSettings(unittest.TestCase):
 
         self.assertEqual(outcomes[2].before, auth.NotConfigured("PRIVATE_SPACELIFT_ACCOUNT"))
         self.assertIn("PRIVATE_SPACELIFT_ACCOUNT", auth.describe(outcomes[2]))
-        self.assertEqual(len(shell.attached), 4)
+        self.assertEqual(len(shell.attached), 5)
 
 
 STUB = """#!/bin/bash
 printf '%s\\n' "${0##*/} $*" >> "${STUB_LOG}"
+# gcloud's default account: always unset, and setting it exits 0 without changing that
+if [[ "${0##*/} $1" == "gcloud config" ]]; then
+  [[ "$2" == get ]] && echo '(unset)' >&2
+  exit 0
+fi
 for arg in "$@"; do
   if [[ "${arg}" == login ]]; then
     # Ctrl-C reaches the script as well as the login, so the stub sends the script a SIGINT
@@ -795,7 +896,9 @@ printf '%s\\n' "${0##*/} $*" >> "${STUB_LOG}"
 credential="${0##*/}"
 case "${credential}" in
   gcloud)
-    if [[ " $* " == *" application-default "* || " $* " == *" --update-adc "* ]]; then
+    if [[ "$1" == config ]]; then
+      credential+=-default-account
+    elif [[ " $* " == *" application-default "* || " $* " == *" --update-adc "* ]]; then
       credential+=-internal
     else
       credential+=-external
@@ -806,7 +909,8 @@ case "${credential}" in
 esac
 valid="${STUB_STATE}/${credential}-valid"
 for arg in "$@"; do
-  if [[ "${arg}" == login ]]; then
+  # `gcloud config set account` is the default account's login
+  if [[ "${arg}" == login || "${arg}" == set ]]; then
     # Long enough that a run started at the same moment finishes its checks and meets the lock
     sleep "${STUB_LOGIN_SECONDS:-0}"
     # Or held until the test has seen the other run wait, however slow the machine
@@ -836,29 +940,43 @@ if [[ -n "${STUB_CHECKS:-}" ]]; then
   echo end >> "${STUB_CHECKS}"
 fi
 if [[ -e "${valid}" ]]; then
-  case "${0##*/}" in
-    argocd) echo '{"loggedIn": true, "username": "alice"}' ;;
+  case "${credential}" in
+    argocd-*) echo '{"loggedIn": true, "username": "alice"}' ;;
     spacectl) echo alice ;;
+    gcloud-default-account) echo michael.uloth@recursion.com ;;
     *) echo token ;;
   esac
   exit 0
 fi
-case "${0##*/}" in
-  argocd) echo '{}'; exit 0 ;;
+case "${credential}" in
+  argocd-*) echo '{}'; exit 0 ;;
   spacectl) echo 'failed to query user information: unauthorized' >&2; exit 1 ;;
+  gcloud-default-account) echo '(unset)' >&2; exit 0 ;;
   *) echo 'Reauthentication required.' >&2; exit 1 ;;
 esac
 """
 TOOLS = ("gcloud", "spacectl", "argocd")
-CREDENTIALS = ("gcloud-internal", "gcloud-external", "spacectl") + tuple(
-    f"argocd-{server}" for server in SERVERS
+CREDENTIALS = (
+    ("gcloud-internal", "gcloud-external", "spacectl")
+    + tuple(f"argocd-{server}" for server in SERVERS)
+    + ("gcloud-default-account",)
 )
 EVERY_LOGIN = [
     f"gcloud auth login --update-adc {auth.INTERNAL_ACCOUNT}",
     f"gcloud auth login --no-activate {auth.EXTERNAL_ACCOUNT}",
     f"spacectl profile login --method browser --endpoint https://{ACCOUNT}.app.spacelift.io/ {ACCOUNT}",
     *(f"argocd login --sso --grpc-web {server}" for server in SERVERS),
+    f"gcloud config set account {auth.INTERNAL_ACCOUNT}",
 ]
+
+
+def logins_in(calls: list[str]) -> list[str]:
+    """The calls that log in, setting gcloud's default account included."""
+    return [
+        call for call in calls if "login" in call.split() or call.startswith("gcloud config set")
+    ]
+
+
 WAITING = "Another run of auth is logging in"
 
 
@@ -950,8 +1068,7 @@ class LoginLockBetweenRuns(unittest.TestCase):
         self.read_until_waiting([process], 10)
 
     def logins_run(self) -> list[str]:
-        calls = self.log.read_text().splitlines() if self.log.exists() else []
-        return [call for call in calls if "login" in call.split()]
+        return logins_in(self.log.read_text().splitlines() if self.log.exists() else [])
 
     def make_all_valid(self) -> None:
         for credential in CREDENTIALS:
@@ -1001,7 +1118,7 @@ class LoginLockBetweenRuns(unittest.TestCase):
     def test_a_run_that_waited_checks_again_all_at_once(self) -> None:
         checks = Path(self._tmp.name) / "checks"
         with self.held_by_another_run():
-            process = self.start(STUB_CHECKS=str(checks), STUB_CHECKS_TOGETHER="5")
+            process = self.start(STUB_CHECKS=str(checks), STUB_CHECKS_TOGETHER="6")
             self.wait_for_waiting_line(process)
             self.make_all_valid()
             first_pass = len(checks.read_text().splitlines())
@@ -1011,7 +1128,7 @@ class LoginLockBetweenRuns(unittest.TestCase):
         self.assertEqual(process.returncode, 0, out + err)
         under_the_lock = checks.read_text().splitlines()[first_pass:]
         # Every check under the lock started before any of them ended
-        self.assertEqual(under_the_lock, ["start"] * 5 + ["end"] * 5)
+        self.assertEqual(under_the_lock, ["start"] * 6 + ["end"] * 6)
 
     def test_a_lock_that_cant_be_set_up_still_runs_every_login(self) -> None:
         # A file where the lock's folder goes, so the lock can't be created
@@ -1087,9 +1204,8 @@ class EndToEnd(unittest.TestCase):
     def test_each_login_gets_exactly_its_arguments(self) -> None:
         result, calls = self.run_auth()
 
-        logins = [call for call in calls if "login" in call.split()]
         self.assertEqual(
-            logins,
+            logins_in(calls),
             [
                 "gcloud auth login --update-adc michael.uloth@recursion.com",
                 "gcloud auth login --no-activate michael.uloth@rxrx.tech",
@@ -1097,6 +1213,7 @@ class EndToEnd(unittest.TestCase):
                 " --endpoint https://example.app.spacelift.io/ example",
                 "argocd login --sso --grpc-web cd-prod.example.com",
                 "argocd login --sso --grpc-web cd-dev.example.com",
+                "gcloud config set account michael.uloth@recursion.com",
             ],
             result.stderr,
         )
@@ -1111,6 +1228,7 @@ class EndToEnd(unittest.TestCase):
                 "argocd account get-user-info --grpc-web --output json --server cd-prod.example.com",
                 "gcloud auth application-default print-access-token",
                 "gcloud auth print-access-token --account=michael.uloth@rxrx.tech",
+                "gcloud config get account",
                 "spacectl whoami",
             ],
         )
@@ -1121,7 +1239,7 @@ class EndToEnd(unittest.TestCase):
         result, _ = self.run_auth()
 
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertEqual(result.stdout.count("still expired"), 5, result.stdout)
+        self.assertEqual(result.stdout.count("still expired"), 6, result.stdout)
 
     def test_ctrl_c_during_a_login_moves_on_to_the_next_and_still_reports_every_login(
         self,
@@ -1129,8 +1247,8 @@ class EndToEnd(unittest.TestCase):
         result, calls = self.run_auth(extra_env={"STUB_LOGIN_SENDS_CTRL_C": "1"})
 
         self.assertNotIn("Traceback", result.stderr)
-        self.assertEqual(len([call for call in calls if "login" in call.split()]), 5)
-        self.assertEqual(result.stdout.count("still expired"), 5, result.stdout + result.stderr)
+        self.assertEqual(len(logins_in(calls)), 6)
+        self.assertEqual(result.stdout.count("still expired"), 6, result.stdout + result.stderr)
         self.assertEqual(result.returncode, 1)
 
     def test_after_the_logins_the_first_server_is_argocds_default_context(self) -> None:
@@ -1146,8 +1264,8 @@ class EndToEnd(unittest.TestCase):
     def test_check_mode_runs_no_login(self) -> None:
         result, calls = self.run_auth("--check")
 
-        self.assertEqual([call for call in calls if "login" in call.split()], [])
-        self.assertEqual(result.stdout.count(": expired"), 5, result.stdout + result.stderr)
+        self.assertEqual(logins_in(calls), [])
+        self.assertEqual(result.stdout.count(": expired"), 6, result.stdout + result.stderr)
         self.assertEqual(result.returncode, 1, result.stderr)
 
     def test_missing_tools_are_reported_without_a_traceback(self) -> None:

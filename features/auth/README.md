@@ -1,7 +1,7 @@
 # auth
 
-Logs in to each work tool whose credentials have expired, so one command covers the morning's
-logins. Defined only on the work laptop.
+Logs in to each work tool whose credentials have expired, and sets gcloud's default account when
+it's unset, so one command covers the morning's logins. Defined only on the work laptop.
 
 ```sh
 auth          # check every login, then run the browser login for each expired one
@@ -30,6 +30,11 @@ It checks these all at once, then logs in to the expired ones one at a time:
   gets its own line and its own login. `argocd login` makes the server it logged in to the current
   context, so after any Argo CD login `auth` runs `argocd context <first server>`, which keeps the
   first server listed as the default that `argocd` commands without `--server` use.
+- **gcloud's default account:** checks with `gcloud config get account` and, when it's unset, sets
+  it with `gcloud config set account <recursion.com account>`, with no browser. That account is the
+  one plain `gcloud`, `bq` and `kubectl` commands use, and it can be unset while both Google logins
+  above are valid. A default set to another account is reported as `couldn't check` and left as it
+  is, since it may have been set on purpose.
 
 Runs that start together, such as several Claude sessions opened at once, share the logins. A run
 that finds a login expired takes a lock on `~/.local/state/auth/logins.lock` before logging in. If

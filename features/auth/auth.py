@@ -3,11 +3,12 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Log in to each work tool whose credentials have expired.
+"""Log in to each work tool whose credentials have expired, and set gcloud's default account when
+it's unset.
 
-Checks the internal and external Google accounts, Spacelift and Argo CD, then runs the browser login
-for each one that has expired, one at a time, and checks it again. Exits 0 only when every login
-ends up valid.
+Checks the internal and external Google accounts, Spacelift, Argo CD and gcloud's default account,
+then runs the login for each one that has expired, one at a time, and checks it again. Exits 0 only
+when every login ends up valid.
 
 Runs that start together, such as Claude sessions opened at once, share the logins: a run that finds
 a login expired waits for any other run's logins to finish, checks again, and logs in unless that
@@ -111,8 +112,10 @@ class Expired:
 
 @dataclass(frozen=True)
 class Unchecked:
-    """The check could not tell whether the credential is valid, so its login is not run, unless an
-    earlier check in the same run found it expired and the run didn't wait for the login lock."""
+    """The check could not confirm the login is valid, because it couldn't tell or found a setting
+    it leaves alone, such as gcloud's default account set to another account. Its login is not run,
+    unless an earlier check in the same run found it expired and the run didn't wait for the login
+    lock."""
 
     reason: str
 
@@ -213,6 +216,20 @@ def read_gcloud_token(result: CheckResult) -> Status:
     return read_failure(result, GCLOUD_EXPIRED_MARKERS, first_line(result.stderr))
 
 
+def read_gcloud_default_account(result: CheckResult) -> Status:
+    """`gcloud config get account` prints the default configuration's account, and nothing on stdout
+    when it's unset. Another account is left alone, since it may have been chosen on purpose."""
+    if result.exit_code != 0:
+        return Unchecked(first_line(result.stderr) or f"the check exited {result.exit_code}")
+    match result.stdout.strip():
+        case "":
+            return Expired()
+        case account if account == INTERNAL_ACCOUNT:
+            return Valid()
+        case account:
+            return Unchecked(f"set to {account}")
+
+
 def read_spacectl_whoami(result: CheckResult) -> Status:
     """spacectl exits non-zero both when it isn't logged in and when it can't reach Spacelift, so
     only a failure naming the login counts as expired. Its last line holds the error."""
@@ -311,6 +328,15 @@ def logins(settings: Settings) -> tuple[Login | Unconfigured, ...]:
         ),
         spacelift,
         *argocd,
+        # The account plain gcloud, bq and kubectl commands use. The credentials above can be valid
+        # while it is unset, because any two processes that write gcloud's config at once can drop
+        # it (see the Netskope comment in tools/zsh/config/tools.zsh). Setting it needs no browser.
+        Login(
+            name=LoginName("gcloud default account (recursion.com)"),
+            check=("gcloud", "config", "get", "account"),
+            read_status=read_gcloud_default_account,
+            login=("gcloud", "config", "set", "account", INTERNAL_ACCOUNT),
+        ),
     )
 
 

@@ -149,10 +149,10 @@ main() {
     export ANTHROPIC_VERTEX_PROJECT_ID="${PRIVATE_VERTEX_PROJECT}" CLOUD_ML_REGION=global
   fi
   # A work session someone is watching runs auth first, which opens a browser login for each work
-  # tool whose credentials have expired and waits for it, or for another run's logins, so the
-  # session doesn't meet an expired login later, such as after a switch to Vertex AI. The session
-  # starts whatever auth finds. One nobody watches skips it, since a login waiting with nobody
-  # there would stop it starting.
+  # tool whose credentials have expired, sets gcloud's default account when it's unset, and waits
+  # for those, or for another run's logins, so the session doesn't meet an expired login later,
+  # such as after a switch to Vertex AI. The session starts whatever auth finds. One nobody watches
+  # skips it, since a login waiting with nobody there would stop it starting.
   if is_work && [[ "${unattended}" == false ]]; then
     uv run --offline "${DOTFILES}/features/auth/auth.py" || true
   fi

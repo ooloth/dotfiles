@@ -64,8 +64,8 @@ The 2026-11-05 addendum below reverses this: `cc`, `ccc` and `cc-vertex` all run
 
 The maintainer chose to have `cc`, `ccc` and `cc-vertex` on the work laptop check the work logins
 before a session starts, which reverses the addendum above. Each runs `auth` (`features/auth/`),
-which checks the Google, Spacelift and Argo CD logins at once and opens a browser login only for
-each one whose check says it has expired. A check that can't reach its service opens nothing (the
+which checks every work login its README lists at once and runs the login only for each one whose
+check says it has expired. A check that can't reach its service opens nothing (the
 2026-11-18 addendum below narrows this to a run's first check), and the session starts whatever the
 checks find. With every login valid, the checks add about a second to each start. Skipping them for
 a few minutes after a run that found every login valid was considered and not taken, since a second
