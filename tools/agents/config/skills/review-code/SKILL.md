@@ -1206,6 +1206,12 @@ gave no verdict from the list below, the heading reads "not judged" and this lin
 ### Verdict: [Approve | Request Changes | Comment]
 [One sentence on what to do next]
 
+### What you'd notice
+[One line per group of findings that share what a person would notice in the running system or
+the repo, such as "`just lint` fails" or "a misspelled login reads as an outage", in plain words,
+followed by the rows it covers, such as "(rows 3, 4, 5, 11)". Most severe group first, at most six
+lines. Leave this section out when there are three findings or fewer.]
+
 ### Findings
 
 | # | Severity | Location | Action |
@@ -1307,6 +1313,9 @@ there is no Approach verdict, and none of these rules applies.
 **Formatting rules:**
 
 - The table is a scannable index only — one row per finding, action phrased as an imperative.
+- What you'd notice groups findings by what a person would see go wrong, never by agent, file or
+  standard. Every row appears in exactly one line, and a line carries no evidence or detail, which
+  stays in the rows below it.
 - A finding What each Approach verdict does puts in row 1 goes there whatever its severity.
 - An approach finding is graded like any other, by the tier of the claim it breaks. A `rethink`
   whose failed property no Must or ticket property binds is a `should` or a `?` row, not a `must`.
