@@ -12,12 +12,8 @@ Both run `cc.bash`, whose header says what it passes. On the work laptop each st
 `--unattended`, where nobody is there to finish a login. A caller can pass its own
 `--permission-mode`; the header says how `cc.bash` treats it.
 
-On the work laptop, a session is told where the repos related to the current one are cloned,
-however it was started. The `SessionStart` hook in `settings.json` runs `related_repos.py` on a
-fresh start, after `/clear` and after compaction, and adds a line for each repo that
-`PRIVATE_RELATED_REPOS` pairs with the folder's name. It skips a resumed session, which already
-holds those lines from its first start. Any problem with the machine's values shows as a message
-each time the hook runs. Tests: `uv run tools/claude/tests/test_related_repos.py`.
+A repo whose work reaches into another repo names that repo in its own `CLAUDE.md` or `AGENTS.md`,
+which every session in any of its checkouts reads, however it was started.
 
 ## The status line
 

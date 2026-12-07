@@ -99,11 +99,6 @@ class Machine:
         # Variables every run leaves unset, overriding the defaults and extra_env
         self.unset: set[str] = set()
 
-    def sibling(self, name: str) -> Path:
-        folder = self.repos / name
-        folder.mkdir()
-        return folder
-
     def make_git_repo(self, folder: Path) -> None:
         """Turn `folder` into a git repo with one commit, so a worktree can be added to it."""
         git = [
@@ -153,19 +148,16 @@ class Machine:
             check=True,
         )
 
-    def _env(self, computer: str, related: str | None) -> dict[str, str]:
-        # A PRIVATE_* variable is always set, even when empty, so cc.bash keeps what it inherited
-        # rather than reading the repo's private.env. None leaves PRIVATE_RELATED_REPOS unset.
-        private = (
-            {"PRIVATE_UNRELATED": ""} if related is None else {"PRIVATE_RELATED_REPOS": related}
-        )
+    def _env(self, computer: str) -> dict[str, str]:
         env = {
             "HOME": str(self.home),
             "PATH": f"{self.stubs}:/usr/bin:/bin:/usr/sbin:/sbin",
             "CLAUDE_LOG": str(self._claude_log),
             "COMPUTER": computer,
             "PRIVATE_VERTEX_ONLY_REPOS": "",
-            **private,
+            # Set even when a test unsets every other PRIVATE_* variable, so cc.bash keeps what it
+            # inherited rather than reading the repo's private.env
+            "PRIVATE_UNUSED": "",
             **self.extra_env,
         }
         return {key: value for key, value in env.items() if key not in self.unset}
@@ -175,16 +167,14 @@ class Machine:
         order = Path(f"{self._claude_log}.order")
         return order.read_text().splitlines() if order.exists() else []
 
-    def _run(
-        self, command: list[str], computer: str, cwd: Path | None, related: str | None = ""
-    ) -> Run:
+    def _run(self, command: list[str], computer: str, cwd: Path | None) -> Run:
         self._claude_log.unlink(missing_ok=True)
         Path(f"{self._claude_log}.order").unlink(missing_ok=True)
         Path(f"{self._claude_log}.notified").unlink(missing_ok=True)
         result = subprocess.run(
             command,
             cwd=cwd or self.app,
-            env=self._env(computer, related),
+            env=self._env(computer),
             capture_output=True,
             text=True,
             check=False,
@@ -207,12 +197,10 @@ class Machine:
         *args: str,
         computer: str = "air",
         cwd: Path | None = None,
-        related: str | None = "",
         bash: str = "/bin/bash",
     ) -> Run:
-        """Run the shipped cc.bash under `bash`, as `cc` does, with PRIVATE_RELATED_REPOS set to
-        `related`, or unset when it is None."""
-        return self._run([bash, str(REPO / SCRIPT), *args], computer, cwd, related)
+        """Run the shipped cc.bash under `bash`, as `cc` does."""
+        return self._run([bash, str(REPO / SCRIPT), *args], computer, cwd)
 
 
 class MachineMode(unittest.TestCase):
@@ -409,7 +397,6 @@ class CallersSystemPromptFile(unittest.TestCase):
                         str(self.rules),
                         "go",
                         computer=computer,
-                        related="app=infra",
                         bash=bash,
                     )
                     self.assertEqual(
@@ -423,20 +410,6 @@ class CallersSystemPromptFile(unittest.TestCase):
                         ],
                         run.output,
                     )
-
-
-class RelatedRepos(unittest.TestCase):
-    """The related-repo hints come from the SessionStart hook in settings.json, which every start
-    runs, so cc.bash adds none of its own."""
-
-    def test_no_system_prompt_file_is_added_in_a_folder_with_related_repos(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            machine = Machine(Path(tmp))
-            machine.sibling("infra")
-
-            run = machine.run("go", computer="work", related="app=infra")
-
-        self.assertEqual(run.claude, ["--permission-mode", "auto", "go"], run.output)
 
 
 # The setting that keeps a session on Vertex AI whatever the switch in the user settings file says.
@@ -624,7 +597,7 @@ class AmpOrb(unittest.TestCase):
             machine = Machine(Path(tmp))
             machine.unset = {"PRIVATE_VERTEX_ONLY_REPOS"}
 
-            run = machine.run("review this", computer="orb", related=None)
+            run = machine.run("review this", computer="orb")
 
             self.assertEqual(
                 run.claude, ["--permission-mode", "bypassPermissions", "review this"], run.output

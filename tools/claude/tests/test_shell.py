@@ -39,7 +39,7 @@ def claude_started_by(command: str, stubs: Path) -> list[str]:
             "COMPUTER": "work",
             "CLAUDE_LOG": str(log),
             "PRIVATE_VERTEX_PROJECT": "example-vertex-1234",
-            # Set, even empty, so cc.bash keeps what it inherited rather than reading private.env
+            # Set, even empty, so the work laptop's cc.bash doesn't refuse to start for want of it
             "PRIVATE_VERTEX_ONLY_REPOS": "",
         }
         script = (

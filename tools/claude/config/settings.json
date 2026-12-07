@@ -75,16 +75,6 @@
         ]
       },
       {
-        "matcher": "startup|clear|compact",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --quiet --offline --script ~/Repos/ooloth/dotfiles/tools/claude/related_repos.py",
-            "timeout": 10
-          }
-        ]
-      },
-      {
         "hooks": [
           {
             "type": "command",

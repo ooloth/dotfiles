@@ -2,7 +2,7 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Tests for the provider switch and the related-repos hook in tools/claude/config/settings.json.
+"""Tests for the provider switch in tools/claude/config/settings.json.
 
 Run with: uv run tools/claude/tests/test_settings.py
 
@@ -41,25 +41,6 @@ class ProviderSwitch(unittest.TestCase):
             check=True,
         ).stdout
         self.assertNotEqual(json.loads(committed)["env"].get(SWITCH), "1")
-
-
-RELATED_REPOS_HOOK = (
-    "uv run --quiet --offline --script ~/Repos/ooloth/dotfiles/tools/claude/related_repos.py"
-)
-
-
-class RelatedReposHook(unittest.TestCase):
-    def test_runs_on_a_fresh_start_clear_and_compaction_and_never_on_resume(self) -> None:
-        # A resumed conversation already holds the hints its first start added, so a second copy
-        # would only repeat them
-        groups = json.loads((REPO / SETTINGS).read_text())["hooks"]["SessionStart"]
-        matchers = [
-            group.get("matcher")
-            for group in groups
-            for hook in group["hooks"]
-            if hook.get("command") == RELATED_REPOS_HOOK
-        ]
-        self.assertEqual(matchers, ["startup|clear|compact"])
 
 
 if __name__ == "__main__":

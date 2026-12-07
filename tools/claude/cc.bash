@@ -6,9 +6,6 @@
 # --vertex, as cc-vertex does, is held on Vertex AI for its whole life with --settings, so a caller's
 # own --settings, which would replace it, stops such a session from starting.
 #
-# Where a repo's related repos are cloned comes from the SessionStart hook
-# tools/claude/related_repos.py, which runs on every fresh start, however Claude Code was started.
-#
 # Run with: cc [claude arguments], or ccc to continue the last session. A leading --unattended
 # starts in auto mode on every machine, for a session nobody watches as it starts. A
 # caller that passes its own --permission-mode before any --, such as a tool whose sessions read

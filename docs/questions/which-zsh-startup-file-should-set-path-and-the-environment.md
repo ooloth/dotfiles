@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-06
+updated: 2026-12-06
 update_when: a zsh startup file changes what it sets, or another program is found that starts zsh without reading .zshrc
 decays: fast
 status: open
@@ -67,9 +67,7 @@ Nothing here is settled until it graduates into a decision record.
 
 - *Measured (2026-12-04, this Mac):* a Claude Code session Rex resumed after a server restart had
   `COMPUTER`, `EDITOR` and `XDG_CONFIG_HOME`, which `.zshrc` sets, so Rex resumes a program through
-  an interactive zsh. The `SessionStart` hook `tools/claude/related_repos.py` reads `COMPUTER` and
-  `PRIVATE_RELATED_REPOS` from that environment, so a session started where `.zshrc` never ran,
-  such as from an editor, gets a warning instead of the hints.
+  an interactive zsh.
 
 - *Measured (2026-10-25, this Mac):* a lazygit block that Rex started with no `shell` option
   showed `zsh:1: command not found: lazygit`. The same block, started with `shell = "none"` and
