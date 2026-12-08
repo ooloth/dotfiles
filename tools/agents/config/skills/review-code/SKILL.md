@@ -679,6 +679,7 @@ Instructions:
 Coverage:
 - Are critical paths tested? (auth, payments, data integrity, error paths)
 - Specify exact missing cases: not "add tests" but "add tests for: expired token, missing token, wrong signature"
+- For a test stage in a Dockerfile, whether the change adds it or you recommend one, check that the final stage depends on it or that the pipeline builds it as a target, reading the pipeline config wherever you can: BuildKit skips a stage nothing depends on (`deployment.md`, the Should on test stages in a multi-stage Dockerfile).
 
 Sensitivity:
 - For each test the change adds or rewrites whose name or docstring says what it guards (a property, a commit, a rollback, an isolation), name the line of code it guards and a one-line break of that line: delete the commit, drop the savepoint, skip the reset, return a constant.
