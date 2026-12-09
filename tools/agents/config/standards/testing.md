@@ -40,6 +40,18 @@ This is about a selection that came up empty by mistake. A check whose input is
 legitimately empty in some environment, such as a machine with nothing
 configured, says it skipped and why instead of failing.
 
+**The change records that each test it adds, or whose markers or skip conditions it changes, ran in
+CI rather than being skipped.**
+A test runner counts a skipped test toward a passing run, so a test that CI skips passes there
+whatever the code does, and the change that added it looks covered. What skips a test is often far
+from the test itself, such as a hook in a shared configuration file that skips every test carrying
+a marker whenever an environment variable is set, so reading the test does not show it, and a run
+on a developer's machine, where that variable is unset, runs it. So the change records CI's own
+report of each new test, such as the runner's result line for it or a skip count that did not grow
+against the previous build. A test meant to run only somewhere else says where it runs and why.
+Seen 2026-12-08 in a work repo, where a new test was marked with a marker that a shared hook skips
+whenever CI sets `CI=true`, so every CI run skipped it while every local run passed it.
+
 **Critical paths have test coverage.**
 Paths where a failure does harm, such as authentication, payments or data integrity, are tested. The
 absence of tests here is a defect. Coverage includes each way the path can fail, not only its
