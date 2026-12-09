@@ -6,7 +6,7 @@
 """Find or make a checkout of a PR's head branch to work in, or refuse with the reason.
 
 Prints the directory to work in on stdout, and nothing else. Everything meant for a human goes to
-stderr: the target, which path was taken, and how to undo a switch.
+stderr: the target, which path was taken, and how to undo a fast-forward.
 
 Run it from a checkout of the target repo. It decides in this order:
 
@@ -20,13 +20,16 @@ Run it from a checkout of the target repo. It decides in this order:
   since nothing moves.
 - Another worktree holds it: refuse if it is behind or has uncommitted tracked changes, since
   another session may be working there. Otherwise use it.
-- No worktree holds it: refuse if this checkout has uncommitted tracked changes, or if a local
-  branch named after the head is behind or diverged. Otherwise `git switch` this checkout to it.
+- No worktree holds it: refuse if a local branch named after the head is behind or diverged.
+  Otherwise add a worktree for it beside the repo's main checkout, named `<main>-<branch>` with
+  any `/` in the branch made `-`, and refuse if that path already exists. It never switches the
+  checkout it runs from: another session may be working in it, and a switch would move that
+  session's next commit onto this branch.
 
-Before either move, the fast-forward or the switch, refuse if it would replace an untracked or
-gitignored file or directory. Git refuses that on its own for untracked files, but overwrites
-gitignored ones without a word. The check runs a moment before the move, so a file created in
-between is not caught; nothing short of locking the working tree could close that gap.
+Before a fast-forward, refuse if it would replace an untracked or gitignored file or directory.
+Git refuses that on its own for untracked files, but overwrites gitignored ones without a word. The
+check runs a moment before the move, so a file created in between is not caught; nothing short of
+locking the working tree could close that gap.
 
 Usage:
   resolve_pr_checkout.py <pr-number> [--repo OWNER/NAME]
@@ -360,34 +363,56 @@ def resolve(pr: PullRequest, root: Path) -> Path:
         print(f"Using the existing worktree at {holder.path}, which {reason}.", file=sys.stderr)
         return holder.path
 
-    if has_tracked_changes(root):
-        raise Refused(
-            f"No worktree has {branch}, and this checkout has uncommitted tracked changes. "
-            f"Commit or stash them, or create a worktree for {branch} yourself, then rerun."
-        )
     local_exists = (
         git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}").returncode == 0
     )
     if local_exists and (behind := commits_behind(root, branch, branch, remote)):
         raise behind_refusal(branch, behind, branch, remote)
 
-    previous = git_out(
-        root, "branch", "--show-current", failure="Could not read the current branch"
+    path = worktree_path(main_checkout(root), branch)
+    if path.exists():
+        raise Refused(
+            f"No worktree has {branch}, and {path} already exists, so a worktree for it cannot go "
+            "there. Move that directory, or add a worktree for the branch yourself, then rerun."
+        )
+    add_args = (
+        [str(path), branch]
+        if local_exists
+        else ["--track", "-b", branch, str(path), f"{remote}/{branch}"]
     )
-    if previous:
-        undo = f"git -C {root} switch {previous}"
-    else:
-        sha = git_out(root, "rev-parse", "HEAD", failure="Could not read HEAD")
-        undo = f"git -C {root} switch --detach {sha}"
-    switch_args = [branch] if local_exists else ["--track", f"{remote}/{branch}"]
-    target = f"refs/heads/{branch}" if local_exists else f"refs/remotes/{remote}/{branch}"
-    refuse_if_move_would_overwrite(root, target, f"Switching {root} to {branch}")
-    git_out(root, "switch", "--quiet", *switch_args, failure=f"Could not switch {root} to {branch}")
+    git_out(
+        root,
+        "worktree",
+        "add",
+        "--quiet",
+        *add_args,
+        failure=f"Could not add a worktree for {branch} at {path}",
+    )
 
-    current = git_out(root, "branch", "--show-current", failure="Could not read the current branch")
-    assert current == branch, f"switched to {branch} but HEAD is on {current!r}"
-    print(f"Switched {root} to {branch}. Undo with: {undo}", file=sys.stderr)
-    return root
+    current = git_out(path, "branch", "--show-current", failure="Could not read the new branch")
+    assert current == branch, f"added a worktree for {branch} but its HEAD is on {current!r}"
+    print(f"Added a worktree for {branch} at {path}.", file=sys.stderr)
+    return path
+
+
+def main_checkout(root: Path) -> Path:
+    """Return the repo's main checkout, whichever of its worktrees `root` is."""
+    common = git_out(
+        root,
+        "rev-parse",
+        "--path-format=absolute",
+        "--git-common-dir",
+        failure="Could not find this repo's main checkout",
+    )
+    return Path(common).resolve().parent
+
+
+def worktree_path(main: Path, branch: str) -> Path:
+    """Where a new worktree for `branch` goes: beside the main checkout, named after both.
+
+    A `/` in the branch name becomes `-`, so the worktree is one directory, not a nested path.
+    """
+    return main.parent / f"{main.name}-{branch.replace('/', '-')}"
 
 
 def main() -> None:

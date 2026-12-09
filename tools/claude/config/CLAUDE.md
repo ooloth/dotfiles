@@ -586,8 +586,10 @@ In a repo that ships through PRs, I review code at the draft PR, not at each com
 through PRs unless its own instructions say work is committed straight to the default branch. Start
 the work on a feature branch, in a worktree of its own beside the repo: from the repo,
 `git worktree add ../<repo>-<ticket> -b <branch> origin/<default>`. Another session can switch a
-shared checkout's branch at any time, and your next commit then lands on its branch. Once I approve
-a task's approach and design, carry it to a draft PR without stopping for me in between:
+shared checkout's branch at any time, and your next commit then lands on its branch. Then move the
+session into that worktree with `EnterWorktree`, passing its path, so the session works from the
+worktree and never from the shared checkout. Once I approve a task's approach and design, carry it
+to a draft PR without stopping for me in between:
 
 1. **Commit each slice** via `/commit` once the project's checks pass and `prove-it-works` has
    reported on the slice's claim. No signal is needed.

@@ -51,12 +51,14 @@ check that line before trusting the output or the write.
 
 Prints the directory to work in, a checkout of the PR's head branch, or exits 1 with the reason it
 is unsafe to proceed, or 2 on a usage error. It uses a worktree whose branch is named after the head
-branch or tracks it, or switches the current checkout to it when nothing would be lost. When the
-current checkout holds the branch and is only behind the remote, it fast-forwards it. It refuses
-when the PR is closed or on a fork, when the branch has diverged from the remote, when another
-worktree's copy is behind, when two other worktrees both hold it, when uncommitted tracked changes
-are in the way, or when a move would replace an untracked or gitignored file. After a switch or a
-fast-forward it prints the command that undoes it. The script's docstring has the full rules.
+branch or tracks it, or adds a worktree for the branch beside the repo's main checkout, named
+`<main>-<branch>`. It never switches the checkout it runs from. When the current checkout holds the
+branch and is only behind the remote, it fast-forwards it. It refuses when the PR is closed or on a
+fork, when the branch has diverged from the remote, when another worktree's copy is behind, when two
+other worktrees both hold it, when the new worktree's path already exists, when uncommitted tracked
+changes are in the way of a fast-forward, or when a fast-forward would replace an untracked or
+gitignored file. After a fast-forward it prints the command that undoes it. The script's docstring
+has the full rules.
 
 ### `scripts/fetch_pr_comments.py <pr-number> [--repo OWNER/NAME]`
 
@@ -114,15 +116,17 @@ only a number.
 uv run <skill-base-dir>/scripts/resolve_pr_checkout.py <pr-number> --repo <owner>/<repo>
 ```
 
-The helper switches branches in the checkout it runs from, and `--repo` is what keeps it out of
-the wrong one: it refuses when no remote of that checkout points at the named repo. Without
-`--repo` it takes the repo from the working directory, so a session started in another project
-would act on that project's PR of the same number.
+The helper can fast-forward or add a worktree beside the checkout it runs from, and `--repo` is
+what keeps it out of the wrong one: it refuses when no remote of that checkout points at the named
+repo. Without `--repo` it takes the repo from the working directory, so a session started in
+another project would act on that project's PR of the same number.
 
-On exit 0, the last line of stdout is the **working root**. Run every later command from it, pass
-it to every subagent as the absolute path to read and edit in, and tell the user which path it is
-and whether the helper switched or fast-forwarded a branch, with the undo command it printed. Do
-not ask first: the helper only acts when nothing can be lost.
+On exit 0, the last line of stdout is the **working root**. Move the session into it with
+`EnterWorktree`, passing its path, when it is not the session's own directory, and run every later
+command from it, pass it to every subagent as the absolute path to read and edit in, and tell the
+user which path it is and whether the helper added a worktree or fast-forwarded a branch, with the
+undo command it printed for a fast-forward. Do not ask first: the helper only acts when nothing can
+be lost.
 
 On exit 1, read the helper's `Refused:` line. Stop before Phase 2 and ask the user how to proceed
 when it says the PR is closed or on a fork, that this is not inside a git checkout, that no remote

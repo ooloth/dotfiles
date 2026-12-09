@@ -208,33 +208,91 @@ def test_a_sibling_worktree_diverged_from_the_remote_is_refused(h: Harness) -> N
     h.assert_refused(h.run(), before, "diverged")
 
 
-def test_a_clean_checkout_switches_to_the_head_branch_and_says_how_to_undo(h: Harness) -> None:
+def beside_main(h: Harness) -> Path:
+    """Where the script puts a new worktree for the head branch: beside the main checkout."""
+    return h.tmp_path / f"main-{HEAD}"
+
+
+def test_with_no_holder_a_new_worktree_beside_the_main_checkout_holds_the_head_branch(
+    h: Harness,
+) -> None:
     result = h.run()
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == resolved(h.main)
-    assert h.git(h.main, "branch", "--show-current") == HEAD
-    assert "switch trunk" in result.stderr
+    assert result.stdout.strip() == resolved(beside_main(h))
+    assert h.git(beside_main(h), "branch", "--show-current") == HEAD
+    assert h.git(beside_main(h), "rev-parse", "--abbrev-ref", "@{upstream}") == f"origin/{HEAD}"
+    assert str(beside_main(h).resolve()) in result.stderr
 
 
-def test_untracked_files_survive_the_switch(h: Harness) -> None:
+def test_with_no_holder_the_main_checkout_stays_on_its_branch(h: Harness) -> None:
+    h.run()
+    assert h.git(h.main, "branch", "--show-current") == "trunk"
+
+
+def test_the_main_checkouts_untracked_files_are_untouched(h: Harness) -> None:
     (h.main / "notes.md").write_text("mine\n")
     result = h.run()
     assert result.returncode == 0, result.stderr
-    assert h.git(h.main, "branch", "--show-current") == HEAD
     assert (h.main / "notes.md").read_text() == "mine\n"
+    assert not (beside_main(h) / "notes.md").exists()
 
 
-def test_a_checkout_with_uncommitted_tracked_changes_is_not_switched(h: Harness) -> None:
+def test_a_main_checkout_with_uncommitted_changes_still_gets_a_worktree_and_keeps_them(
+    h: Harness,
+) -> None:
     (h.main / "README.md").write_text("edited\n")
-    before = h.snapshot()
-    h.assert_refused(h.run(), before, "uncommitted")
+    result = h.run()
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == resolved(beside_main(h))
+    assert (h.main / "README.md").read_text() == "edited\n"
+    assert h.git(h.main, "branch", "--show-current") == "trunk"
 
 
-def test_a_local_head_branch_behind_the_remote_is_not_switched_to(h: Harness) -> None:
+def test_a_local_head_branch_in_step_with_the_remote_is_checked_out_in_the_new_worktree(
+    h: Harness,
+) -> None:
+    h.git(h.main, "branch", HEAD, f"origin/{HEAD}")
+    result = h.run()
+    assert result.returncode == 0, result.stderr
+    assert h.git(beside_main(h), "branch", "--show-current") == HEAD
+
+
+def test_a_local_head_branch_behind_the_remote_is_refused(h: Harness) -> None:
     h.git(h.main, "branch", HEAD, f"origin/{HEAD}")
     h.push_from_elsewhere()
     before = h.snapshot()
     h.assert_refused(h.run(), before, "behind")
+    assert not beside_main(h).exists()
+
+
+def test_an_existing_directory_at_the_worktree_path_is_refused(h: Harness) -> None:
+    beside_main(h).mkdir()
+    (beside_main(h) / "keep.txt").write_text("mine\n")
+    before = h.snapshot()
+    h.assert_refused(h.run(), before, str(beside_main(h).resolve()))
+    assert (beside_main(h) / "keep.txt").read_text() == "mine\n"
+
+
+def test_run_from_a_linked_worktree_the_new_worktree_still_goes_beside_the_main_checkout(
+    h: Harness,
+) -> None:
+    other = h.tmp_path / "elsewhere" / "linked"
+    other.parent.mkdir()
+    h.git(h.main, "worktree", "add", "-q", "--detach", str(other), "trunk")
+    result = h.run(cwd=other)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == resolved(beside_main(h))
+    assert h.git(other, "rev-parse", "--abbrev-ref", "HEAD") == "HEAD"
+
+
+def test_a_head_branch_with_a_slash_gets_a_worktree_named_without_one(h: Harness) -> None:
+    h.git(h.main, "push", "-q", "origin", f"origin/{HEAD}:refs/heads/team/{HEAD}")
+    h.env["GH_PR_JSON"] = json.dumps(
+        {"state": "OPEN", "headRefName": f"team/{HEAD}", "isCrossRepository": False}
+    )
+    result = h.run()
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == resolved(h.tmp_path / f"main-team-{HEAD}")
 
 
 def test_a_checkout_already_on_the_head_branch_is_used_even_with_uncommitted_changes(
@@ -316,15 +374,6 @@ def test_a_fast_forward_that_would_destroy_a_local_file_is_refused(
     before = h.snapshot()
     h.assert_refused(h.run(), before, local, "cannot restore")
     assert mine.read_text() == "mine\n"
-
-
-def test_a_switch_that_would_overwrite_an_ignored_file_is_refused(h: Harness) -> None:
-    h.ignore("feature.txt")
-    (h.main / "feature.txt").write_text("mine\n")
-    before = h.snapshot()
-    h.assert_refused(h.run(), before, "feature.txt", "cannot restore")
-    assert (h.main / "feature.txt").read_text() == "mine\n"
-    assert h.git(h.main, "branch", "--show-current") == "trunk"
 
 
 def test_a_checkout_tracking_the_head_branch_is_used_despite_a_stale_branch_of_that_name(
