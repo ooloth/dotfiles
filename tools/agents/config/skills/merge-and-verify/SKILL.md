@@ -386,6 +386,10 @@ None of them blocks anything: the change has shipped, and the backlog can wait f
 answer. Once the user answers, post what they approved, and list every ticket changed with a link
 to each.
 
+In a series an `achieve-goal` session runs, this step waits for that session: it runs one
+`wrap-up-backlog` over every PR the series shipped once the series ends, so skip it here and say so
+in the final message.
+
 ## The epilogue
 
 Once the report is posted, the final message opens with a short summary: each part of the claim
