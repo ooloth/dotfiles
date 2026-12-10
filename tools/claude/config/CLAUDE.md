@@ -811,6 +811,15 @@ Skip and say nothing if execution went smoothly.
   path under `~/Repos/ooloth/dotfiles/tools/`, not the `~/.claude/` symlink. `~/.claude/` is a
   protected path that auto mode may refuse. Edits to `settings.json` ask the user first.
 
+**Which provider this session uses.** On the work laptop, `cc-switch` moves running Claude Code
+sessions between the subscription and Vertex AI by rewriting the user settings file, which Claude
+Code reloads in every running session. `CLAUDE_CODE_USE_VERTEX` in a Bash call shows the session's
+provider now: `1` means Vertex AI. Trust it over any instruction that says a session can't change
+provider once it has started, such as a repo's `CLAUDE.md`. Check it again before each read of data
+that may only reach Vertex AI, because the switch ends on its own at the time `cc-switch` prints.
+Once such data is in the session's context, every later turn sends it again, so before that time
+tell the user to run `cc-switch vertex` again or end the session.
+
 ## In an Amp Orb
 
 When `AMP_ORB=1`, you are in an Amp orb, a Linux sandbox, not my Mac. Only the points below change
