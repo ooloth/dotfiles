@@ -1383,25 +1383,27 @@ or appears as an ordinary finding.
 
 After presenting findings, if this is a PR and its author is the account `gh api user -q .login`
 returns, ask the user to indicate which changes to make locally or discuss further first and then
-stop and wait for a reply (skip the rest of this skill's instructions). When the Approach verdict
-is conditional on an assumption, ask its `?` question first, because the answer can change
-everything after it. When reviewing the user's own PR, a gap in how the organization works is
-asked as a plain question, never reported as a missing record. When the Approach verdict is
-handled as `rethink`, as What each Approach
-verdict does says, ask the **rethink choice** instead of which changes to make: one numbered
-question whose options are (a) rework the PR along the winning option, (b) keep the approach and
-fix the findings, or (c) close the PR, with (a) named as recommended. Leave out (a) when the
-winning option is no change, since it then means the same as (c), and recommend (c). Offering a
-list of fixes first would invite polishing code the review says should be reworked. An answer of
-(b) means the review goes on as if the verdict were `sound with gaps`: the findings are offered
-for fixing, and on a bot's PR posted as usual afterwards. The approach finding is dropped, because
-the user chose to keep the approach. After (a) or (c), post nothing and stop,
-because reworking or closing the PR is new work that waits for its own approval. Fixes the user
-approves are pushed only after the local verification in "Working Through to a Draft PR" in the
-global `CLAUDE.md`, `wrap-up-codebase` included. Before that push, read each overlapping PR's head
-again with `git ls-remote origin refs/pull/<n>/head`. Run Agent 16 again on each PR whose head
-differs from the one its report names, and put what it finds to the user before pushing. A merge
-check describes only the heads it merged, and an overlapping PR can move while the fixes are made.
+stop and wait for a reply (skip the rest of this skill's instructions). When the Approach verdict is
+conditional on an assumption, ask its `?` question first, because the answer can change everything
+after it. When reviewing the user's own PR, a gap in how the organization works is asked as a plain
+question about how the process works. The question may ask where it is written down, but a missing
+record is not by itself a finding or a prerequisite: whether the process holds decides the finding
+and the verdict, and the user's answer about the process can settle it. When the Approach verdict is
+handled as `rethink`, as What each Approach verdict does says, ask the **rethink choice** instead of
+which changes to make: one numbered question whose options are (a) rework the PR along the winning
+option, (b) keep the approach and fix the findings, or (c) close the PR, with (a) named as
+recommended. Leave out (a) when the winning option is no change, since it then means the same as
+(c), and recommend (c). Offering a list of fixes first would invite polishing code the review says
+should be reworked. An answer of (b) means the review goes on as if the verdict were `sound with
+gaps`: the findings are offered for fixing, and on a bot's PR posted as usual afterwards. The
+approach finding is dropped, because the user chose to keep the approach. After (a) or (c), post
+nothing and stop, because reworking or closing the PR is new work that waits for its own approval.
+Fixes the user approves are pushed only after the local verification in "Working Through to a Draft
+PR" in the global `CLAUDE.md`, `wrap-up-codebase` included. Before that push, read each overlapping
+PR's head again with `git ls-remote origin refs/pull/<n>/head`. Run Agent 16 again on each PR whose
+head differs from the one its report names, and put what it finds to the user before pushing. A
+merge check describes only the heads it merged, and an overlapping PR can move while the fixes are
+made.
 
 Otherwise, if a bot opened the PR (`author.is_bot`, such as Dependabot or Renovate), nobody will
 act on posted findings: a bot cannot read a review or push a fix. A bot's PR never gets Request
