@@ -1385,7 +1385,9 @@ After presenting findings, if this is a PR and its author is the account `gh api
 returns, ask the user to indicate which changes to make locally or discuss further first and then
 stop and wait for a reply (skip the rest of this skill's instructions). When the Approach verdict
 is conditional on an assumption, ask its `?` question first, because the answer can change
-everything after it. When the Approach verdict is handled as `rethink`, as What each Approach
+everything after it. When reviewing the user's own PR, a gap in how the organization works is
+asked as a plain question, never reported as a missing record. When the Approach verdict is
+handled as `rethink`, as What each Approach
 verdict does says, ask the **rethink choice** instead of which changes to make: one numbered
 question whose options are (a) rework the PR along the winning option, (b) keep the approach and
 fix the findings, or (c) close the PR, with (a) named as recommended. Leave out (a) when the
