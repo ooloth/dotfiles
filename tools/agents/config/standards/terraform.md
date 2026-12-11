@@ -38,6 +38,20 @@ remains in state and in every plan, implying access that no longer exists. The
 resource is deleted once the work it unblocked is done, and the comment on it
 says so.
 
+**A bucket that holds data some of the project's members may not read has a
+policy Terraform owns outright.**
+Cloud Storage gives every bucket created with uniform bucket-level access read
+on its objects to the project's Viewers, and read and write to its Editors and
+Owners (https://cloud.google.com/storage/docs/access-control/iam-roles,
+"Modifiable behavior"). Grants added one member at a time, such as
+`google_storage_bucket_iam_member`, leave those bindings in place, so a
+statement that only the named members read the bucket is false, and anyone
+later given Viewer on the project reads its objects with nothing in a plan to
+show it. An authoritative policy, such as `google_storage_bucket_iam_policy`
+built from a `google_iam_policy`, removes them, and the plan then lists every
+binding on the bucket. Roles granted on the project and above still apply, so
+that list is complete only for grants made on the bucket itself.
+
 **Per-environment resources are separate resources, not widened ones.**
 Extending an existing grant, firewall rule, or binding to cover a second
 environment couples their lifecycles: a constraint chosen for one silently
