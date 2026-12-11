@@ -197,7 +197,8 @@ whatever another session has staged in the shared one.
 
 Steps:
 
-1.  `d="$(mktemp -d)" && git show HEAD:<file> > "$d/file" && echo "$d"`. The directory is new on
+1.  `d="$(mktemp -d)" && git rev-parse HEAD > "$d/base" && git show HEAD:<file> > "$d/file" &&
+    echo "$d"`. `base` records the commit the copy came from. The directory is new on
     every run, so another session doing the same can't overwrite the file or the index. A shell
     variable doesn't survive to the next command, so copy the printed path into the steps below.
 2.  Make only this commit's changes to `<dir>/file`, as edits to the lines that change, so it holds
@@ -208,18 +209,18 @@ Steps:
     from `git ls-files -s -- <file>` (usually `100644`):
 
     ```sh
-    old=$(git rev-parse HEAD) && GIT_INDEX_FILE=<dir>/index git read-tree "$old" \
+    old=$(cat <dir>/base) && GIT_INDEX_FILE=<dir>/index git read-tree "$old" \
       && GIT_INDEX_FILE=<dir>/index git update-index --cacheinfo \
         "<mode>,$(git hash-object -w <dir>/file),<file>" \
       && new=$(git commit-tree "$(GIT_INDEX_FILE=<dir>/index git write-tree)" -p "$old" \
         -F <message file>) && git update-ref HEAD "$new" "$old" && echo "$old $new"
     ```
 
-    Another session can commit between building the index and committing, and a plain
-    `git commit` would then record the older tree on top of its commit, silently undoing its
-    change. `update-ref` given `$old` refuses when the branch has moved, so nothing is committed:
-    start again from step 1. `commit-tree` runs no commit hooks, so the checks in step 1 of "Your
-    task" are what stand in for them.
+    Another session can commit at any point after the copy in step 1, and a commit built on the
+    older copy would silently undo its change. `old` is the commit the copy came from, so
+    `update-ref` given `$old` refuses whenever the branch has moved since step 1, and nothing is
+    committed: start again from step 1. `commit-tree` runs no commit hooks, so the checks in step 1
+    of "Your task" are what stand in for them.
 4.  Bring the shared index's entry for the file up to the new commit without touching anyone
     else's staged lines, by the same method as step 2: `git show :<file> > <dir>/staged`, make
     this commit's changes to `<dir>/staged` as edits to the same lines, then
