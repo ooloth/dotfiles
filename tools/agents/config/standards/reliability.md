@@ -244,6 +244,12 @@ a threshold below its capacity. A full disk stops a system nobody changed.
 `privacy.md` bounds how long personal data is kept, and this claim bounds how
 large every store grows, personal data included.
 
+**A bound the system relies on holds whichever optional packages are installed.**
+Where a library picks its own implementation from what it can import, such as a parser or an event
+loop, and the bound depends on that pick, the code pins it. A test checks the bound with each
+package that would change the pick installed. Where the test environment can't hold that package, a
+test checks the pin at the library's boundary instead, and the change says why.
+
 ## Consider
 
 **A needed dependency that is down is replaced by a stale or default value where one would serve.**
