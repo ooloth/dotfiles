@@ -91,6 +91,11 @@ user's words quoted in its command, so the series runs while the user is away. W
 ends, whether every PR is proven or one stopped it, the next reply is one report on the whole
 series: each PR, whether it merged, what its proof showed, and where and why the series stopped.
 
+The backlog wrap-up each PR's `merge-and-verify` would run after its report waits until the series
+ends, and then runs once, over every PR the series shipped, in the reply that reports on the
+series. The user answers one list of backlog changes rather than one per PR, and no scan reads a
+backlog that a later merge in the series is about to change.
+
 ## Reviews
 
 A review is handed off, never run through this session. Before a PR is marked ready, open a review

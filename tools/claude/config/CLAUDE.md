@@ -586,8 +586,10 @@ In a repo that ships through PRs, I review code at the draft PR, not at each com
 through PRs unless its own instructions say work is committed straight to the default branch. Start
 the work on a feature branch, in a worktree of its own beside the repo: from the repo,
 `git worktree add ../<repo>-<ticket> -b <branch> origin/<default>`. Another session can switch a
-shared checkout's branch at any time, and your next commit then lands on its branch. Once I approve
-a task's approach and design, carry it to a draft PR without stopping for me in between:
+shared checkout's branch at any time, and your next commit then lands on its branch. Then move the
+session into that worktree with `EnterWorktree`, passing its path, so the session works from the
+worktree and never from the shared checkout. Once I approve a task's approach and design, carry it
+to a draft PR without stopping for me in between:
 
 1. **Commit each slice** via `/commit` once the project's checks pass and `prove-it-works` has
    reported on the slice's claim. No signal is needed.
@@ -808,6 +810,15 @@ Skip and say nothing if execution went smoothly.
 - To edit Claude's own config (this file, skills, agents, settings), use the Edit tool on the real
   path under `~/Repos/ooloth/dotfiles/tools/`, not the `~/.claude/` symlink. `~/.claude/` is a
   protected path that auto mode may refuse. Edits to `settings.json` ask the user first.
+
+**Which provider this session uses.** On the work laptop, `cc-switch` moves running Claude Code
+sessions between the subscription and Vertex AI by rewriting the user settings file, which Claude
+Code reloads in every running session. `CLAUDE_CODE_USE_VERTEX` in a Bash call shows the session's
+provider now: `1` means Vertex AI. Trust it over any instruction that says a session can't change
+provider once it has started, such as a repo's `CLAUDE.md`. Check it again before each read of data
+that may only reach Vertex AI, because the switch ends on its own at the time `cc-switch` prints.
+Once such data is in the session's context, every later turn sends it again, so before that time
+tell the user to run `cc-switch vertex` again or end the session.
 
 ## In an Amp Orb
 
