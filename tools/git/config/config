@@ -3,7 +3,6 @@
 
 [core]
   editor = nvim
-  # editor = code --wait
   pager="bat"
 
 [credential]
@@ -14,10 +13,7 @@
 
 [diff]
   colorMoved = true
-  tool = vscode
-
-# [difftool "vscode"]
-  # cmd = code --wait --diff $LOCAL $REMOTE
+  tool = nvimdiff
 
 [fetch]
   prune = true
@@ -29,11 +25,8 @@
 [init]
 	defaultBranch = main
 
-# [merge]
-  # tool = vscode
-
-# [mergetool "vscode"]
-  # cmd = code --wait $MERGED
+[merge]
+  tool = nvimdiff
 
 [pull]
   rebase = false

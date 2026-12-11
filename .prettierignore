@@ -1,2 +1,0 @@
-# ignore all config files in vscode folder
-**/vscode/**/*.json

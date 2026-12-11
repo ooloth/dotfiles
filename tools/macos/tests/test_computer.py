@@ -65,7 +65,7 @@ class Recorder
   def initialize
     @entries = []
   end
-  %w[brew cask tap mas vscode].each do |kind|
+  %w[brew cask tap mas].each do |kind|
     define_method(kind) { |name, *_rest, **_options| @entries << "#{kind} #{name}" }
   end
 end
