@@ -141,6 +141,12 @@ meaning: a yes/no question, or a choice between lettered options with your recom
 named, which "yes" accepts. A response that asks numbered questions contains no other numbered
 list, because the terminal continues an earlier list's numbering into the questions.
 
+**A question that would start another ticket's work says so.** When the session's work is on a
+ticket, a question or proposal whose yes would start work another ticket owns names that ticket in
+the question, as in "(outside MAPS-467: MAPS-478)", and work no ticket owns that the session's
+ticket does not need is marked "(outside MAPS-467)". A yes to an unmarked question approves only
+work on the session's ticket.
+
 If your thinking later leads you to modify the approved plan (e.g. want to make new design
 decisions), triage the change as the next paragraph describes. One that holds a test stops for
 discussion. One that holds none is made, and called out at the end of the implementation in the
@@ -379,7 +385,12 @@ Draft PR", which the last item below covers:
 
 A choice that something else will be built on, or that an open question could reverse, is never
 settled in a comment: it goes through the project's decision process, and the comment links the
-result. Everything a comment links exists where its reader can open it before the comment is
+result. That record is this ticket's work only when this ticket owns the decision. When another
+ticket owns it, the session names that ticket and says whether this ticket can go ahead without the
+record, and it does none of that ticket's work unless the user, told whose work it is, approves it.
+When another ticket owns a decision this ticket's work is built on and has not recorded it yet, the
+comment names that ticket and the choice the work assumes, and the work goes ahead without waiting
+for the record. Everything a comment links exists where its reader can open it before the comment is
 posted, so a record the work adds is committed and pushed first. A record already on the default
 branch is linked there. One added by this work is linked by a permalink to the commit that added it
 (`blob/<sha>/<path>`), because on a feature branch the default branch will not have it until the

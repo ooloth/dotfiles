@@ -25,9 +25,9 @@ several searches per turn. Judge each file by what it says now, not by what chan
 
 The scope also covers docs in the repo that describe planned or unfinished work this change bears
 on: question files in `docs/questions/`, decision records not yet accepted, and anything that says
-"future", "planned", "not yet", "TODO" or "WIP". A problem that predates the change is still in
-scope when it sits in a file the scope covers and a fresh agent working there would hit it. Mark it
-as pre-existing.
+"future", "planned", "not yet", "TODO" or "WIP". A problem that predates the change goes under
+**Out-of-scope problems noticed**, never under Fixes or Asks, however close to the change it sits:
+only what this change made untrue or misleading becomes a fix or an ask.
 
 The tracker is out of scope. `wrap-up-backlog` covers tickets.
 
