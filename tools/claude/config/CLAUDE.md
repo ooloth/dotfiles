@@ -584,12 +584,19 @@ default branch to land it, for the reason Shell gives.
 
 In a repo that ships through PRs, I review code at the draft PR, not at each commit. A repo ships
 through PRs unless its own instructions say work is committed straight to the default branch. Start
-the work on a feature branch, in a worktree of its own beside the repo: from the repo,
-`git worktree add ../<repo>-<ticket> -b <branch> origin/<default>`. Another session can switch a
-shared checkout's branch at any time, and your next commit then lands on its branch. Then move the
-session into that worktree with `EnterWorktree`, passing its path, so the session works from the
-worktree and never from the shared checkout. Once I approve a task's approach and design, carry it
-to a draft PR without stopping for me in between:
+the work on a feature branch, in a worktree of its own under the repo's `.claude/worktrees/`. From
+the repo, run `git check-ignore -q .claude/worktrees/x`, and when it fails, add
+`/.claude/worktrees/` to the file `git rev-parse --git-path info/exclude` prints. Then run
+`git worktree add .claude/worktrees/<ticket> -b <branch> origin/<default>`. Another session can
+switch a shared checkout's branch at any time, and your next commit then lands on its branch. Then
+move the session into that worktree with `EnterWorktree`, passing its path, so the session works
+from the worktree and never from the shared checkout. Claude Code enters a path under
+`.claude/worktrees/` without asking and asks before entering any other. A worktree that only runs a
+check against some commit, such as a review's base and head, stays in a `mktemp -d` folder and is
+never entered, because none of the session's work is in it. A review that goes on to fix what it
+found makes those fixes in a worktree of the PR's branch under `.claude/worktrees/`, entered like
+any other work. Once I approve a task's approach and design, carry it to a draft PR without
+stopping for me in between:
 
 1. **Commit each slice** via `/commit` once the project's checks pass and `prove-it-works` has
    reported on the slice's claim. No signal is needed.
@@ -723,6 +730,7 @@ Skip and say nothing if execution went smoothly.
 ## Available CLI Tools
 
 - `gh` - NEVER run a `gh` command without first invoking the `use-gh` skill
+- `gcloud` - NEVER run a `gcloud` command without first invoking the `use-gcloud` skill
 - `rex` - NEVER run a `rex` command, or start a Claude Code session in another Rex tab or pane,
   without first invoking the `use-rex` skill
 - `orca` - NEVER run an `orca` command without first invoking the `use-orca` skill. When
