@@ -237,8 +237,7 @@ agent is fine and often better, since they share the reading.
 **Give every subagent its own scratch folder.** Parallel subagents share the session's scratchpad,
 so two of them that pick the same file name overwrite each other's work, and neither can tell. Tell
 each one to write scratch files only in a folder it creates with `mktemp -d`, or name a separate
-folder for each in its prompt. Seen 2026-11-08: two backlog reviewers wrote to the same
-`issues.txt`, and one read the other's tickets before it noticed.
+folder for each in its prompt.
 
 ## Validate What Subagents Tell You, Immediately
 
@@ -725,7 +724,7 @@ mechanism that fits, in this order, because they decay at different rates:
    on anyone reading anything. The standards already prefer this wherever a rule could be executed.
 2. **A scan in a review skill or `wrap-up-codebase`**, where catching it needs judgement rather
    than a lookup: a stale claim, a decision nobody argued, a promise nothing enforces. Say what to
-   look for and name where it has actually occurred.
+   look for.
 3. **A written rule**, last, because it holds only while somebody remembers it.
 
 **Whichever mechanism you pick, verify it by replaying the failing input through a fresh agent.**
@@ -804,9 +803,8 @@ Skip and say nothing if execution went smoothly.
   `scripts/rebuild_stacked.py`, giving the base PR's final head.
 - Put scratch work (spikes, throwaway repos, proofs of concept) in a directory from `mktemp -d`,
   never in bare `/tmp`. On macOS that directory is under `$TMPDIR`, which `dirhelper` cleans at
-  03:35 every day, deleting files it judges older than 3 days; on 2026-11-28 it deleted the `.py`
-  files of a spike's venv mid-run. Work that may run overnight, or that a later session will reuse,
-  goes in a directory from
+  03:35 every day, deleting files it judges older than 3 days, even mid-run. Work that may run
+  overnight, or that a later session will reuse, goes in a directory from
   `mkdir -p ~/.cache/claude-scratch && mktemp -d ~/.cache/claude-scratch/work.XXXXXX` instead,
   deleted when the work is done.
 - I cannot open your scratchpad. Paste anything I must read or approve into the reply. Never tell
@@ -822,7 +820,7 @@ Skip and say nothing if execution went smoothly.
   (with `c=abc`, `"$c:refs/x"` prints `abcefs/x`), so a variable followed by a colon is always
   written in braces: `git push origin "${sha}:refs/heads/x"`. Lowercase `path` is tied to `PATH`,
   so a variable named `path`, such as `for path in a b`, empties `PATH` and every later command in
-  that shell is "command not found"; name it something else, such as `endpoint`. Seen 2026-12-02.
+  that shell is "command not found"; name it something else, such as `endpoint`.
   Run anything written for bash inside `bash -c '…'`.
 - For anything a browser shows, delegate to `browser-automation-agent`. It brings its own
   Playwright tools; the main session has none.

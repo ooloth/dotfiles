@@ -12,8 +12,7 @@ only in a restricted bucket, then counts lines from the other bucket and gives t
 no error. Name the bucket the claim is about: `--bucket=_Default --location=global --view=_AllLogs`
 for `_Default`, or the restricted bucket's own ID and location with `--view=_AllLogs`. Pair a check
 that something is absent with a control query on the same bucket that does return lines, so an
-empty result can't come from reading the wrong place. Seen 2026-12-10 in a work project, where a
-read meant for `_Default` returned lines that were stored only in a restricted bucket.
+empty result can't come from reading the wrong place.
 
 ## Log exclusions are read through the Logging API
 

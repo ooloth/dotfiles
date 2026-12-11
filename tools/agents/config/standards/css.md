@@ -133,8 +133,7 @@ that keeps its previous answer on screen while a new one loads, dimmed and
 marked busy, moves nothing on a change either. A "Loading…" message waits
 about a second, so a quick answer never flashes one. The cumulative layout
 shift of a load with every answer delayed is 0, measured in a browser, because
-test environments draw no layout. Seen 2026-12-05 in a work dashboard, which
-scored 0.06 to 0.30 on load until every section drew its frame, and 0 after.
+test environments draw no layout.
 
 ## Consider
 

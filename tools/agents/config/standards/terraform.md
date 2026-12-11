@@ -90,8 +90,7 @@ condition, such as an expiry, which keeps the reference valid while the access
 can end. A precondition that the source grant's `condition` is empty does this.
 It reads a resource rather than configuration, the exception the plan-time guard
 Should below allows for, because a grant's condition can be read only from the
-grant; the condition was known at plan, and the precondition failed it, on
-OpenTofu 1.11.14 and Terraform 1.17.2 with google 8.12.0.
+grant.
 
 **`for_each` is used over `count` for sets of named things.**
 Removing an element from a `count` list reindexes and recreates everything
@@ -135,9 +134,8 @@ needs, the PR says so and names the check that confirms it after the apply.
 
 **A plan-time guard reads configuration, not a resource the same plan creates.**
 Whether an attribute of a resource being created is known at plan depends on the provider and the
-tool version. google 8.1.0 on Terraform 1.17.1 plans a Cloud Run service's literal env values as
-known, but nothing guarantees it, and a precondition whose condition becomes unknown is deferred to
-apply without warning. A guard meant to stop a bad value before anything is created then passes
+tool version, and nothing guarantees it. A precondition whose condition becomes unknown is deferred
+to apply without warning. A guard meant to stop a bad value before anything is created then passes
 every plan and fires only after the resource exists. The guard reads what a plan always knows:
 locals, variables, or the configuration file itself through `file()`. An attribute that can be read
 only from a resource, such as an IAM grant's condition, is read there, with the tool and provider
@@ -148,15 +146,15 @@ and one deliberately bad value shows whether it fails at plan.
 than the replacement.**
 Deleting its block in the same change makes OpenTofu and Terraform refuse the
 plan with `Error: Cycle`, naming the replacement, its deposed object, the
-deleted resource's destroy and the replacement's dependents (seen with OpenTofu
-1.11.14). The block stays in configuration, read by nothing, until the
-replacement has applied, and the next change deletes it.
+deleted resource's destroy and the replacement's dependents. The block stays
+in configuration, read by nothing, until the replacement has applied, and the
+next change deletes it.
 
 **A resource is deleted in a later apply than the change that stops its dependents reading it.**
 OpenTofu and Terraform destroy a removed resource before the in-place update of whatever referenced
 it. When the provider refuses to delete an object still in use, such as a GCP backend service a URL
-map uses, the destroy fails, the update is skipped, and every later run fails the same way
-(reproduced on Terraform 1.17.1). Adding `create_before_destroy` to the dependent in the same change
+map uses, the destroy fails, the update is skipped, and every later run fails the same way.
+Adding `create_before_destroy` to the dependent in the same change
 doesn't help. The block stays, read by nothing, until the dependent's update has applied.
 
 **A log exclusion that pairs with a sink reads its filter from the sink.**
@@ -164,7 +162,7 @@ A `_Default` exclusion exists so the lines a sink routes elsewhere are not also 
 When each holds its own copy of the filter, the two drift, and lines then land in both places or in
 neither. Written as `filter = google_logging_project_sink.<name>.filter`, the exclusion matches
 exactly what the sink routes, and the reference makes Terraform finish the sink's update before it
-starts the exclusion's (the edge shows in `terraform graph` on Terraform 1.17.1). A failed sink
+starts the exclusion's. A failed sink
 update then stops the apply before the exclusion widens, so a widening never leaves lines excluded
 with nowhere to go while the sink keeps its old filter. The edge orders the API calls, not when
 each change takes effect: Cloud Logging says a sink change "might take a few minutes to apply"

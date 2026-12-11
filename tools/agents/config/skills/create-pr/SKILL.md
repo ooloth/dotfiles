@@ -53,7 +53,7 @@ this skill asks nothing there and puts what it would have asked in its final rep
    - With a PR already open, update its title and body with
      `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> --input <dir>/pr.json --jq .html_url`, and skip
      step 7, because the ticket was linked when the PR opened. The update endpoint takes neither
-     `head` nor `draft` and ignores both (seen 2026-11-17 on a draft PR), so only the title and
+     `head` nor `draft` and ignores both, so only the title and
      body change.
    - If `<dir>/missing.txt` exists, keep its lines for the final report.
 7. If the ticket is a Jira, Linear or Monday ticket, post one comment on it. On Jira through the
