@@ -87,14 +87,4 @@ symlink "${DOTFILES}/tools/yazi/config/yazi.toml" "${HOMECONFIG}/yazi"
 #   symlink "$file" "$targetdir" # Symlink the file to the target directory
 # done
 
-#####################
-# Target: ~/Library #
-#####################
-
-VSCODEUSER="$HOME/Library/Application Support/Code/User"
-
-symlink "${DOTFILES}/tools/vscode/config/keybindings.json" "${VSCODEUSER}"
-symlink "${DOTFILES}/tools/vscode/config/settings.json" "${VSCODEUSER}"
-symlink "${DOTFILES}/tools/vscode/config/snippets" "${VSCODEUSER}"
-
 printf "🎉 All symlinks are up to date\n"

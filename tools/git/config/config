@@ -13,7 +13,11 @@
 
 [diff]
   colorMoved = true
-  tool = nvimdiff
+  tool = nvim-ide
+
+# The same Neovim config the `nvim` alias in tools/neovim/shell.zsh opens
+[difftool "nvim-ide"]
+  cmd = NVIM_APPNAME=nvim-ide nvim -d \"$LOCAL\" \"$REMOTE\"
 
 [fetch]
   prune = true
@@ -26,7 +30,11 @@
 	defaultBranch = main
 
 [merge]
-  tool = nvimdiff
+  tool = nvim-ide
+
+# LOCAL, BASE and REMOTE side by side, with MERGED, the file to edit, across the bottom
+[mergetool "nvim-ide"]
+  cmd = NVIM_APPNAME=nvim-ide nvim -d \"$MERGED\" \"$LOCAL\" \"$BASE\" \"$REMOTE\" -c \"wincmd J\"
 
 [pull]
   rebase = false

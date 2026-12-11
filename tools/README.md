@@ -48,6 +48,9 @@ The @new template directory groups all the related files for a particular tool/u
 2. For **brew tools**, run `brew uninstall {formula}` (or `--cask`). `u` installs
    what the Brewfiles declare but never removes anything they no longer declare.
 3. Move folder to `tools/@archive` (or delete it)
+4. If its `link.bash` linked into a folder that only it uses and that `any_broken_symlink_dirs`
+   or `repo_symlink_dirs` in `tools/bash/utils.bash` lists, remove that folder from the list once
+   every Mac has run `u`
 
 ## Replacing a Brew Package
 
