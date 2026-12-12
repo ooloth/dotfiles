@@ -78,3 +78,41 @@ into the project waits on that answer.
 [boot]: ../questions/how-does-a-fresh-mac-get-uv-and-python-before-the-first-script-needs-them.md
 [transition]: ../questions/what-command-starts-the-repos-python.md
 [d018]: 018-the-uv-project-names-pypi-and-the-checks-start-it-with-locked.md
+
+## Addendum (2026-12-12) — skill scripts join the project and share code through it
+
+[#203](https://github.com/ooloth/dotfiles/issues/203) asked whether skill scripts share code
+through the project, or whether each skill folder stays self-contained with its own inline header.
+They join the project, as this record's decision already says of all the repo's Python.
+[Decision 019][d019] says how they are started.
+
+The ported scripts share code, so this record's reason to revisit has not come. Measured on
+2026-12-12 over the 36 scripts outside tests and `@archive`: `gh_json` is copied into 4 of them and
+the copies already differ, one script defines the `Ok`/`Err` pair, and three headers ask for
+`pydantic` three different ways. Only 1 header sets `exclude-newer`, no header is locked, and
+`dependabot.yml` says Dependabot does not read them (inherited from that file, not checked against
+Dependabot's docs). The pins use-jira's backlog script needs sit in its header, in `tests.bash` and
+in the dev group, held equal only by a hand-written test. A self-contained folder was worth keeping
+only so a skill could run without this repo, and every machine that runs the skills has it: the
+maintainer is their only user, on a Mac the skills are links into the install checkout, and an Amp
+orb clones the repo.
+
+Code that two or more scripts share lives in the project's package, grouped by the service it
+calls, such as GitHub, git or Jira. Each script's entry point stays in its skill's folder beside
+`SKILL.md`, so a change to one skill still touches one folder. That layout was decided on the spot:
+moving a file later is a rename, it hides no silent harm, and it closes no option.
+
+**Rejected:**
+
+- **Keep the headers, and have each one name a shared package by a relative path.** A spike on
+  2026-12-12 showed it works: a script started from another directory imported the package, offline
+  once cached, and saw edits to it. It is rejected because every script's packages stay unlocked and
+  unseen by Dependabot. It reverses if uv locks a script's header in a file Dependabot updates.
+- **Move whole scripts into folders by service.** It is rejected because a skill's instructions and
+  its scripts would sit in two places. It reverses if scripts come to serve several skills each.
+- **Not yet, until a helper is copied into three skills,** the trigger #203 named. It is rejected
+  because the unlocked, uncooled packages are there now, whatever the copy count.
+
+This reverses if a skill has to run on a machine that does not have this repo.
+
+[d019]: 019-the-repos-python-is-started-by-file-path-through-the-root-project.md
