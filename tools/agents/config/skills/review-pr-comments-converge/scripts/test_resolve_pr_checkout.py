@@ -6,7 +6,7 @@ the developer's hooks and signing settings cannot leak in. A fake `gh` on PATH a
 lookup, so no test can reach GitHub.
 
 Run:
-  uv run --with pytest pytest \
+  bash scripts/checks/tests.bash \
     tools/agents/config/skills/review-pr-comments-converge/scripts/test_resolve_pr_checkout.py
 """
 

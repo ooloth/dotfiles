@@ -5,7 +5,7 @@ answers from a table of canned responses, so no test can reach GitHub. A GraphQL
 its variables, leaving out the query text; any other call by its arguments joined with spaces.
 
 Run:
-  uv run --with pytest pytest tools/agents/config/skills/review-code/scripts/test_overlapping_prs.py
+  bash scripts/checks/tests.bash tools/agents/config/skills/review-code/scripts/test_overlapping_prs.py
 """
 
 import json

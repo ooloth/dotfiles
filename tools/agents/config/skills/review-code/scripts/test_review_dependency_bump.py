@@ -5,7 +5,7 @@ and `uv` commands on PATH answer from tables of canned responses and record ever
 reaches GitHub, the npm registry, nodejs.org, PyPI or OSV.
 
 Run:
-  uv run --with pytest pytest tools/agents/config/skills/review-code/scripts/test_review_dependency_bump.py
+  bash scripts/checks/tests.bash tools/agents/config/skills/review-code/scripts/test_review_dependency_bump.py
 """
 
 import json

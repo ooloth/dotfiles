@@ -4,7 +4,7 @@ The skill tells an agent which standards files to read for each kind of componen
 deleted standards file would silently drop out of every scan-system run, so this fails instead.
 
 Run:
-  uv run --with pytest pytest --import-mode=importlib tools/agents/config/skills/scan-system
+  bash scripts/checks/tests.bash tools/agents/config/skills/scan-system
 """
 
 import re

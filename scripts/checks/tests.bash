@@ -16,9 +16,10 @@
 #   decision 001. pytest exits 5 when it collects nothing. importlib mode keeps same-named test files, such as the
 #   several tests/test_update.py, from colliding on import.
 #
-# uv runs pytest outside the repo's uv project and its .venv (--no-project --isolated), so each test
-# gets only what its header and the list below install. --no-project alone still uses the .venv
-# that the formatting and types checks create, and every test would then see the whole dev group.
+# uv runs pytest outside the repo's uv project and its .venv (--no-project --isolated), so the run
+# gets only what the test files' headers and the list below install, all in one environment.
+# --no-project alone would still use the project's .venv, and every test would then see the whole
+# dev group. The project's [tool.uv] settings, such as its PyPI index and 7-day hold, still apply.
 #
 # pytest ignores each file's inline script header, so uv installs each tests/test_*.py file's header
 # with --with-requirements (decision 001's addendum), and a file with no header fails the run. The
@@ -82,7 +83,8 @@ else
 fi
 
 printf '\n== pytest\n'
-(cd "${repo}" && uv run --quiet --no-project --isolated "${with[@]}" pytest --import-mode=importlib -q -n auto \
+(cd "${repo}" && uv run --quiet --no-project --isolated "${with[@]}" \
+  pytest --import-mode=importlib -q -n auto \
   --dist worksteal --durations=10 -o 'norecursedirs=@archive @new .* __pycache__ node_modules' \
   "${targets[@]}") || failed+=("pytest")
 
