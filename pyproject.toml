@@ -15,7 +15,7 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-    "ruff==0.16.10",
+    "ruff==0.17.6",
     "ty==0.0.85",
     # Imported by the scripts and tests ty checks. markdown-it-py, playwright, pydantic,
     # truststore and youtube-transcript-api match the ranges the skill scripts' headers declare,
@@ -23,7 +23,7 @@ dev = [
     "hypothesis",
     "markdown-it-py>=4,<5",
     "playwright>=1.65,<2",
-    "pydantic==2.14.3",
+    "pydantic==2.14.4",
     "pytest",
     "pyyaml",
     "truststore==0.10.5",
