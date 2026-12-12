@@ -114,8 +114,7 @@ without you 🧷` section: in the approach comment right after "Decided by", in 
 its last section. One entry per decision: what was decided, in one line; the options weighed; the
 reason it won; the test that held; and what would reopen it. It is where the user checks what was
 decided for them before the draft PR merges. Planning commits nothing, so a decision taken here has
-no record yet: its entry stands in for the record link the `design` skill asks for, and the
-implementation writes the record from it.
+no record yet: the implementation writes the record from its entry.
 
 ## 5. Start the implementation
 

@@ -3,7 +3,7 @@
 ## Rules of this stage
 
 When the work has to change the approach or the design, post a comment on the ticket saying what
-changes and which step of the chain it changes, as the global `CLAUDE.md` asks, before acting on it.
+changes and which step of the chain it changes, as the global `CLAUDE.md` asks.
 Subagents report such changes under `PLAN CHANGES`, and return `stop` only where "Stop only here" in
 `SKILL.md` says to.
 
@@ -189,8 +189,8 @@ finding was fixed, record the same in `run.md`, and go to step 9. Reworking or c
 left to the user at the draft PR.
 
 Otherwise, send every finding to the builder in the reviewer's words. A finding that the approach
-or design should change is a change to the plan: before sending it, post the ticket comment the
-global `CLAUDE.md` asks for, saying what changes and which step of the chain it changes. A finding
+or design should change is a change to the plan: post the ticket comment the global `CLAUDE.md`
+asks for, saying what changes and which step of the chain it changes. A finding
 the builder shows to be wrong, with a command it ran, is left unchanged, with that evidence beside
 it. Run the checks and step 6's proof again. Run `wrap-up-codebase` on the fix commits, as the
 global `CLAUDE.md` does before every push, send its fixes to the builder, and settle each of its
