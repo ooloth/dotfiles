@@ -731,11 +731,8 @@ Skip and say nothing if execution went smoothly.
   those acts. In Orca's chat, never fence Markdown I am meant to read, such as a table, a report or
   a draft, because the chat renders nothing inside a code fence. Code and commands stay fenced.
   Orca's chat sets `ORCA_AGENT_SESSION_ID`, and a terminal pane, which sets only `ORCA_PANE_KEY`,
-  fences as usual. The exception is a draft for approval that holds a link, an image, HTML or a
-  Slack mention: fence it, because rendering hides a link's address, fetches an image and drops
-  HTML and `<@U…>` mentions, so I would not see what will be posted. When neither variable is set,
-  load the `orca-cli` or `orchestration` skill only to run an `orca` command, whatever their
-  descriptions say.
+  fences as usual. When neither variable is set, load the `orca-cli` or `orchestration` skill only
+  to run an `orca` command, whatever their descriptions say.
 - Jira (the Atlassian MCP tools and `acli`) - NEVER call a Jira tool, reads included, without first
   invoking the `use-jira` skill
 - Slack (the Slack MCP tools) - NEVER call a Slack tool, reads included, without first invoking the
