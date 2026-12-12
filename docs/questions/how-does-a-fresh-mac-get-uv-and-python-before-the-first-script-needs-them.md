@@ -31,7 +31,7 @@ UV_PYTHON_INSTALL_DIR=$(mktemp -d) uv python install 3.11 -v
 It downloads a Python into a scratch directory without touching the installed ones. Look for which
 URL it downloads from and whether it fails. To see what a laptop before gcloud login sees without
 logging out, run it with gcloud's credentials hidden from uv, as the
-[start command question](what-command-starts-the-repos-python.md)'s 2026-11-02 findings did:
+[start command question](https://github.com/ooloth/dotfiles/blob/388dfd23/docs/questions/what-command-starts-the-repos-python.md)'s 2026-11-02 findings did:
 `CLOUDSDK_CONFIG` set to an empty directory and `GOOGLE_APPLICATION_CREDENTIALS` to a missing file.
 
 Whether setup can also install third-party packages before login depends on the start command
@@ -92,11 +92,11 @@ Nothing here is settled until it graduates into a decision record.
 - *Sourced (2026-11-02):* the work laptop's managed `~/.config/uv/uv.toml` sets none of
   `python-downloads`, `python-install-mirror` or `python-preference`, and no `UV_*` variable or
   system-level uv config is set. It names one package index. Its effect on PyPI downloads is in the
-  [start command question](what-command-starts-the-repos-python.md)'s 2026-11-02 findings.
+  [start command question](https://github.com/ooloth/dotfiles/blob/388dfd23/docs/questions/what-command-starts-the-repos-python.md)'s 2026-11-02 findings.
 - *Measured (2026-11-02):* on the work laptop with uv 0.13.6 and its managed config active,
   `UV_NO_CACHE=1 uv run --frozen -v` on a lock made against PyPI for `six==1.17.0` fetched the
   wheel from `files.pythonhosted.org`, and its log, which names each URL fetched, named no
   `pkg.dev` host. This held with gcloud logged in, and with gcloud's credentials hidden from uv,
   under which an install through the managed index failed with `Incomplete credentials`. The
-  [start command question](what-command-starts-the-repos-python.md)'s 2026-11-02 findings have the
+  [start command question](https://github.com/ooloth/dotfiles/blob/388dfd23/docs/questions/what-command-starts-the-repos-python.md)'s 2026-11-02 findings have the
   details.
