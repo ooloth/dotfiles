@@ -39,12 +39,14 @@ def main() -> int:
         age = round(time.time() - transcript.stat().st_mtime) if transcript else None
         state = describe(current_state(worker))
         print(
-            json.dumps({
-                "name": worker.name,
-                "label": worker.label,
-                "state": state,
-                "transcript_age_s": age,
-            })
+            json.dumps(
+                {
+                    "name": worker.name,
+                    "label": worker.label,
+                    "state": state,
+                    "transcript_age_s": age,
+                }
+            )
         )
     return 0
 

@@ -214,10 +214,12 @@ def test_a_base_commit_touching_no_pr_file_still_exits_1_and_is_listed(h: Harnes
 
 def test_every_base_commit_is_listed_oldest_first_with_its_author(h: Harness) -> None:
     h.pr([file_entry("app.py")])
-    h.base([
-        ("11111111aaaa", "First", [file_entry("x.md")]),
-        ("22222222bbbb", "Second", [file_entry("app.py")], "dave"),
-    ])
+    h.base(
+        [
+            ("11111111aaaa", "First", [file_entry("x.md")]),
+            ("22222222bbbb", "Second", [file_entry("app.py")], "dave"),
+        ]
+    )
     listed = section(h.run().stdout, ALL_COMMITS)
     assert f"11111111 First (by {OTHER_AUTHOR})" in listed
     assert "22222222 Second (by dave)" in listed
@@ -300,11 +302,13 @@ def test_a_pr_side_rename_still_matches_base_edits_to_the_old_path(h: Harness) -
 
 def test_commits_are_listed_oldest_first_each_with_only_its_own_files_sorted(h: Harness) -> None:
     h.pr([file_entry("z.py"), file_entry("a.py"), file_entry("m.py")])
-    h.base([
-        ("11111111aaaa", "First", [file_entry("z.py"), file_entry("a.py")]),
-        ("22222222bbbb", "Unrelated", [file_entry("other.py")]),
-        ("33333333cccc", "Second", [file_entry("m.py")]),
-    ])
+    h.base(
+        [
+            ("11111111aaaa", "First", [file_entry("z.py"), file_entry("a.py")]),
+            ("22222222bbbb", "Unrelated", [file_entry("other.py")]),
+            ("33333333cccc", "Second", [file_entry("m.py")]),
+        ]
+    )
     result = h.run()
     assert result.returncode == 1, result.stderr
     out = section(result.stdout, SHARED)

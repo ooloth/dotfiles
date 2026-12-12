@@ -55,8 +55,9 @@ uv lock                                       # update uv.lock to match pyprojec
 ```
 
 Every script's inline header requires Python 3.15 too, and ruff and ty check against 3.15. ruff
-runs in preview mode, which ruff needs before it supports 3.15 without a warning, so a ruff update
-can reformat files or report new findings. The tests still run outside the project, each with what
+calls its 3.15 support unstable and warns once when it runs without a cache, as in CI. Its preview
+mode would hide the warning but turns on unreleased rules that can change with each ruff update, so
+it stays off. The tests still run outside the project, each with what
 its header and `tests.bash` install.
 
 A test that puts a stub or fake tool on `PATH` writes it once per test class or module, in a folder
