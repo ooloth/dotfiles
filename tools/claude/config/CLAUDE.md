@@ -480,22 +480,24 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      inherits `REX_BLOCK` while the windows the user sees are tmux's. When `TMUX` is set, open a
      tmux window in the repo's directory (`tmux new-window -c <repo> -n <name>`) running
      `bash ~/Repos/ooloth/dotfiles/tools/claude/cc.bash`. Otherwise, when `REX_BLOCK` is
-     set, open a Rex tab with the launcher the `use-rex` skill names. With neither, open nothing:
-     give the user the command to run. Never start `claude` with a permission mode of your own
-     choosing. Name it after the PR and the review skill it runs (`review-code`,
-     `review-adversarial`, …): a Rex tab as
+     set, open a Rex tab with the launcher the `use-rex` skill names. With neither, in Orca, open it
+     as the `use-orca` skill says. Elsewhere, open nothing: give the user the command to run.
+     Never start `claude` with a permission mode of your own choosing. Name it after
+     the PR and the review skill it runs (`review-code`, `review-adversarial`, …): a Rex tab as
      `PR 123 (alice): review-code`, with the PR author's login in the parentheses, and a tmux
-     window as `pr-573-review-code`. Give the reviewer the PR and nothing from this session.
+     window or an Orca worktree as `pr-573-review-code`. A review of commits with no PR is named
+     after the newest one's short hash, as `0a6bc5c-review-code`. Give the reviewer the PR and
+     nothing from this session.
    - **Starting the review ends this session's part in the work.** This session does not read,
      verify, summarise or relay the reviewer's findings, and does not wait for them. A session
      driving a goal with `achieve-goal` keeps driving the goal's other steps, and still hands every
      review off this way, without reading it.
-   - **The message that starts the review is the handoff.** It names the review tab, makes step
-     11's offer, and then runs `wrap-up-session`, so the user can see whether this session can be
-     closed. The review it starts belongs to the review session, so it is not one of this session's
-     Open items. In a session driving a goal with `achieve-goal`, the handoff is only the review
-     tab's name in that skill's table: it makes no offer and runs no `wrap-up-session` until the
-     goal ends.
+   - **The message that starts the review is the handoff.** It names the review tab, or in Orca
+     its worktree, makes step 11's offer, and then runs `wrap-up-session`, so the user can see
+     whether this session can be closed. The review it starts belongs to the review session, so
+     it is not one of this session's Open items. In a session driving a goal with `achieve-goal`,
+     the handoff is only the review tab's name in that skill's table: it makes no offer and runs
+     no `wrap-up-session` until the goal ends.
    - **A change gets one review round.** A session whose commits answer a review's findings starts
      no further review of them. Its fixes ship on its own checks and manual verification, because
      each fresh review finds something and so never ends the rounds by itself. Such a session still
