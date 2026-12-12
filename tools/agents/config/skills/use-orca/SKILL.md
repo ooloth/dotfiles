@@ -42,8 +42,12 @@ Orca workers, as it is told not to spawn subagents.
 
 ## Worktrees
 
-Create a worktree for your own work on a branch with `orca worktree create`, as `orca-cli`
-describes, instead of `git worktree add`, so Orca tracks it. A worker's checkout comes from
+Before its first edit, a session not already in a worktree of its own creates one with
+`orca worktree create --no-parent`, as `orca-cli` describes, instead of `git worktree add`, so Orca
+tracks it, and works in it by its absolute path, because `EnterWorktree` asks before entering a
+path outside `.claude/worktrees/`. In a repo that commits straight to its default branch, the
+worktree's branch reaches it by the `git merge --no-ff` that "What a Commit Signal Covers" in the
+global `CLAUDE.md` describes, which waits for its own signal. A worker's checkout comes from
 `worker-start`, as `orchestration` says. A skill that gives its own `git worktree add` command keeps
 it, because `orca worktree create` has no detached mode and no path option. That covers the scratch
 worktrees `commit`, `review-code` and `review-adversarial` make under `mktemp -d`, and the
@@ -51,9 +55,20 @@ factory's under `.claude/worktrees/`, whose path its build session needs.
 
 ## Opening a new session
 
-The review handoff and the factory's build stage pick tmux when `TMUX` is set and Rex when
-`REX_BLOCK` is set, and Orca's skills do not win here. Orca sets neither, though tmux run in an
-Orca terminal sets `TMUX`, and then each opens a tmux window as usual. With neither set, the review
-handoff opens nothing and gives the user the command to run, as step 9 of "Work in Small Steps" in
-the global `CLAUDE.md` says, and the factory's build stage stops, as `factory-ticket-to-pr/plan.md`
-says. ooloth/dotfiles#342 tracks giving both an Orca path.
+Step 9 of "Work in Small Steps" in the global `CLAUDE.md` checks `TMUX` first, and tmux run in an
+Orca terminal sets it, so there the review opens in a tmux window as usual. When `TMUX` and
+`REX_BLOCK` are both unset, a session a skill opens, such as that review, opens in a worktree of its
+own, so no two sessions commit in one checkout:
+
+```
+orca worktree create --name <name> --no-parent --repo path:<repo root> --base-branch <base> --agent claude --prompt '<first prompt>' --json
+```
+
+`<name>` is the name the skill gives the session, such as `pr-123-review-code`, and Orca lists the
+worktree under it. A PR's review starts from `origin/<PR branch>` and pushes any fix with
+`git push origin HEAD:<PR branch>`, because the author's worktree keeps that branch checked out. A
+review of commits with no PR starts from the newest commit under review, given by its hash, because
+those commits may not be on `origin` or on the default branch yet. Confirm the worktree exists with
+`orca worktree list`. Nothing removes it: the user removes it in Orca once done. A session started
+this way runs in Orca's permission mode, so the factory's build stage, which needs `--unattended`,
+stops, as `factory-ticket-to-pr/plan.md` says.
