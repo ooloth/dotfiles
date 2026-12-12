@@ -430,8 +430,8 @@ without the approach's rows of the property table, the open decisions and the ap
 open decision settled during design goes in the section it affects, with its reason, and one that
 something else will be built on also goes through the project's decision process, as the global
 `CLAUDE.md` says. Offer to post it, then post it once the user approves. If answers to the open
-decisions change the text, show the changed text and offer to post that instead. When the work is not on a ticket,
-nothing is recorded except the Expected effect subsection and the opening paragraph's cost
-estimate, which go in the PR's description, or in the commit message where the repo commits
-straight to its default branch.
+decisions change the text, show the changed text and offer to post that instead. When the work is
+not on a ticket, nothing is recorded except the Expected effect subsection and the opening
+paragraph's cost estimate, which go in the PR's description, or in the commit message where the
+repo commits straight to its default branch.
 Then proceed with the first slice.
