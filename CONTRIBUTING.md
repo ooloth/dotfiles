@@ -1,8 +1,9 @@
 # Contributing
 
 A new script that is run, rather than sourced, is written in Python
-([decision 007](docs/decisions/007-scripts-that-are-run-are-written-in-python.md)): for now a
-single-file uv script, as decision 008's addendum allows until the root project exists. Two kinds
+([decision 007](docs/decisions/007-scripts-that-are-run-are-written-in-python.md)) as a
+single-file uv script with its dependencies in an inline header. Whether scripts move into the
+root uv project is open on #203 (decision 008's addenda). Two kinds
 stay in shell, as decision 007 and its addendum say:
 
 - **Scripts the runners find by file name:** a tool's `install.bash`, which `i <tool>` runs through
@@ -35,12 +36,28 @@ uv run scripts/checks/docs.py                 # Markdown prose wraps at 100 colu
 The tests run across every core with pytest-xdist and print the ten slowest, and `check` prints
 how long each category took. pytest ignores a test file's inline script header, so `tests.bash`
 installs each header with `uv run --with-requirements`, and a test file in a `tests/` folder with
-no header fails the run. Declare a test's dependencies in its header and nowhere else. Every test
-shares one environment, so a missing declaration shows up only when the file runs on its own with
+no header fails the run. Declare a test's dependencies in its header, and add each one to the `dev`
+group in `pyproject.toml` too, or ty reports its imports as unresolved. Every test shares one
+environment, so a missing declaration shows up only when the file runs on its own with
 `uv run <file>`. The tests beside a skill's scripts have no header: they run with the pytest,
 hypothesis, pydantic, markdown-it-py, youtube-transcript-api, truststore and playwright that
-`tests.bash` installs for every run. A package added to that list also goes in the install list in
-`scripts/checks/types.bash`, or ty reports its imports as unresolved.
+`tests.bash` installs for every run. A package added to that list also goes in the `dev` group in
+`pyproject.toml`, or ty reports its imports as unresolved.
+
+ruff, ty and the packages ty resolves imports from come from the repo's uv project:
+`pyproject.toml` names them, `uv.lock` pins every version, and `.python-version` pins Python 3.15.
+The project uses only a Python uv installed itself, never Homebrew's. The checks start each tool
+with `uv run --locked`, which fails when the lock is out of step with `pyproject.toml`, so after
+changing it, run:
+
+```sh
+uv lock                                       # update uv.lock to match pyproject.toml
+```
+
+Every script's inline header requires Python 3.15 too, and ruff and ty check against 3.15. ruff
+runs in preview mode, which ruff needs before it supports 3.15 without a warning, so a ruff update
+can reformat files or report new findings. The tests still run outside the project, each with what
+its header and `tests.bash` install.
 
 A test that puts a stub or fake tool on `PATH` writes it once per test class or module, in a folder
 it then makes read-only, and keeps everything each test changes in that test's own temporary
@@ -56,8 +73,10 @@ keeps that property, except where its input is legitimately empty on some machin
 skipped and why, as `testing.md` in the shared standards describes.
 
 On a work laptop, uv installs packages through the work Artifact Registry index set in
-`~/.config/uv/uv.toml`, which authenticates with Application Default Credentials. Before running
-`check`, log in:
+`~/.config/uv/uv.toml`, which authenticates with Application Default Credentials. The project's
+packages are the exception: `pyproject.toml` names PyPI as the project's index, so ruff and ty
+install from PyPI there too (decision 018). The tests and the scripts `check` runs by their inline
+headers still install through the work index, so before running `check`, log in:
 
 ```sh
 gcloud auth login --update-adc <you>@recursion.com
@@ -70,9 +89,7 @@ Without that login, uv fails with `Incomplete credentials` or a 403 from `python
 managed config names that index as the only default, so uv resolves packages only through it unless
 a project names another index, and an install from a lock fetches the URLs the lock records. The
 maintainer allows the packages this repo's Python project depends on to come from PyPI on a work
-laptop, as long as every one of them is a public package. Which command and `uv.lock` option the
-project uses to get them is open in
-[what-command-starts-the-repos-python.md](docs/questions/what-command-starts-the-repos-python.md).
+laptop, as long as every one of them is a public package.
 
 Shellcheck settings live in `.shellcheckrc`, not in disable comments. Run it only on `*.sh` and
 `*.bash` files and on extensionless scripts with a bash shebang, such as

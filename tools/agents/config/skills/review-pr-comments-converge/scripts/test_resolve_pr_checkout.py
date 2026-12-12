@@ -70,9 +70,11 @@ class Harness:
         self.git(self.main, "branch", "-q", "-D", HEAD)
 
     def pr(self, state: str = "OPEN", cross_repo: bool = False) -> None:
-        self.env["GH_PR_JSON"] = json.dumps(
-            {"state": state, "headRefName": HEAD, "isCrossRepository": cross_repo}
-        )
+        self.env["GH_PR_JSON"] = json.dumps({
+            "state": state,
+            "headRefName": HEAD,
+            "isCrossRepository": cross_repo,
+        })
 
     def git(self, cwd: Path, *args: str) -> str:
         result = subprocess.run(
@@ -287,9 +289,11 @@ def test_run_from_a_linked_worktree_the_new_worktree_still_goes_beside_the_main_
 
 def test_a_head_branch_with_a_slash_gets_a_worktree_named_without_one(h: Harness) -> None:
     h.git(h.main, "push", "-q", "origin", f"origin/{HEAD}:refs/heads/team/{HEAD}")
-    h.env["GH_PR_JSON"] = json.dumps(
-        {"state": "OPEN", "headRefName": f"team/{HEAD}", "isCrossRepository": False}
-    )
+    h.env["GH_PR_JSON"] = json.dumps({
+        "state": "OPEN",
+        "headRefName": f"team/{HEAD}",
+        "isCrossRepository": False,
+    })
     result = h.run()
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == resolved(h.tmp_path / f"main-team-{HEAD}")

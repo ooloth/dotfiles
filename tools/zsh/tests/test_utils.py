@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # ///
 """Tests for tools/zsh/utils.zsh: cached_completion, which keeps a tool's generated zsh completion in
 a file on fpath instead of generating and parsing it on every shell start; load_brew_shellenv, which

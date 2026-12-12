@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = []
 # ///
 """Tests for tools/orca/update.bash, which installs the skills Orca ships for driving Orca and turns
@@ -56,20 +56,18 @@ def summary(left_alone: int = 0) -> str:
     """The parts of `orca skills install --json` output the script reads: a line per skill, and
     the number of copies the installer left alone, such as one in a folder it can't write to."""
     reason = "Orca can't write to this folder"
-    return json.dumps(
-        {
-            "summary": {
-                "ok": True,
-                "leftAloneCount": left_alone,
-                "skills": [
-                    {"name": "orca-cli", "line": f"No change · 1 skipped: {reason}"}
-                    if left_alone
-                    else {"name": "orca-cli", "line": "Installed"},
-                    {"name": "orchestration", "line": "No change"},
-                ],
-            }
+    return json.dumps({
+        "summary": {
+            "ok": True,
+            "leftAloneCount": left_alone,
+            "skills": [
+                {"name": "orca-cli", "line": f"No change · 1 skipped: {reason}"}
+                if left_alone
+                else {"name": "orca-cli", "line": "Installed"},
+                {"name": "orchestration", "line": "No change"},
+            ],
         }
-    )
+    })
 
 
 def hook_states(claude: str = "installed", codex: str = "installed") -> str:

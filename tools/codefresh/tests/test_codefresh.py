@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = []
 # ///
 """Tests for tools/codefresh/bin/codefresh, which runs the Codefresh CLI from its Docker image.

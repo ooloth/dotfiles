@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = ["pydantic>=2,<3"]
 # ///
 """Capture one app window as a PNG, as evidence of what that app shows.

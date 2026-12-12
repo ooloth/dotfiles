@@ -11,6 +11,7 @@ import importlib.util
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -82,3 +83,5 @@ def test_the_test_run_installs_the_range_the_script_declares() -> None:
     )
     assert header is not None and runner is not None
     assert header.group(1) == runner.group(1)
+    dev_group = tomllib.loads((REPO / "pyproject.toml").read_text())["dependency-groups"]["dev"]
+    assert f"youtube-transcript-api{header.group(1)}" in dev_group, dev_group

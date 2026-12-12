@@ -11,6 +11,7 @@ import json
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -337,8 +338,9 @@ def test_dependency_range_matches_the_test_and_type_check_installs() -> None:
     header = re.search(r'# dependencies = \["([^"]+)"\]', SCRIPT.read_text())
     assert header is not None
     spec = header.group(1)
-    for check_script in ("scripts/checks/tests.bash", "scripts/checks/types.bash"):
-        assert f"'{spec}'" in (REPO / check_script).read_text(), check_script
+    assert f"'{spec}'" in (REPO / "scripts/checks/tests.bash").read_text()
+    dev_group = tomllib.loads((REPO / "pyproject.toml").read_text())["dependency-groups"]["dev"]
+    assert spec in dev_group, dev_group
 
 
 # Applying the fixes the check says keep every word must leave the body reading the same.
@@ -392,17 +394,15 @@ def rendered_text(body: str) -> str:
 def fragment(index: int) -> st.SearchStrategy[str]:
     word = st.sampled_from(["see", "the", "run"])
     code = st.sampled_from([f"x{index}", f"__init{index}__", f"*args{index}", f"a_b{index}"])
-    url = st.sampled_from(
-        [
-            f"https://e.com/p{index}",
-            f"https://e.com/a_b{index}",
-            f"https://e.com/__i{index}__.py",
-            f"https://e.com/a*b{index}*c",
-            f"https://e.com/p{index}|b",
-            f"https://e.com/a{index}&gt;",
-            f"https://e.com/q{index}?a=1&amp;b=2",
-        ]
-    )
+    url = st.sampled_from([
+        f"https://e.com/p{index}",
+        f"https://e.com/a_b{index}",
+        f"https://e.com/__i{index}__.py",
+        f"https://e.com/a*b{index}*c",
+        f"https://e.com/p{index}|b",
+        f"https://e.com/a{index}&gt;",
+        f"https://e.com/q{index}?a=1&amp;b=2",
+    ])
     beside_code = st.one_of(st.just(""), word)
     return st.one_of(
         word,

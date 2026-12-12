@@ -16,13 +16,12 @@
 # beside them by their bare names, which Python finds there when it runs the script. So is the
 # use-rex skill's scripts folder, whose scripts import workers.py beside them.
 #
-# ty runs from a real virtualenv under .cache/ rather than through `uv run --with`, because uv
-# links --with packages into its environment from elsewhere and ty does not follow that link: it
-# reports pytest and yaml as unresolved imports.
+# ty, and every package it resolves the scripts' imports from, come from the repo's uv project at
+# the versions uv.lock pins. ty reads the project's .venv, and --locked fails when uv.lock is out
+# of step with pyproject.toml.
 set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-source "${DOTFILES}/scripts/checks/versions.bash"
 
 if [[ -z "$(git -C "${DOTFILES}" ls-files --cached --others --exclude-standard -- '*.py' | head -n 1)" ]]; then
   echo "No Python files found, so nothing would be checked." >&2
@@ -30,12 +29,7 @@ if [[ -z "$(git -C "${DOTFILES}" ls-files --cached --others --exclude-standard -
 fi
 
 echo "== ty check"
-env_dir="${DOTFILES}/.cache/check-types-env"
-uv venv --quiet --allow-existing "${env_dir}"
-uv pip install --quiet --python "${env_dir}" "ty==${TY_VERSION}" pytest pyyaml hypothesis \
-  beartype 'markdown-it-py>=4,<5' 'youtube-transcript-api>=1,<2' 'truststore==0.10.5' 'pydantic==2.14.3' \
-  'playwright>=1.65,<2'
-"${env_dir}/bin/ty" check --python "${env_dir}" --project "${DOTFILES}" \
+uv run --quiet --locked --project "${DOTFILES}" ty check --project "${DOTFILES}" \
   --extra-search-path "${DOTFILES}" --extra-search-path "${DOTFILES}/tools/claude" \
   --extra-search-path "${DOTFILES}/features/auth" \
   --extra-search-path "${DOTFILES}/features/update/tests" \

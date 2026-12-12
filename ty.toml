@@ -6,7 +6,7 @@
 # `from login_lock import ...`, as unresolved.
 
 [environment]
-python-version = "3.11"
+python-version = "3.15"
 
 [src]
 # Archived skills are kept for reference and not maintained. ruff.toml excludes the same directory.

@@ -1,9 +1,13 @@
-# Applies to every Python file in the repo. Pinned here so a local run and CI check the same rules
-# whatever ruff version is installed.
+# Applies to every Python file in the repo, so a local run and CI check the same rules. `check` runs
+# the ruff version uv.lock pins; an editor's own ruff may format differently under preview.
 # See: https://docs.astral.sh/ruff/settings/
 
 line-length = 100
-target-version = "py311"
+target-version = "py315"
+# ruff calls its Python 3.15 support unstable and warns on every run unless preview is on.
+# Preview also turns on formatting and lint rules ruff has not released yet, which can change from
+# one ruff version to the next, so a ruff update can reformat files or report new findings.
+preview = true
 
 # Archived skills are kept for reference and not maintained. ty.toml excludes every @archive
 # folder, this one included.

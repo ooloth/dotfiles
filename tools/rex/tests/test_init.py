@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # ///
 """Tests for tools/rex/config/init.lua, which binds ctrl+h/j/k/l to move between nvim windows, Rex
 panes and Rex tabs, and cmd keys to tabs, sessions, splits and lazygit.

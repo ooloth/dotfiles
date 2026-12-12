@@ -427,9 +427,8 @@ until the user gives explicit approval.
 
 When the work is on a ticket (GitHub Issue, Linear, Jira, etc.), the comment is the design above
 without the approach's rows of the property table, the open decisions and the approval request. An
-open decision settled during design goes in the section it affects and links the record that
-settles it, which is committed and pushed before the comment is posted. Offer to post it, then post
-it once the user approves, before writing code. If answers to the open decisions change the text,
+open decision settled during design goes in the section it affects, with its reason. Offer to post
+it, then post it once the user approves. If answers to the open decisions change the text,
 show the changed text and offer to post that instead. When the work is not on a ticket,
 nothing is recorded except the Expected effect subsection and the opening paragraph's cost
 estimate, which go in the PR's description, or in the commit message where the repo commits

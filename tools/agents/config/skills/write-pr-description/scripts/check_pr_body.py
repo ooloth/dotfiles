@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = ["markdown-it-py>=4,<5"]
 # ///
 """Say whether a PR body would post with its layout broken, before it is posted.

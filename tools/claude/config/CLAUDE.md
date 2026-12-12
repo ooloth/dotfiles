@@ -370,9 +370,8 @@ speed, the design is short, never absent.
 **When the work is on a ticket** (GitHub Issue, Linear, Jira, etc.), **its comments carry the
 reasoning behind the implementation, one step per comment,** so a reviewer can check each step
 without re-deriving it. Before changing work a ticket or PR covers, read its comments again, newest
-first, because one posted since your last read may change what the work should do. Each comment is
-posted before the step it records is acted on, except a change made while "Working Through to a
-Draft PR", which the last item below covers:
+first, because one posted since your last read may change what the work should do. Each comment
+records one step:
 
 - **After `/discuss`, or agreement on an approach:** the approach, written as the `discuss` skill
   writes it.
@@ -382,20 +381,14 @@ Draft PR", which the last item below covers:
   made while "Working Through to a Draft PR", the comment is drafted in the session and posted once
   I approve it.
 
-A choice that something else will be built on, or that an open question could reverse, is never
-settled in a comment: it goes through the project's decision process, and the comment links the
-result. That record is this ticket's work only when this ticket owns the decision. When another
-ticket owns it, the session names that ticket and says whether this ticket can go ahead without the
-record, and it does none of that ticket's work unless the user, told whose work it is, approves it.
-When another ticket owns a decision this ticket's work is built on and has not recorded it yet, the
-comment names that ticket and the choice the work assumes, and the work goes ahead without waiting
-for the record. Everything a comment links exists where its reader can open it before the comment is
-posted, so a record the work adds is committed and pushed first. A record already on the default
-branch is linked there. One added by this work is linked by a permalink to the commit that added it
-(`blob/<sha>/<path>`), because on a feature branch the default branch will not have it until the
-PR merges, and a link to the branch stops working once the branch is deleted. This is one reason a
-branch never rebases (see Shell): a rebase gives the linked commit a new hash, and the force-push
-leaves the old one reachable from nothing.
+A choice that something else will be built on, or that an open question could reverse, goes
+through the project's decision process, not a comment. When another ticket owns that decision, the
+comment names that ticket and the choice this work assumes, and the work goes ahead without waiting
+for the record. Doing that ticket's own work needs the user's approval, given after they are told
+whose work it is. A comment states the choice and its reason and needs no link to the record. Any
+link to a record on a feature branch is a permalink to its commit (`blob/<sha>/<path>`), because a
+link to the branch breaks once the branch is deleted. This is one reason a branch never rebases
+(see Shell).
 
 A comment is read by people outside this harness, so it names no skill, slash command or agent. It
 says what happened instead: "the design comment", not "`/design`"; "checked in a browser", not "the
@@ -629,9 +622,6 @@ stopping for me in between:
       `prove-it-works` again only when one of them changed what it proved. My answer to an ask is
       the approval it needed, including for an edit to agent instructions. A question for me never
       goes in the PR instead.
-
-   A commit that only adds a record a ticket comment must link may be pushed on its own before
-   then.
 3. **Push the branch and open a draft PR** without asking, using `create-pr`. When the approach
    splits the work into several PRs, open each one as soon as its own slices are ready, beside
    the others, rather than waiting for an earlier one to merge. Every PR in the set starts with

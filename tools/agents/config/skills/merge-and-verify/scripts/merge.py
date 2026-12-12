@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = ["pydantic>=2"]
 # ///
 """Merge a pull request only when every mechanical condition for merging it holds.
@@ -493,7 +493,7 @@ def merge(pr: str, repo: RepoSlug, method: MergeMethod, head: CommitSha) -> Merg
     after = gh("pr", "view", pr, "-R", repo, "--json", "mergeCommit")
     try:
         commit = json.loads(after.stdout)["mergeCommit"]["oid"]
-    except (json.JSONDecodeError, KeyError, TypeError):
+    except json.JSONDecodeError, KeyError, TypeError:
         commit = "(merged; GitHub did not return the merge commit)"
     return Merged(commit)
 

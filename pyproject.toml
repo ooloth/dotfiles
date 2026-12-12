@@ -1,0 +1,46 @@
+# The repo's Python project (decision 008). It holds what `check` runs from it: ruff and ty, and the
+# packages ty needs to resolve the scripts' and tests' imports. Each script still declares its own
+# dependencies in its inline header, and `uv run` on such a script runs it on its own, outside this
+# project. ruff and ty keep their settings in ruff.toml and ty.toml.
+#
+# Every start is `uv run --locked`, which fails when uv.lock is out of step with this file: run
+# `uv lock` after changing it. Decision 018 records why the lock names PyPI and holds back releases
+# under 7 days old.
+
+[project]
+name = "dotfiles"
+version = "0"
+requires-python = ">=3.15"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "ruff==0.16.10",
+    "ty==0.0.85",
+    # Imported by the scripts and tests ty checks. markdown-it-py, playwright, pydantic,
+    # truststore and youtube-transcript-api match the ranges the skill scripts' headers declare,
+    # which those scripts' tests compare.
+    "hypothesis",
+    "markdown-it-py>=4,<5",
+    "playwright>=1.65,<2",
+    "pydantic==2.14.3",
+    "pytest",
+    "pyyaml",
+    "truststore==0.10.5",
+    "youtube-transcript-api>=1,<2",
+]
+
+[tool.uv]
+# Nothing here is built or installed as a package: the project only holds the dev tools.
+package = false
+required-version = ">=0.13.5"
+# Only a Python uv installed itself, never Homebrew's, which `brew autoremove` can delete (#355).
+python-preference = "only-managed"
+exclude-newer = "7 days"
+
+# Named so the lock records PyPI on every machine, including one whose uv.toml points uv at another
+# index by default.
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true

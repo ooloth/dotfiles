@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = ["pydantic>=2"]
 # ///
 """Read a repo's GitHub security alert feeds, and cross-check them against local scanners.

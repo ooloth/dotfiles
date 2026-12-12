@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # ///
 """Check that focus_pane_or_tab in tools/rex/config/init.lua and config.nvim's lua/config/rex.lua
 move focus through a real Neovim in a real Rex pane.

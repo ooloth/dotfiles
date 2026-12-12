@@ -131,17 +131,15 @@ def recorded_line(fixture: str, index: int) -> dict:
     return json.loads((FIXTURES / fixture).read_text().splitlines()[index])
 
 
-STATES = st.sampled_from(
-    [
-        ("working", None, None),
-        ("working", None, "Reading a file"),
-        ("idle", None, None),
-        ("done", None, None),
-        ("blocked", "question", "answer: Proceed?"),
-        ("blocked", "permission", "permission prompt"),
-        ("error", None, "rate limited"),
-    ]
-)
+STATES = st.sampled_from([
+    ("working", None, None),
+    ("working", None, "Reading a file"),
+    ("idle", None, None),
+    ("done", None, None),
+    ("blocked", "question", "answer: Proceed?"),
+    ("blocked", "permission", "permission prompt"),
+    ("error", None, "rate limited"),
+])
 
 
 def status_line(block: str, state: tuple[str, str | None, str | None]) -> str:
@@ -159,6 +157,7 @@ def status_line(block: str, state: tuple[str, str | None, str | None]) -> str:
             "payload": {"id": "", "record": record, "reason": "report"},
         },
     }
-    return json.dumps(
-        {"type": "session_event", "payload": {"session_id": "session:s", "event": event}}
-    )
+    return json.dumps({
+        "type": "session_event",
+        "payload": {"session_id": "session:s", "event": event},
+    })

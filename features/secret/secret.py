@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --offline --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = []
 # ///
 """Store secrets in the login Keychain, then read them into commands.
@@ -157,7 +157,7 @@ def read_value(name: SecretName) -> str | Cancelled:
     if sys.stdin.isatty():
         try:
             return getpass.getpass(f"Value for {name} (hidden): ")
-        except (KeyboardInterrupt, EOFError):
+        except KeyboardInterrupt, EOFError:
             print(file=sys.stderr)
             return Cancelled(name)
     return sys.stdin.readline().removesuffix("\n").removesuffix("\r")

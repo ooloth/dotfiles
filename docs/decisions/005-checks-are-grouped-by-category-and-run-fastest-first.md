@@ -62,3 +62,13 @@ matter.
 - [x] `CONTRIBUTING.md` lists `check` and the five category scripts
 - [x] `features/check/check.bash` has a `dotfiles` case
 - [x] decision 001 notes that its runner moved to `scripts/checks/tests.bash`
+
+## Addendum (2026-12-12) — tool versions moved to the uv project
+
+`scripts/checks/versions.bash` is gone. ruff and ty, and the packages ty resolves imports from, are
+pinned in the `dev` group of the root `pyproject.toml` and in `uv.lock`, and `formatting.bash`,
+`types.bash` and `linting.bash` start them with `uv run --locked`
+([decision 018][d018]).
+The five categories, their scripts and their order are unchanged.
+
+[d018]: 018-the-uv-project-names-pypi-and-the-checks-start-it-with-locked.md
