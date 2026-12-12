@@ -15,3 +15,8 @@ update_and_symlink \
   "parse_version" \
   "${DOTFILES}/tools/${TOOL_LOWER}/install.bash" \
   "${DOTFILES}/tools/${TOOL_LOWER}/link.bash"
+
+# Install the Python that .python-version pins, so scripts started with --offline, such as auth and
+# secret, find it on every Mac. The project uses only uv's own Python, never Homebrew's.
+info "${TOOL_EMOJI} Installing the repo's Python"
+uv python install --project "${DOTFILES}"

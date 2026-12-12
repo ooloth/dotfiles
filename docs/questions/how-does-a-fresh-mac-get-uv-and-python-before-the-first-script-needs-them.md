@@ -65,6 +65,8 @@ Nothing here is settled until it graduates into a decision record.
   *Measured (2026-12-12)* with uv 0.13.13, an empty `UV_PYTHON_INSTALL_DIR` and
   `UV_PYTHON_PREFERENCE=only-managed`: `uv run --offline features/auth/auth.py --help` stopped with
   `No interpreter found for Python 3.15 in virtual environments or managed installations`.
+  `tools/uv/update.bash` now runs `uv python install --project` on the repo, so a Mac that has
+  run `u` once has it. A fresh Mac before its first `u` still does not.
 - *Measured (2026-10-19):* uv 0.13.2 downloads Python from `releases.astral.sh`, not from PyPI or
   the package index set in `~/.config/uv/uv.toml`. This was measured on a personal machine with no
   `uv.toml`.
