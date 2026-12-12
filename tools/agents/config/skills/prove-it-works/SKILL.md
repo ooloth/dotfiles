@@ -74,8 +74,7 @@ How you gather the proof is yours to decide. What you return must meet this bar:
 - **A value meant not to exist is shown not to exist before a step relies on it,** such as a
   misspelled login, an unknown ID or a host nobody owns, by the outside system's own answer, such
   as `gh api users/<login>` returning 404. A plausible typo can be someone's real name, and the
-  step then proves nothing. Seen 2026-12-06 in hub, where the test login `alcie` turned out to be a
-  real account, so the check under test rightly reported nothing.
+  step then proves nothing.
 - **What an app shows is observed in the app itself,** never inferred from server or internal
   state. A claim about what a browser page, a native app such as Rex, or a terminal UI shows is
   proven by the app's own screen, its own log lines or its direct output, saved in the same folder.

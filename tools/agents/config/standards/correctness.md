@@ -156,9 +156,7 @@ that can drift.
 Overriding or reimplementing one step of a library's behaviour to change one detail, such as how an
 error is mapped, can drop what that step also did, such as a lock, a rate limit or a cache rule, and
 nothing fails to show it. So the replacement calls the library's own method for everything it does
-not mean to change, or the change records which guarantee it drops and what now provides it. Seen
-in a work repo: a JWT key lookup rewritten to change one error mapping lost the library's 30-second
-refetch cooldown, so any caller could make the server fetch its key set once per request.
+not mean to change, or the change records which guarantee it drops and what now provides it.
 
 ## Consider
 

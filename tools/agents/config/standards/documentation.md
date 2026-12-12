@@ -87,10 +87,20 @@ mechanism that makes the rule matter is what carries the weight, so that is
 what is written. "A refusal here is the signal, not an obstacle" survives; an
 account of the day somebody routed around it does not.
 
+Standards, skills and agent instructions are phrased canonically: each rule says
+what holds and the mechanism that makes it matter, in terms that stay true
+whichever repo, session or tool version a reader brings. Nothing is appended to
+it as proof, such as a "Seen" note, a date it was observed, a measurement from
+one system, or an example drawn from a particular repo or person. Every rule
+exists because a gap or a violation was observed, so naming the observation
+tells a reader nothing the rule does not already imply.
+
 **A date that says when a source was read stays, and a date that says when work happened goes.**
 "Read 2026-09-12" tells a reader how current a fact is and so whether to trust it. "Corrected on
 2026-09-12" tells them about a session they were not in. The two look alike and only one survives. A
-measurement's date is the first kind: it says when the figure was read.
+measurement's date is the first kind: it says when the figure was read. This covers a fact a doc
+records, such as a figure or a vendor's current behaviour, never a rule: a rule takes no date, as
+the Must on stating a rule without its incident says.
 
 **History survives only as a forward-facing instruction.**
 Where a reader lacking context would do the wrong thing, such as deleting a guard, what ships is the

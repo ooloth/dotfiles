@@ -46,21 +46,27 @@ tests) — that belongs to `/design`, which runs after the user approves the app
    names a symptom. Prefer an option that fixes the cause when it is within reach, and put a
    cause-level fix outside this ticket's scope under **Deferred**. Run `git log` and `git blame` on
    the lines an option would change, to tell a slip from a choice someone made on purpose.
-5. Find out what the simplest fix would break by running it, not only by reading it. In a copy of
+5. Keep the approach to this ticket's work. Work another ticket owns, such as a decision record, a
+   doc update or a cleanup, never becomes a step or a PR in this approach. Where this ticket needs
+   something from another ticket, the approach names that ticket under **Constraints** and says
+   whether what this ticket needs from it already holds, such as a name another ticket has already
+   fixed, so a dependency already met adds no step. Bringing the other ticket's work forward is the
+   user's decision, made after they are told which ticket it belongs to.
+6. Find out what the simplest fix would break by running it, not only by reading it. In a copy of
    the repo under `mktemp -d`, apply the most obvious fix the ticket suggests, then run every path
    that fix can reach, with external tools replaced by stubs that succeed and then fail. Compare
    each result with today's. A path whose result changes in a way the ticket did not ask for is a
    risk the approach must cover. Never edit the repo itself, and delete the copy when done.
-6. Run once every call to another program that an option you might recommend depends on: a CLI
+7. Run once every call to another program that an option you might recommend depends on: a CLI
    command, an API method, an action in another app. A stub shows what the code does with an
    answer, never whether the real program gives one. Use arguments that change nothing, such as an
    ID that does not exist or the value already in place, and read what comes back. A refusal for a
    permission, a setting or a missing feature is a constraint on the options, found before the user
    approves one rather than after. Where no call that changes nothing exists, the approach lists the
    call under assumptions.
-7. If the idea seems stale or poorly matched to the current codebase, investigate enough to help the
+8. If the idea seems stale or poorly matched to the current codebase, investigate enough to help the
    user decide whether to redefine, defer, or skip it.
-8. Facts are your job, not the user's — dispatch subagents to find them. Ask the user only what
+9. Facts are your job, not the user's — dispatch subagents to find them. Ask the user only what
    blocks a correct approach decision, and batch those into one numbered round with a recommended
    answer for each rather than drip-feeding one question per turn. Don't ask about anything still
    gated on a question you haven't gotten an answer to yet. For a two-way-door decision, derive a

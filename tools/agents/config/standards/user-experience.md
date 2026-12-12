@@ -64,8 +64,6 @@ that opens detail for the current selection shows figures that disagree with the
 clicked, or none at all. So the part disables the actions that would use the new selection until
 its answer arrives. It also draws itself as of the selection its answer was for, its columns
 included, which the code keeps beside the answer rather than reading from the current selection.
-Seen 2026-12-07 in a work dashboard, where a click on a dimmed user row opened that user's counts
-for the newly chosen range.
 
 ## Consider
 

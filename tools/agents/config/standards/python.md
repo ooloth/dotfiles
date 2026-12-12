@@ -113,19 +113,15 @@ even when the frame is empty. A Series built from a Python list, `pd.Series([Tru
 a default `RangeIndex`, so indexing a frame whose index holds other labels, such as one read from a
 parquet file that stores its index, raises `IndexingError`. On an empty frame that Series is
 `object` dtype, which pandas 2 reads as a column selection, so the result has no columns. It also
-builds one Python object per row: 437 ms on an 8.4M-row table, against 0.1 ms. A positional numpy
-mask, such as `np.zeros(len(df), dtype=bool)`, selects by position and is outside this rule. Seen in
-a work repo, where the timing came from a production-sized table and both errors were reproduced
-locally.
+builds one Python object per row. A positional numpy mask, such as `np.zeros(len(df), dtype=bool)`,
+selects by position and is outside this rule.
 
 **A run against a deliberate break writes no bytecode cache.**
 Python reuses a cached `.pyc` when the source file's size and whole-second modification time match
 what the cache recorded. A break that swaps text for text of the same length, run and restored
 within the same second, leaves the cache holding the broken code, so the run after the restore
 still fails, or a later break appears to pass. So a run that breaks code on purpose sets
-`PYTHONDONTWRITEBYTECODE=1`, or clears `__pycache__` after restoring it. Seen 2026-11-30 in a work
-repo, where restoring `"_("` over a same-length break left four tests failing against the restored
-code.
+`PYTHONDONTWRITEBYTECODE=1`, or clears `__pycache__` after restoring it.
 
 **A package that checks its invariants with `assert` refuses to import when assertions are
 stripped.**

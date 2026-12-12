@@ -49,8 +49,6 @@ a marker whenever an environment variable is set, so reading the test does not s
 on a developer's machine, where that variable is unset, runs it. So the change records CI's own
 report of each new test, such as the runner's result line for it or a skip count that did not grow
 against the previous build. A test meant to run only somewhere else says where it runs and why.
-Seen 2026-12-08 in a work repo, where a new test was marked with a marker that a shared hook skips
-whenever CI sets `CI=true`, so every CI run skipped it while every local run passed it.
 
 **Critical paths have test coverage.**
 Paths where a failure does harm, such as authentication, payments or data integrity, are tested. The
@@ -215,9 +213,7 @@ the same process is killed by SIGTERM's default action, so the check passes whet
 handler exists, and the pod then waits out its grace period on every stop. So the check starts the
 process with SIGTERM ignored, a setting the process keeps across exec and replaces with any handler
 it installs, or runs it as PID 1 of a namespace of its own. A process that keeps an ignored setting
-it inherits, rather than installing its handler whatever the setting, needs the second. Seen
-2026-12-02 in a work repo, where a smoke test passed a server whose uvicorn handler was blocked,
-and that server took a pod's whole grace period to stop.
+it inherits, rather than installing its handler whatever the setting, needs the second.
 
 ## Consider
 

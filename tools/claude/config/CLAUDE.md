@@ -141,6 +141,12 @@ meaning: a yes/no question, or a choice between lettered options with your recom
 named, which "yes" accepts. A response that asks numbered questions contains no other numbered
 list, because the terminal continues an earlier list's numbering into the questions.
 
+**A question that would start another ticket's work says so.** When the session's work is on a
+ticket, a question or proposal whose yes would start work another ticket owns names that ticket in
+the question, as in "(outside MAPS-467: MAPS-478)", and work no ticket owns that the session's
+ticket does not need is marked "(outside MAPS-467)". A yes to an unmarked question approves only
+work on the session's ticket.
+
 If your thinking later leads you to modify the approved plan (e.g. want to make new design
 decisions), triage the change as the next paragraph describes. One that holds a test stops for
 discussion. One that holds none is made, and called out at the end of the implementation in the
@@ -231,8 +237,7 @@ agent is fine and often better, since they share the reading.
 **Give every subagent its own scratch folder.** Parallel subagents share the session's scratchpad,
 so two of them that pick the same file name overwrite each other's work, and neither can tell. Tell
 each one to write scratch files only in a folder it creates with `mktemp -d`, or name a separate
-folder for each in its prompt. Seen 2026-11-08: two backlog reviewers wrote to the same
-`issues.txt`, and one read the other's tickets before it noticed.
+folder for each in its prompt.
 
 ## Validate What Subagents Tell You, Immediately
 
@@ -379,7 +384,12 @@ Draft PR", which the last item below covers:
 
 A choice that something else will be built on, or that an open question could reverse, is never
 settled in a comment: it goes through the project's decision process, and the comment links the
-result. Everything a comment links exists where its reader can open it before the comment is
+result. That record is this ticket's work only when this ticket owns the decision. When another
+ticket owns it, the session names that ticket and says whether this ticket can go ahead without the
+record, and it does none of that ticket's work unless the user, told whose work it is, approves it.
+When another ticket owns a decision this ticket's work is built on and has not recorded it yet, the
+comment names that ticket and the choice the work assumes, and the work goes ahead without waiting
+for the record. Everything a comment links exists where its reader can open it before the comment is
 posted, so a record the work adds is committed and pushed first. A record already on the default
 branch is linked there. One added by this work is linked by a permalink to the commit that added it
 (`blob/<sha>/<path>`), because on a feature branch the default branch will not have it until the
@@ -584,12 +594,19 @@ default branch to land it, for the reason Shell gives.
 
 In a repo that ships through PRs, I review code at the draft PR, not at each commit. A repo ships
 through PRs unless its own instructions say work is committed straight to the default branch. Start
-the work on a feature branch, in a worktree of its own beside the repo: from the repo,
-`git worktree add ../<repo>-<ticket> -b <branch> origin/<default>`. Another session can switch a
-shared checkout's branch at any time, and your next commit then lands on its branch. Then move the
-session into that worktree with `EnterWorktree`, passing its path, so the session works from the
-worktree and never from the shared checkout. Once I approve a task's approach and design, carry it
-to a draft PR without stopping for me in between:
+the work on a feature branch, in a worktree of its own under the repo's `.claude/worktrees/`. From
+the repo, run `git check-ignore -q .claude/worktrees/x`, and when it fails, add
+`/.claude/worktrees/` to the file `git rev-parse --git-path info/exclude` prints. Then run
+`git worktree add .claude/worktrees/<ticket> -b <branch> origin/<default>`. Another session can
+switch a shared checkout's branch at any time, and your next commit then lands on its branch. Then
+move the session into that worktree with `EnterWorktree`, passing its path, so the session works
+from the worktree and never from the shared checkout. Claude Code enters a path under
+`.claude/worktrees/` without asking and asks before entering any other. A worktree that only runs a
+check against some commit, such as a review's base and head, stays in a `mktemp -d` folder and is
+never entered, because none of the session's work is in it. A review that goes on to fix what it
+found makes those fixes in a worktree of the PR's branch under `.claude/worktrees/`, entered like
+any other work. Once I approve a task's approach and design, carry it to a draft PR without
+stopping for me in between:
 
 1. **Commit each slice** via `/commit` once the project's checks pass and `prove-it-works` has
    reported on the slice's claim. No signal is needed.
@@ -707,7 +724,7 @@ mechanism that fits, in this order, because they decay at different rates:
    on anyone reading anything. The standards already prefer this wherever a rule could be executed.
 2. **A scan in a review skill or `wrap-up-codebase`**, where catching it needs judgement rather
    than a lookup: a stale claim, a decision nobody argued, a promise nothing enforces. Say what to
-   look for and name where it has actually occurred.
+   look for.
 3. **A written rule**, last, because it holds only while somebody remembers it.
 
 **Whichever mechanism you pick, verify it by replaying the failing input through a fresh agent.**
@@ -723,6 +740,7 @@ Skip and say nothing if execution went smoothly.
 ## Available CLI Tools
 
 - `gh` - NEVER run a `gh` command without first invoking the `use-gh` skill
+- `gcloud` - NEVER run a `gcloud` command without first invoking the `use-gcloud` skill
 - `rex` - NEVER run a `rex` command, or start a Claude Code session in another Rex tab or pane,
   without first invoking the `use-rex` skill
 - `orca` - NEVER run an `orca` command without first invoking the `use-orca` skill. When
@@ -782,9 +800,8 @@ Skip and say nothing if execution went smoothly.
   `scripts/rebuild_stacked.py`, giving the base PR's final head.
 - Put scratch work (spikes, throwaway repos, proofs of concept) in a directory from `mktemp -d`,
   never in bare `/tmp`. On macOS that directory is under `$TMPDIR`, which `dirhelper` cleans at
-  03:35 every day, deleting files it judges older than 3 days; on 2026-11-28 it deleted the `.py`
-  files of a spike's venv mid-run. Work that may run overnight, or that a later session will reuse,
-  goes in a directory from
+  03:35 every day, deleting files it judges older than 3 days, even mid-run. Work that may run
+  overnight, or that a later session will reuse, goes in a directory from
   `mkdir -p ~/.cache/claude-scratch && mktemp -d ~/.cache/claude-scratch/work.XXXXXX` instead,
   deleted when the work is done.
 - I cannot open your scratchpad. Paste anything I must read or approve into the reply. Never tell
@@ -794,14 +811,6 @@ Skip and say nothing if execution went smoothly.
   Text written before a tool call can be hidden from me.
 - Never start a background process with `&` or `nohup`. Run it in a tmux window, or start, check
   and stop it within one Bash command.
-- The Bash tool runs zsh, not bash. Unquoted variables are not split into words (`cmd $args`,
-  `for x in $list` and `${list//,/ }` each pass one string), `read -a` is `read -A`, and arrays
-  start at 1. A colon and a letter after a variable is a modifier even inside double quotes
-  (with `c=abc`, `"$c:refs/x"` prints `abcefs/x`), so a variable followed by a colon is always
-  written in braces: `git push origin "${sha}:refs/heads/x"`. Lowercase `path` is tied to `PATH`,
-  so a variable named `path`, such as `for path in a b`, empties `PATH` and every later command in
-  that shell is "command not found"; name it something else, such as `endpoint`. Seen 2026-12-02.
-  Run anything written for bash inside `bash -c '…'`.
 - For anything a browser shows, delegate to `browser-automation-agent`. It brings its own
   Playwright tools; the main session has none.
 - To edit Claude's own config (this file, skills, agents, settings), use the Edit tool on the real
