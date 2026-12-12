@@ -53,7 +53,7 @@ Python before `u` first runs, or the ported scripts turn out to share no code.
 ## Also update
 
 - [x] what is still open is split into the two questions named above
-- [ ] `CONTRIBUTING.md` describes the project's commands once it exists
+- [x] `CONTRIBUTING.md` describes the project's commands once it exists
 
 ## Addendum (2026-11-05) — Python written before the root project exists
 
@@ -63,5 +63,18 @@ as `tools/github/repo_settings.py` and the test files are, and it moves into the
 rest of the repo's scripts when #204 lands. The rejection of single-file uv scripts above
 describes the layout the repo is moving to, not a rule that scripts written before then break.
 
+## Addendum (2026-12-12) — the project exists, and holds only the check tools so far
+
+[#204](https://github.com/ooloth/dotfiles/issues/204) created the root `pyproject.toml` and
+`uv.lock`. They hold only ruff, ty and the packages ty resolves imports from, with no package of
+the repo's own code yet, and
+[decision 018][d018]
+says how the lock is shared. Scripts keep their inline headers and still run on their own, and the
+tests still run outside the project. Whether skill scripts share code through the project, or each
+skill folder stays self-contained, is open on
+[#203](https://github.com/ooloth/dotfiles/issues/203), so the 2026-11-05 addendum's move of scripts
+into the project waits on that answer.
+
 [boot]: ../questions/how-does-a-fresh-mac-get-uv-and-python-before-the-first-script-needs-them.md
 [transition]: ../questions/what-command-starts-the-repos-python.md
+[d018]: 018-the-uv-project-names-pypi-and-the-checks-start-it-with-locked.md

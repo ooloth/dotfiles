@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-25
+updated: 2026-12-12
 update_when: the check runs on a newly issued work laptop, or #127 starts
 decays: slow
 status: open
@@ -58,6 +58,13 @@ None written yet.
 
 Nothing here is settled until it graduates into a decision record.
 
+- *Sourced (2026-12-12):* every script header now requires Python 3.15, and the root
+  `pyproject.toml` sets `python-preference = "only-managed"`, so the Python a fresh Mac needs is a
+  uv-managed 3.15, not 3.11 or a Homebrew Python. The scripts started with `uv run --offline`, such
+  as `auth`, `secret` and `provider_switch.py`, stop on a machine with no managed 3.15 installed.
+  *Measured (2026-12-12)* with uv 0.13.13, an empty `UV_PYTHON_INSTALL_DIR` and
+  `UV_PYTHON_PREFERENCE=only-managed`: `uv run --offline features/auth/auth.py --help` stopped with
+  `No interpreter found for Python 3.15 in virtual environments or managed installations`.
 - *Measured (2026-10-19):* uv 0.13.2 downloads Python from `releases.astral.sh`, not from PyPI or
   the package index set in `~/.config/uv/uv.toml`. This was measured on a personal machine with no
   `uv.toml`.

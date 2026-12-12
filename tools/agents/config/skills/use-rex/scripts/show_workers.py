@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = []
 # ///
 """Print every recorded worker's state now, one JSON line each, for an orchestrator to read before
@@ -39,14 +39,12 @@ def main() -> int:
         age = round(time.time() - transcript.stat().st_mtime) if transcript else None
         state = describe(current_state(worker))
         print(
-            json.dumps(
-                {
-                    "name": worker.name,
-                    "label": worker.label,
-                    "state": state,
-                    "transcript_age_s": age,
-                }
-            )
+            json.dumps({
+                "name": worker.name,
+                "label": worker.label,
+                "state": state,
+                "transcript_age_s": age,
+            })
         )
     return 0
 

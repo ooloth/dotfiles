@@ -37,16 +37,12 @@ COMMAND = "gh api repos/octo/widgets/dependabot/alerts?state=open&per_page=100 -
 alerts = st.fixed_dictionaries(
     {"number": st.integers(min_value=1), "state": st.just("open")},
     optional={
-        "dependency": st.fixed_dictionaries(
-            {
-                "package": st.fixed_dictionaries(
-                    {
-                        "ecosystem": st.sampled_from(["npm", "pip", "rust"]),
-                        "name": st.text(min_size=1),
-                    }
-                )
-            }
-        )
+        "dependency": st.fixed_dictionaries({
+            "package": st.fixed_dictionaries({
+                "ecosystem": st.sampled_from(["npm", "pip", "rust"]),
+                "name": st.text(min_size=1),
+            })
+        })
     },
 )
 pages = st.lists(st.lists(alerts, max_size=5), max_size=4)

@@ -15,6 +15,7 @@ tools/agents/config/skills/orchestration/
 
 # Mine
 .cache
+.venv/
 .secrets
 private.env
 tools/homebrew/Brewfile.generated

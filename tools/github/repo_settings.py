@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = ["pydantic>=2,<3"]
 # ///
 """Report how each of my repos' security settings differ from one baseline, or apply it.
@@ -36,7 +36,7 @@ import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
-from typing import Generic, Literal, NewType, TypeVar, assert_never
+from typing import Literal, NewType, assert_never
 
 from pydantic import BaseModel, ValidationError
 
@@ -45,17 +45,14 @@ OWNER = "ooloth"
 RepoName = NewType("RepoName", str)
 """A repo as `owner/name`."""
 
-T = TypeVar("T")
-E = TypeVar("E")
-
 
 @dataclass(frozen=True)
-class Ok(Generic[T]):
+class Ok[T]:
     value: T
 
 
 @dataclass(frozen=True)
-class Err(Generic[E]):
+class Err[E]:
     error: E
 
 
@@ -85,14 +82,12 @@ class Setting(Enum):
     DELETE_BRANCH = "head branches deleted on merge"
 
 
-PUBLIC_ONLY = frozenset(
-    {
-        Setting.SECRET_SCANNING,
-        Setting.PUSH_PROTECTION,
-        Setting.PRIVATE_REPORTING,
-        Setting.AUTO_MERGE,
-    }
-)
+PUBLIC_ONLY = frozenset({
+    Setting.SECRET_SCANNING,
+    Setting.PUSH_PROTECTION,
+    Setting.PRIVATE_REPORTING,
+    Setting.AUTO_MERGE,
+})
 """Settings a private repo on the free plan cannot have."""
 
 
@@ -275,10 +270,8 @@ class Gh:
 
 # --- Reading ----------------------------------------------------------------------------------
 
-M = TypeVar("M", bound=BaseModel)
 
-
-def _parsed(gh: Gh, path: str, model: type[M]) -> Ok[M] | Err[GhFailure]:
+def _parsed[M: BaseModel](gh: Gh, path: str, model: type[M]) -> Ok[M] | Err[GhFailure]:
     match gh.api("GET", path):
         case Ok(value=text):
             try:

@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = []
 # ///
 """Start a Claude Code worker in a Rex tab that reports back to the session running this script.
@@ -191,7 +191,7 @@ def start(request: StartRequest) -> Worker | Refusal:
                 window=WindowId(tab["window_id"]),
                 block=BlockId(tab["block_ids"][0]),
             )
-        except (json.JSONDecodeError, KeyError, IndexError, TypeError):
+        except json.JSONDecodeError, KeyError, IndexError, TypeError:
             return Refusal(
                 f"{may_be_running} The launcher printed no tab and pane: "
                 f"{launched.stdout.strip()[:200]!r}"

@@ -1,6 +1,6 @@
 ---
-updated: 2026-12-06
-update_when: a command is tried on #206's link steps, or #204's design resumes
+updated: 2026-12-12
+update_when: a command is tried on #206's link steps
 decays: slow
 status: open
 ---
@@ -26,9 +26,10 @@ Amp orbs running `scripts/check.bash` on Debian, and the instruction in
 of the port picks its own, and a start that rewrites `uv.lock`, needs the network, or runs code
 from the caller's directory goes unnoticed until it misbehaves.
 
-#204, which creates `pyproject.toml` and `uv.lock`, waits on this answer, because the answer
-decides how the project is packaged and how `uv.lock` is shared between this repo's machines. Its
-design had reached the findings recorded below when it stopped.
+How `uv.lock` is shared between this repo's machines is settled by [decision 018][d018]: the project
+names PyPI as its index and the checks start it with `--locked`. #204 created the project with only
+the check tools in it, so how the project is packaged, and the command that starts the repo's own
+code, are still open here.
 
 ## What would settle it
 
@@ -51,9 +52,8 @@ does not use it.
 
 ## Resolves into
 
-A decision record in `../decisions/` naming the command that starts the repo's Python, how
-`uv.lock` is shared between machines, and the check that every caller uses the command. If the
-chosen option commits no lock, decision 008, which commits one `uv.lock`, is superseded too.
+A decision record in `../decisions/` naming the command that starts the repo's Python and the
+check that every caller uses the command. Its lock flag follows decision 018.
 
 ## Source
 
@@ -85,12 +85,12 @@ How the command starts the code:
 - **`"$DOTFILES/.venv/bin/python"` directly.** About 6 ms faster per start. It never checks
   `uv.lock`, and it fails on a machine where the `.venv` has not been created yet.
 
-How `uv.lock` is shared. Both options that share a lock download from PyPI on the work laptop,
-because `uv.lock` records each file's `files.pythonhosted.org` URL and an install fetches that URL
-whichever index the machine's config names. Only committing no lock keeps the work laptop on its
-managed index. Under either shared-lock option, an internal package added later would resolve its
-name from public PyPI, which is why the maintainer's permission covers only public packages (see
-Findings).
+How `uv.lock` is shared, kept as it stood before decision 018 chose the project index. Both options
+that share a lock download from PyPI on the work laptop, because `uv.lock` records each file's
+`files.pythonhosted.org` URL and an install fetches that URL whichever index the machine's config
+names. Only committing no lock keeps the work laptop on its managed index. Under either shared-lock
+option, an internal package added later would resolve its name from public PyPI, which is why the
+maintainer's permission covers only public packages (see Findings).
 
 - **Start with `--frozen`, and catch a stale lock in CI with `uv lock --check`.** A start with no
   runtime dependencies installs nothing. `check` on the work laptop installs ruff, ty and pytest
@@ -244,3 +244,4 @@ Nothing here is settled until it graduates into a decision record. Every *Measur
   links.
 
 [boot]: how-does-a-fresh-mac-get-uv-and-python-before-the-first-script-needs-them.md
+[d018]: ../decisions/018-the-uv-project-names-pypi-and-the-checks-start-it-with-locked.md

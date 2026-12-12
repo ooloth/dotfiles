@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # ///
 """Tests for tools/docker/update.bash, which `u` runs to say when Docker could free space.
 
@@ -17,6 +17,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+from dataclasses import dataclass
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent.parent.parent
@@ -32,12 +33,12 @@ esac
 """
 
 
+@dataclass(frozen=True)
 class Run:
-    def __init__(self, output: str, code: int, seconds: float, calls: list[str]) -> None:
-        self.output = output
-        self.code = code
-        self.seconds = seconds
-        self.calls = calls
+    output: str
+    code: int
+    seconds: float
+    calls: list[str]
 
 
 def run(*, rows: list[tuple[str, str]] | None = None, mode: str = "df", docker: bool = True) -> Run:

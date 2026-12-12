@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = ["pytest", "hypothesis", "pydantic>=2,<3"]
 # ///
 """Tests for tools/github/repo_settings.py.
@@ -206,28 +206,29 @@ def repo_answers(repo: str, visibility: str, *, alerts_on: bool) -> dict[str, ob
     false."""
     public = visibility == "public"
     answers: dict[str, object] = {
-        f"GET repos/{repo}": ok(
-            {
-                "visibility": visibility,
-                "allow_auto_merge": True,
-                "delete_branch_on_merge": True,
-                "security_and_analysis": (
-                    {
-                        "secret_scanning": {"status": "enabled"},
-                        "secret_scanning_push_protection": {"status": "enabled"},
-                    }
-                    if public
-                    else None
-                ),
-            }
-        ),
+        f"GET repos/{repo}": ok({
+            "visibility": visibility,
+            "allow_auto_merge": True,
+            "delete_branch_on_merge": True,
+            "security_and_analysis": (
+                {
+                    "secret_scanning": {"status": "enabled"},
+                    "secret_scanning_push_protection": {"status": "enabled"},
+                }
+                if public
+                else None
+            ),
+        }),
         f"GET repos/{repo}/automated-security-fixes": ok({"enabled": True, "paused": False}),
-        f"GET repos/{repo}/actions/permissions": ok(
-            {"enabled": True, "allowed_actions": "all", "sha_pinning_required": True}
-        ),
-        f"GET repos/{repo}/actions/permissions/workflow": ok(
-            {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": False}
-        ),
+        f"GET repos/{repo}/actions/permissions": ok({
+            "enabled": True,
+            "allowed_actions": "all",
+            "sha_pinning_required": True,
+        }),
+        f"GET repos/{repo}/actions/permissions/workflow": ok({
+            "default_workflow_permissions": "read",
+            "can_approve_pull_request_reviews": False,
+        }),
     }
     if alerts_on:
         answers[f"GET repos/{repo}/vulnerability-alerts"] = {"status": 204, "body": ""}

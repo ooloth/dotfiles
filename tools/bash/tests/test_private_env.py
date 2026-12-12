@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # ///
 """Tests for tools/bash/private-env.bash, which exports this machine's private values from the
 ignored private.env, and for tools/bash/utils.bash, which loads them for a script started outside a

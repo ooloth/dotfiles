@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = ["hypothesis"]
 # ///
 """Tests for tools/claude/cc.bash, which starts Claude Code in a permission mode, after the work

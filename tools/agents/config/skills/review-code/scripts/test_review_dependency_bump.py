@@ -118,16 +118,14 @@ def audit(*advisories: tuple[str, int, str] | tuple[str, int, str, str]) -> dict
         vuln = vulns.setdefault(
             name, {"name": name, "severity": "high", "via": [], "nodes": [f"node_modules/{name}"]}
         )
-        vuln["via"].append(
-            {
-                "source": source,
-                "name": name,
-                "title": f"Advisory {ghsa}",
-                "url": f"https://github.com/advisories/{ghsa}",
-                "severity": "high",
-                "range": rng,
-            }
-        )
+        vuln["via"].append({
+            "source": source,
+            "name": name,
+            "title": f"Advisory {ghsa}",
+            "url": f"https://github.com/advisories/{ghsa}",
+            "severity": "high",
+            "range": rng,
+        })
     return {"auditReportVersion": 2, "vulnerabilities": vulns}
 
 
@@ -248,20 +246,18 @@ def uv_audit(*vulnerabilities: tuple[str, str, str] | tuple[str, str, str, list[
     """uv audit JSON for (package, version, id[, aliases]) tuples."""
     entries = []
     for name, version, id_, *rest in vulnerabilities:
-        entries.append(
-            {
-                "dependency": {"name": name, "version": version},
-                "id": id_,
-                "display_id": id_,
-                "aliases": rest[0] if rest else [],
-                "summary": f"Advisory {id_}",
-                "description": "",
-                "link": f"https://osv.dev/vulnerability/{id_}",
-                "fix_versions": ["1.0.1"],
-                "published": LONG_AGO,
-                "modified": LONG_AGO,
-            }
-        )
+        entries.append({
+            "dependency": {"name": name, "version": version},
+            "id": id_,
+            "display_id": id_,
+            "aliases": rest[0] if rest else [],
+            "summary": f"Advisory {id_}",
+            "description": "",
+            "link": f"https://osv.dev/vulnerability/{id_}",
+            "fix_versions": ["1.0.1"],
+            "published": LONG_AGO,
+            "modified": LONG_AGO,
+        })
     return {
         "schema": {"version": "preview"},
         "summary": {"audited_packages": 4, "vulnerabilities": len(entries), "adverse_statuses": 0},
@@ -330,9 +326,10 @@ class Scenario:
 
         missing = {"stderr": "gh: Not Found (HTTP 404)\n", "code": 1}
         table = {
-            f"pr view {PR} -R {REPO} --json baseRefName,headRefOid": ok(
-                {"baseRefName": "trunk", "headRefOid": HEAD}
-            ),
+            f"pr view {PR} -R {REPO} --json baseRefName,headRefOid": ok({
+                "baseRefName": "trunk",
+                "headRefOid": HEAD,
+            }),
             f"api --paginate repos/{REPO}/pulls/{PR}/files -q .[].filename": ok(
                 "".join(f"{f}\n" for f in self.files)
             ),
@@ -622,15 +619,14 @@ def test_an_entry_that_never_recorded_a_hash_or_url_is_reported_without_a_flag(
 
 
 def test_an_entry_altered_without_a_version_change_is_flagged(s: Scenario) -> None:
-    s.base_lock = lockfile(
-        {"node_modules/pkg": entry("1.0.0"), "node_modules/other": entry("2.0.0")}
-    )
-    s.head_lock = lockfile(
-        {
-            "node_modules/pkg": entry("1.0.1"),
-            "node_modules/other": entry("2.0.0", integrity="sha512-swapped"),
-        }
-    )
+    s.base_lock = lockfile({
+        "node_modules/pkg": entry("1.0.0"),
+        "node_modules/other": entry("2.0.0"),
+    })
+    s.head_lock = lockfile({
+        "node_modules/pkg": entry("1.0.1"),
+        "node_modules/other": entry("2.0.0", integrity="sha512-swapped"),
+    })
     result = s.run()
     assert_flagged(result, "altered-entry")
     assert "node_modules/other" in result.stdout
@@ -638,9 +634,10 @@ def test_an_entry_altered_without_a_version_change_is_flagged(s: Scenario) -> No
 
 
 def test_added_and_removed_entries_are_listed(s: Scenario) -> None:
-    s.base_lock = lockfile(
-        {"node_modules/pkg": entry("1.0.0"), "node_modules/gone": entry("1.0.0")}
-    )
+    s.base_lock = lockfile({
+        "node_modules/pkg": entry("1.0.0"),
+        "node_modules/gone": entry("1.0.0"),
+    })
     s.head_lock = lockfile({"node_modules/pkg": entry("1.0.1"), "node_modules/new": entry("3.0.0")})
     result = s.run()
     assert "- FLAG added-entry: node_modules/new 3.0.0" in result.stdout
@@ -860,14 +857,12 @@ def test_a_locked_hash_that_differs_from_pypi_is_flagged(u: Scenario) -> None:
 
 
 def test_a_locked_file_pypi_does_not_list_is_flagged(u: Scenario) -> None:
-    lib(u.uv_head)["wheels"].append(
-        {
-            "url": "https://files.pythonhosted.org/packages/ab/lib-1.0.1-extra.whl",
-            "hash": "sha256:x",
-            "size": 1,
-            "upload-time": LONG_AGO,
-        }
-    )
+    lib(u.uv_head)["wheels"].append({
+        "url": "https://files.pythonhosted.org/packages/ab/lib-1.0.1-extra.whl",
+        "hash": "sha256:x",
+        "size": 1,
+        "upload-time": LONG_AGO,
+    })
     result = u.run()
     assert_flagged(result, "hashes")
     assert "lib-1.0.1-extra.whl" in result.stdout

@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = []
 # ///
 """Ready a worktree and a Rex tab where review-pr-comments-converge answers a pull request's feedback.
@@ -247,7 +247,7 @@ def open_labels() -> list[str] | None:
             if windows.returncode != 0:
                 return None
             labels += [window["label"] for window in json.loads(windows.stdout)["windows"]]
-    except (json.JSONDecodeError, KeyError, TypeError):
+    except json.JSONDecodeError, KeyError, TypeError:
         return None
     return labels
 
@@ -266,7 +266,7 @@ def launch(clone: Clone, target: PrTarget, worktree: Worktree) -> Tab:
             opened = json.loads(result.stdout)
             if opened.get("window_id") and opened.get("block_ids") and opened.get("session_id"):
                 tab = Tab(pane=opened["block_ids"][0], session=opened["session_id"])
-        except (json.JSONDecodeError, AttributeError, TypeError):
+        except json.JSONDecodeError, AttributeError, TypeError:
             tab = None
     if tab:
         return tab

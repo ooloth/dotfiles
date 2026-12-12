@@ -6,11 +6,11 @@
 # Python: ruff format, with rules from ruff.toml at the root. ruff discovers ruff.toml itself
 # rather than being handed it, because --config resolves the archive exclude against the working
 # directory and would check the archive from anywhere but the root. ruff exits 0 when it finds no
-# Python files, so this fails first if there are none.
+# Python files, so this fails first if there are none. ruff comes from the repo's uv project, at
+# the version uv.lock pins, and --locked fails when uv.lock is out of step with pyproject.toml.
 set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-source "${DOTFILES}/scripts/checks/versions.bash"
 cd "${DOTFILES}"
 
 if [[ -z "$(find . -name '*.py' -not -path '*/__pycache__/*' -print -quit)" ]]; then
@@ -19,4 +19,4 @@ if [[ -z "$(find . -name '*.py' -not -path '*/__pycache__/*' -print -quit)" ]]; 
 fi
 
 echo "== ruff format --check"
-uv run --quiet --with "ruff==${RUFF_VERSION}" ruff format --check .
+uv run --quiet --locked ruff format --check .

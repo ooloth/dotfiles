@@ -1,15 +1,17 @@
-# Keeps the SHA-pinned actions in .github/workflows current.
+# Keeps the SHA-pinned actions in .github/workflows and the repo's uv project (pyproject.toml and
+# uv.lock) current.
 #
 # Version updates arrive at most monthly, and only for releases at least 7 days old, so a
 # compromised release has time to be found and pulled. Minor and patch updates are grouped into
 # one PR. Majors open as their own PRs, so one breaking upgrade cannot block the rest, and the PR
 # limit leaves room for them beside the group. GitHub raises no security alerts for actions pinned
 # to a SHA, so there is no security-update group, and fixes to actions arrive as version updates.
+# The uv project's security updates get a group of their own, taking every update type, because
+# security updates ignore the version-update groups.
 #
-# Dependabot covers only the actions. It does not read the ruff and ty versions pinned in
-# scripts/checks/versions.bash or the dependencies in each uv script's inline header, so those are
-# updated by hand. The pyproject.toml under @archive belongs to an archived skill, so no pip or uv
-# entry covers it.
+# Dependabot does not read the dependencies in each uv script's inline header, so those are updated
+# by hand. The pyproject.toml under @archive belongs to an archived skill, and the uv entry looks
+# only at the root.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -24,3 +26,18 @@ updates:
         applies-to: version-updates
         patterns: ['*']
         update-types: [minor, patch]
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      python:
+        applies-to: version-updates
+        patterns: ['*']
+        update-types: [minor, patch]
+      python-security:
+        applies-to: security-updates
+        patterns: ['*']

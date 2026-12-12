@@ -92,18 +92,12 @@ NOTES
   echo "wrote $(wc -c <"${guidance}") bytes to ${guidance}"
 }
 
-# Fill uv's cache with ruff, ty, pytest and every test script's inline dependencies, so the first
-# `check` in a new orb doesn't download them. Warm runs only confirm the cache.
+# Build the repo's uv project (ruff, ty and what ty resolves) and fill uv's cache with pytest and
+# every test script's inline dependencies, so the first `check` in a new orb doesn't download them.
+# Warm runs only confirm the cache.
 warm_uv() {
-  # shellcheck source=../scripts/checks/versions.bash
-  source scripts/checks/versions.bash
-  uv run --quiet --with "ruff==${RUFF_VERSION}" ruff --version
-  uv run --quiet --with pytest pytest --version
-  env_dir=".cache/check-types-env"
-  uv venv --quiet --allow-existing "${env_dir}"
-  uv pip install --quiet --python "${env_dir}" "ty==${TY_VERSION}" pytest pyyaml hypothesis \
-    beartype 'markdown-it-py>=4,<5' 'youtube-transcript-api>=1,<2' 'truststore==0.10.5' \
-    'pydantic==2.14.3'
+  uv sync --quiet --locked
+  uv run --quiet --no-project --isolated --with pytest pytest --version
   find tools features scripts -mindepth 3 -maxdepth 3 -path '*/tests/test_*.py' \
     ! -path '*/@new/*' ! -path '*/@archive/*' -print0 |
     xargs -0 -n 1 uv sync --quiet --script
