@@ -10,7 +10,10 @@
 # security updates ignore the version-update groups.
 #
 # Dependabot does not read the dependencies in each uv script's inline header, so those are updated
-# by hand. The pyproject.toml under @archive belongs to an archived skill, and the uv entry looks
+# by hand. The dev group pins pydantic and truststore exactly, to the versions use-jira's
+# fetch_jira_backlog.py header and scripts/checks/tests.bash pin. A PR that bumps either changes
+# only pyproject.toml and uv.lock, so that script's pin test fails until the header and tests.bash
+# take the same version by hand. The pyproject.toml under @archive belongs to an archived skill, and the uv entry looks
 # only at the root.
 version: 2
 updates:
