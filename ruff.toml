@@ -8,9 +8,9 @@ target-version = "py315"
 # cache, as in CI. Preview would hide the warning, but it also turns on formatting and lint rules
 # ruff has not released yet, which can change from one ruff version to the next, so it stays off.
 
-# Archived skills are kept for reference and not maintained. ty.toml excludes every @archive
-# folder, this one included.
-extend-exclude = ["tools/claude/config/@archive"]
+# Archived code is kept for reference and not maintained. A bare name excludes every folder with
+# that name, as ty.toml does.
+extend-exclude = ["@archive"]
 
 [lint]
 select = [

@@ -143,8 +143,8 @@ list, because the terminal continues an earlier list's numbering into the questi
 
 **A question that would start another ticket's work says so.** When the session's work is on a
 ticket, a question or proposal whose yes would start work another ticket owns names that ticket in
-the question, as in "(outside MAPS-467: MAPS-478)", and work no ticket owns that the session's
-ticket does not need is marked "(outside MAPS-467)". A yes to an unmarked question approves only
+the question, as in "(outside PROJ-123: PROJ-456)", and work no ticket owns that the session's
+ticket does not need is marked "(outside PROJ-123)". A yes to an unmarked question approves only
 work on the session's ticket.
 
 If your thinking later leads you to modify the approved plan (e.g. want to make new design
