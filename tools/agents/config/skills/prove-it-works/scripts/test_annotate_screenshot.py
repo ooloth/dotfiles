@@ -451,7 +451,7 @@ def test_headers_go_only_to_the_page_origin(server: FixtureServer, tmp_path: Pat
     assert not any(later)
 
 
-def test_playwright_is_installed_in_the_range_the_script_declares() -> None:
+def test_the_header_playwright_range_matches_the_dev_group() -> None:
     header = SCRIPT.read_text().split("# ///")[1]
     declared = next(part for part in header.split('"') if part.startswith("playwright"))
     repo = Path(__file__).parents[6]

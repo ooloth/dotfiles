@@ -76,7 +76,7 @@ def test_the_script_exits_with_a_message_when_given_no_video_id() -> None:
     assert result.stdout == ""
 
 
-def test_the_test_run_installs_the_range_the_script_declares() -> None:
+def test_the_header_range_matches_the_dev_group() -> None:
     header = re.search(r'"youtube-transcript-api([^"]*)"', SCRIPT.read_text())
     assert header is not None
     dev_group = tomllib.loads((REPO / "pyproject.toml").read_text())["dependency-groups"]["dev"]

@@ -2,7 +2,8 @@
 
 Each test of the check runs the script as a subprocess, on a body written to a temporary file or on
 hook input sent to stdin, so the script stays a single file. The tests of the hook's entry read
-settings.json, and one test compares the dependency range with the check scripts.
+settings.json, and one test compares the script's dependency range with the dev group in the
+repo's pyproject.toml.
 
 Run with: uv run pytest tools/agents/config/skills/use-jira/scripts/test_check_jira_markdown.py
 """
@@ -334,7 +335,7 @@ def test_hook_checks_a_body_with_any_line_ending(newline: str) -> None:
     assert "commentBody:3: code inside bold" in result.stderr, result.stderr
 
 
-def test_dependency_range_matches_the_test_and_type_check_installs() -> None:
+def test_the_header_range_matches_the_dev_group() -> None:
     header = re.search(r'# dependencies = \["([^"]+)"\]', SCRIPT.read_text())
     assert header is not None
     spec = header.group(1)

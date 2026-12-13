@@ -752,7 +752,7 @@ def test_a_rejected_certificate_fails_at_once_and_names_a_tls_inspecting_proxy(
     assert result.files == {}
 
 
-def test_the_pinned_dependencies_match_the_test_and_type_check_installs() -> None:
+def test_the_header_pins_match_the_dev_group() -> None:
     header = re.search(r"# dependencies = \[(.+)\]", SCRIPT.read_text())
     assert header is not None
     specs = re.findall(r'"([^"]+)"', header.group(1))

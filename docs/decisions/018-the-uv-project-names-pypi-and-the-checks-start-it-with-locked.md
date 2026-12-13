@@ -2,6 +2,7 @@
 number: 018
 status: accepted
 date: 2026-12-12
+amended: 2026-12-12
 ---
 
 # 018 — The uv project names PyPI as its index, and the checks start it with `--locked`
@@ -31,11 +32,11 @@ The properties, from the moments a lock is made, read and installed from:
 ## Decision
 
 `pyproject.toml` names PyPI as the project's default index in `[[tool.uv.index]]`, and every check
-that runs a tool from the project, ruff and ty so far, starts it with `uv run --locked`. A project
-setting outranks the work laptop's user-level `uv.toml`, so a lock made there records PyPI (measured
-2026-11-02), and `--locked` holds on every machine: a stale lock stops the first check that runs,
-with uv's hint to run `uv lock`. The lock's `files.pythonhosted.org` URLs install without gcloud's
-credentials (measured 2026-11-02, with them hidden).
+that runs a tool from the project, ruff, ty and pytest so far, starts it with `uv run --locked`. A
+project setting outranks the work laptop's user-level `uv.toml`, so a lock made there records PyPI
+(measured 2026-11-02), and `--locked` holds on every machine: a stale lock stops the first check
+that runs, with uv's hint to run `uv lock`. The lock's `files.pythonhosted.org` URLs install
+without gcloud's credentials (measured 2026-11-02, with them hidden).
 
 Two settings sit in `pyproject.toml` for the same reason. `exclude-newer = "7 days"` refuses
 packages uploaded in the last seven days, so a compromised release is likely pulled before a lock
@@ -82,6 +83,9 @@ variable, or work here moves to pull requests.
 - [x] `CONTRIBUTING.md` says ruff and ty install from PyPI on a work laptop
 
 ## Addendum (2026-12-12) — where the project's settings reach
+
+> Since decision 001's 2026-12-12 addendum, the tests run in the project itself rather than with
+> `--no-project --isolated`, so these settings reach them as the project's own.
 
 uv applies `[tool.uv]` from the `pyproject.toml` above a script's own path, whatever directory it
 starts from. So PyPI as the index, the 7-day hold and `only-managed` reach every file under the
