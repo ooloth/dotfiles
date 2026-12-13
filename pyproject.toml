@@ -31,7 +31,7 @@ dev = [
     "markdown-it-py>=4,<5",
     "packaging",
     "playwright>=1.65,<2",
-    "pydantic==2.14.3",
+    "pydantic==2.14.4",
     "pyyaml",
     "truststore==0.10.5",
     "youtube-transcript-api>=1,<2",
