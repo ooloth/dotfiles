@@ -580,13 +580,14 @@ on any branch. A prompt that says nothing about committing approves none: the ru
 in the tree and says they are there.
 
 **Every commit goes through `/commit`, except the merge the next paragraph describes. Never run
-`git commit` from Bash directly.** Push the default branch only when I ask.
+`git commit` from Bash directly.** Push the default branch only when I ask, or right after the merge
+the next paragraph describes.
 
 **A feature branch in a repo that commits straight to its default branch reaches it by a merge that
 waits for its own signal.** The signals for the branch's commits don't cover it. Once I give it, run
-`git merge --no-ff <branch>` on the default branch. It does not go through `/commit`, and `--no-ff`
-makes it a commit even when the default branch has not moved. Never rebase the branch onto the
-default branch to land it, for the reason Shell gives.
+`git merge --no-ff <branch>` on the default branch, then push the default branch. The merge does
+not go through `/commit`, and `--no-ff` makes it a commit even when the default branch has not
+moved. Never rebase the branch onto the default branch to land it, for the reason Shell gives.
 
 ## Working Through to a Draft PR
 

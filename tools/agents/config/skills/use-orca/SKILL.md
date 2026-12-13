@@ -14,8 +14,8 @@ Orca, only "Load Orca's skill for the job" applies.
 ## Load Orca's skill for the job
 
 - **Worktrees, terminals, handing work to another agent, automations, Orca's browser:** the
-  `orca-cli` skill. The review handoff is not a handoff in this sense; "Opening a new session"
-  below covers it.
+  `orca-cli` skill. The review handoff, and a task handed on from the main checkout, are not
+  handoffs in this sense; "Opening a new session" below covers both.
 - **Workers whose results come back to you:** the `orchestration` skill.
 
 `tools/orca/update.bash` installs both on every `u`, from the Orca build on the Mac. If either is
@@ -43,20 +43,29 @@ Orca workers, as it is told not to spawn subagents.
 ## Worktrees
 
 A session inside Orca changes files only in a worktree that is not its repo's main checkout, so no
-two sessions commit in one checkout. The main checkout is the one where `git rev-parse --git-dir`
-and `git rev-parse --git-common-dir` print the same path. A session started there reads, answers
-questions and reviews as usual, but before its first edit or commit it stops and asks the user to
-open the task in a new Orca worktree. It never creates a worktree and carries its work over, because
-a session cannot move: each Bash call starts again in the session's first folder, and
-`EnterWorktree` asks before entering a path outside `.claude/worktrees/`. In a repo that commits
-straight to its default branch, the worktree's branch reaches it by the `git merge --no-ff` that
-"What a Commit Signal Covers" in the global `CLAUDE.md` describes, which waits for its own signal,
-and edits to the dotfiles repo's config take effect in `~/.claude/` only once merged. A worker's
-checkout comes from
-`worker-start`, as `orchestration` says. A skill that gives its own `git worktree add` command keeps
-it, because `orca worktree create` has no detached mode and no path option. That covers the scratch
-worktrees `commit`, `review-code` and `review-adversarial` make under `mktemp -d`, and the
-factory's under `.claude/worktrees/`, whose path its build session needs.
+session commits in the checkout the others start from. The main checkout is the one where
+`git rev-parse --git-dir` and `git rev-parse --git-common-dir` print the same path. A session
+started there reads, answers questions and reviews as usual. Before its first edit or commit, it
+hands the task to a new session in a new Orca worktree, opened as "Opening a new session" below
+says, with the default branch as `<base>`, a name for the task as `<name>`, and the task and
+anything it has worked out in the first prompt. Then it stops and names the worktree. It does not
+make a worktree and keep working, because a running session cannot move into an Orca worktree: each
+Bash call starts again in its first folder, and `EnterWorktree` enters without asking only folders
+under `.claude/worktrees/`, which Orca does not list.
+
+The one step that happens on the main checkout is landing. In a repo that commits straight to its
+default branch, the worktree's branch reaches it once the user gives the merge signal that "What a
+Commit Signal Covers" in the global `CLAUDE.md` describes:
+`git -C <main checkout> merge --no-ff <branch>`, with the branch
+`git -C <worktree> branch --show-current` prints, then
+`git -C <main checkout> push origin <default branch>`. Edits to the dotfiles repo's config take
+effect in `~/.claude/` only once merged.
+
+A worker's checkout comes from `worker-start`, as `orchestration` says. A skill that gives its own
+`git worktree add` command keeps it, because `orca worktree create` has no detached mode and no
+path option. That covers the scratch worktrees `commit`, `review-code` and `review-adversarial`
+make under `mktemp -d`, and the factory's under `.claude/worktrees/`, whose path its build session
+needs.
 
 ## Opening a new session
 
