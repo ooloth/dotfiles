@@ -42,9 +42,9 @@ uv run --locked --no-dev --project <checkout> python -E -s <path to the script>
 ```
 
 Until a box under Also update is ticked, the callers it names keep the form they use today: a skill
-writes `uv run ~/.claude/skills/<skill>/scripts/<file>`, as `../invariants/skills.md` requires, and
-a script keeps its inline header. Each caller moves to this command in the change that ticks its
-box.
+writes the form `../invariants/skills.md` requires for its script, a script keeps its inline
+header, and a new caller follows `CONTRIBUTING.md`. Each caller moves to this command in the change
+that ticks its box.
 
 `<checkout>` is `"${DOTFILES}"` where the caller is one of the repo's own files, and
 `~/Repos/ooloth/dotfiles`, the install checkout, where it is a skill's instructions or a
