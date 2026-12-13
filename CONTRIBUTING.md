@@ -2,9 +2,10 @@
 
 A new script that is run, rather than sourced, is written in Python
 ([decision 007](docs/decisions/007-scripts-that-are-run-are-written-in-python.md)) as a
-single-file uv script with its dependencies in an inline header, until the project is packaged.
-Skill scripts then join the root uv project ([decision 008][d008]'s 2026-12-12 addendum) and are
-started as [decision 019][d019] says. Two kinds stay in shell, as decision 007 and its addendum say:
+single-file uv script with its dependencies in an inline header. Once the project is packaged,
+skill scripts join the root uv project ([decision 008][d008]'s 2026-12-12 addendum) and are started
+as [decision 019][d019] says; until then they keep their headers. Two kinds stay in shell, as
+decision 007 and its addendum say:
 
 - **Scripts the runners find by file name:** a tool's `install.bash`, which `i <tool>` runs through
   `features/install/tools.bash` (a bare `i` only lists them), and its `update.bash`, `link.bash`
@@ -57,8 +58,8 @@ uv lock                                       # update uv.lock to match pyprojec
 Every script's inline header requires Python 3.15 too, and ruff and ty check against 3.15. ruff
 calls its 3.15 support unstable and warns once when it runs without a cache, as in CI. Its preview
 mode would hide the warning but turns on unreleased rules that can change with each ruff update, so
-it stays off. The tests still run outside the project, each with what
-its header and `tests.bash` install.
+it stays off. The tests still run outside the project, in one environment holding what every
+test's header and `tests.bash` install.
 
 A test that puts a stub or fake tool on `PATH` writes it once per test class or module, in a folder
 it then makes read-only, and keeps everything each test changes in that test's own temporary

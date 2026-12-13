@@ -34,9 +34,9 @@ logging out, run it with gcloud's credentials hidden from uv, as the
 [start command question](https://github.com/ooloth/dotfiles/blob/388dfd23/docs/questions/what-command-starts-the-repos-python.md)'s 2026-11-02 findings did:
 `CLOUDSDK_CONFIG` set to an empty directory and `GOOGLE_APPLICATION_CREDENTIALS` to a missing file.
 
-Whether setup can also install third-party packages before login depends on the start command
-question's lock option: a lock made against PyPI allows it, and committing no lock does not (see
-Findings).
+Setup can also install third-party packages before login, because
+[decision 018](../decisions/018-the-uv-project-names-pypi-and-the-checks-start-it-with-locked.md)
+commits a lock made against PyPI (see Findings).
 
 ## Resolves into
 
