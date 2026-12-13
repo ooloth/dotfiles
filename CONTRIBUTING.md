@@ -31,25 +31,21 @@ uv run scripts/checks/docs.py                 # Markdown prose wraps at 100 colu
 /bin/bash scripts/checks/types.bash           # ty
 /bin/bash scripts/checks/linting.bash         # ruff check, shellcheck, zsh utils, skills
 /bin/bash scripts/checks/tests.bash           # link.bash check mode alongside one pytest run of every test
-/bin/bash scripts/checks/tests.bash <file>... # only these test files, with the same dependencies
+/bin/bash scripts/checks/tests.bash <file>... # only these test files, across every core
+uv run pytest [<file>...]                     # the same tests, without the link.bash check or xdist
 ```
 
 The tests run across every core with pytest-xdist and print the ten slowest, and `check` prints
-how long each category took. pytest ignores a test file's inline script header, so `tests.bash`
-installs each header with `uv run --with-requirements`, and a test file in a `tests/` folder with
-no header fails the run. Declare a test's dependencies in its header, and add each one to the `dev`
-group in `pyproject.toml` too, or ty reports its imports as unresolved. Every test shares one
-environment, so a missing declaration shows up only when the file runs on its own with
-`uv run <file>`. The tests beside a skill's scripts have no header: they run with the pytest,
-hypothesis, pydantic, markdown-it-py, youtube-transcript-api, truststore and playwright that
-`tests.bash` installs for every run. A package added to that list also goes in the `dev` group in
-`pyproject.toml`, or ty reports its imports as unresolved.
+how long each category took. `pytest.toml` sets what pytest collects and how it imports, so
+`uv run pytest` collects the same tests `tests.bash` does. Test files have no inline header: a
+package a test imports goes in the `dev` group in `pyproject.toml`, and a test importing a package
+nothing in that group installs fails with an `ImportError`.
 
-ruff, ty and the packages ty resolves imports from come from the repo's uv project:
-`pyproject.toml` names them, `uv.lock` pins every version, and `.python-version` pins Python 3.15.
-The project uses only a Python uv installed itself, never Homebrew's. The checks start each tool
-with `uv run --locked`, which fails when the lock is out of step with `pyproject.toml`, so after
-changing it, run:
+ruff, ty, pytest, the packages the tests import and those ty resolves imports from come from the
+repo's uv project: `pyproject.toml` names them, `uv.lock` pins every version, and `.python-version`
+pins Python 3.15. The project uses only a Python uv installed itself, never Homebrew's. The checks
+start each tool with `uv run --locked`, which fails when the lock is out of step with
+`pyproject.toml`, so after changing it, run:
 
 ```sh
 uv lock                                       # update uv.lock to match pyproject.toml
@@ -58,8 +54,7 @@ uv lock                                       # update uv.lock to match pyprojec
 Every script's inline header requires Python 3.15 too, and ruff and ty check against 3.15. ruff
 calls its 3.15 support unstable and warns once when it runs without a cache, as in CI. Its preview
 mode would hide the warning but turns on unreleased rules that can change with each ruff update, so
-it stays off. The tests still run outside the project, in one environment holding what every
-test's header and `tests.bash` install.
+it stays off.
 
 A test that puts a stub or fake tool on `PATH` writes it once per test class or module, in a folder
 it then makes read-only, and keeps everything each test changes in that test's own temporary
@@ -77,10 +72,11 @@ skipped and why, as `testing.md` in the shared standards describes.
 On a work laptop, uv installs packages through the work Artifact Registry index set in
 `~/.config/uv/uv.toml`, which authenticates with Application Default Credentials. Inside this
 checkout the project's settings win: `pyproject.toml` names PyPI as the index, holds back releases
-under 7 days old and uses only uv's own Python, and uv applies them to every `uv run` of a file
-under the checkout, the tests and every header script included, from any directory (decision 018).
-A script started through a symlinked path, such as `~/.claude/skills/...`, gets none of them and
-resolves through the work index, so before running a skill script there, log in:
+under 7 days old and uses only uv's own Python. uv applies them to the project, so ruff, ty, pytest
+and the packages the tests import install from PyPI, and to every `uv run` of a file under the
+checkout, every header script included, from any directory (decision 018). A script started
+through a symlinked path, such as `~/.claude/skills/...`, gets none of them and resolves through
+the work index, so before running a skill script there, log in:
 
 ```sh
 gcloud auth login --update-adc <you>@recursion.com

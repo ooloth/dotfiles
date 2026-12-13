@@ -1,12 +1,7 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.15"
-# dependencies = ["hypothesis"]
-# ///
 """Tests for tools/claude/provider_switch.py, which moves every Claude Code session on the work
 laptop between the subscription and Vertex AI.
 
-Run with: uv run tools/claude/tests/test_provider_switch.py
+Run with: uv run pytest tools/claude/tests/test_provider_switch.py
 
 The rules for when sessions move are pure functions, tested with generated times. The file writes
 run against a temporary HOME whose ~/.claude/settings.json is a symlink into a separate folder, as
@@ -703,7 +698,3 @@ class SettingsSync(unittest.TestCase):
 
         state = self.home.saved_state()
         self.assertEqual(self.home.switch(), PS.switch_value(state.switch))
-
-
-if __name__ == "__main__":
-    unittest.main()

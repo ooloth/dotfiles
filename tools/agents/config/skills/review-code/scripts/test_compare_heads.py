@@ -3,8 +3,7 @@
 The script runs as a subprocess, never imported, so it stays a single file. A fake `gh` on PATH
 answers from a table of canned responses, so no test can reach GitHub.
 
-Run:
-  bash scripts/checks/tests.bash tools/agents/config/skills/review-code/scripts/test_compare_heads.py
+Run with: uv run pytest tools/agents/config/skills/review-code/scripts/test_compare_heads.py
 """
 
 import json

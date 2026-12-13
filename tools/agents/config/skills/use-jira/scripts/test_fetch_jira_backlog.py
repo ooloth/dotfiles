@@ -10,7 +10,7 @@ trust.
 replaced by a made-up one, and whose other two issues are made up from node shapes seen in real
 tickets.
 
-Run with `bash scripts/checks/tests.bash` from the repo root, which installs what these tests need.
+Run with: uv run pytest tools/agents/config/skills/use-jira/scripts/test_fetch_jira_backlog.py
 """
 
 import base64
@@ -757,10 +757,8 @@ def test_the_pinned_dependencies_match_the_test_and_type_check_installs() -> Non
     assert header is not None
     specs = re.findall(r'"([^"]+)"', header.group(1))
     assert specs and all("==" in spec for spec in specs), specs
-    tests_bash = (REPO / "scripts/checks/tests.bash").read_text()
     dev_group = tomllib.loads((REPO / "pyproject.toml").read_text())["dependency-groups"]["dev"]
     for spec in specs:
-        assert f"'{spec}'" in tests_bash, spec
         assert spec in dev_group, (spec, dev_group)
 
 

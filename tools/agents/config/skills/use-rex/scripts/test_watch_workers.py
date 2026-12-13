@@ -1,6 +1,6 @@
 """Tests for watch_workers.py, which prints each change in a worker's state.
 
-Run with: /bin/bash scripts/checks/tests.bash tools/agents/config/skills/use-rex/scripts/test_watch_workers.py
+Run with: uv run pytest tools/agents/config/skills/use-rex/scripts/test_watch_workers.py
 """
 
 import json

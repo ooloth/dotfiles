@@ -1,11 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.15"
-# dependencies = ["hypothesis"]
-# ///
 """Tests for tools/rex/claude-tab.bash, which opens a Rex tab running Claude Code through cc.bash.
 
-Run with: uv run tools/rex/tests/test_claude_tab.py
+Run with: uv run pytest tools/rex/tests/test_claude_tab.py
 
 Each test builds a throwaway HOME holding the repo at ~/Repos/ooloth/dotfiles, the install path in
 utils.bash, and runs the launcher under macOS's own bash. A `rex` stub on PATH records the arguments
@@ -437,7 +432,3 @@ class OwnCheckout(MachineTest):
         assert run.rex is not None
         self.assertEqual(run.rex[-2], str(own_cc))
         self.assertEqual(run.claude, ["own-cc", "/review"])
-
-
-if __name__ == "__main__":
-    unittest.main()

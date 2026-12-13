@@ -4,7 +4,7 @@ Each test of the check runs the script as a subprocess, on a body written to a t
 hook input sent to stdin, so the script stays a single file. The tests of the hook's entry read
 settings.json, and one test compares the dependency range with the check scripts.
 
-Run with `bash scripts/checks/tests.bash` from the repo root, which installs what these tests need.
+Run with: uv run pytest tools/agents/config/skills/use-jira/scripts/test_check_jira_markdown.py
 """
 
 import json
@@ -338,7 +338,6 @@ def test_dependency_range_matches_the_test_and_type_check_installs() -> None:
     header = re.search(r'# dependencies = \["([^"]+)"\]', SCRIPT.read_text())
     assert header is not None
     spec = header.group(1)
-    assert f"'{spec}'" in (REPO / "scripts/checks/tests.bash").read_text()
     dev_group = tomllib.loads((REPO / "pyproject.toml").read_text())["dependency-groups"]["dev"]
     assert spec in dev_group, dev_group
 

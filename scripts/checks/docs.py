@@ -6,7 +6,7 @@
 """Check that Markdown prose in this repo wraps at 100 columns.
 
 Run with: uv run scripts/checks/docs.py [--verbose]
-Its tests: uv run scripts/checks/tests/test_docs.py
+Its tests: uv run pytest scripts/checks/tests/test_docs.py
 
 Checks every Markdown file git tracks or would track: committed, staged, or new and not ignored. So
 a new file fails here before it is committed, as it would in CI after, and a scratch file is kept

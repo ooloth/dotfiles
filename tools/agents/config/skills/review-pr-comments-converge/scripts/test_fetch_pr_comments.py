@@ -5,8 +5,8 @@ serves canned GraphQL pages from a fixture, keyed by the cursor variables the sc
 test can reach GitHub. Each cursor is `<list>:<page index>`, which lets a test see exactly which
 page each request asked for.
 
-Run:
-  bash scripts/checks/tests.bash \
+Run with:
+  uv run pytest \
     tools/agents/config/skills/review-pr-comments-converge/scripts/test_fetch_pr_comments.py
 """
 

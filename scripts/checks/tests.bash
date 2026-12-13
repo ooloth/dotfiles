@@ -3,35 +3,19 @@
 #
 # Run with: bash scripts/checks/tests.bash [path...]
 #
-# Given paths, such as one test file, it runs only those with pytest, with the same dependencies
-# installed, and skips the link.bash check.
+# Given paths, such as one test file, it runs only those with pytest and skips the link.bash check.
 #
 # - link.bash scripts: scripts/checks/link-scripts.bash, alongside the pytest run below, with its
 #   output printed after.
 # - every test, in one pytest run spread across the machine's cores by pytest-xdist: pytest collects
-#   every test_*.py at any depth under tools/, features/ and scripts/, which takes in the shared
-#   skills' tests, but only each tests/test_*.py one folder down, such as tools/<tool>/tests/, has
-#   its inline header installed. Finding no tests/test_*.py fails, and so does a test_*.py one
-#   folder down without a tests/ folder, such as tools/<tool>/test_x.py, which breaks the layout in
-#   decision 001. pytest exits 5 when it collects nothing. importlib mode keeps same-named test files, such as the
-#   several tests/test_update.py, from colliding on import.
+#   every test_*.py at any depth under tools/, features/ and scripts/, as pytest.toml sets, which
+#   takes in the shared skills' tests. pytest exits 5 when it collects nothing, which fails the run.
+#   A test_*.py one folder down without a tests/ folder, such as tools/<tool>/test_x.py, fails too,
+#   because it breaks the layout in decision 001.
 #
-# uv runs pytest outside the repo's uv project and its .venv (--no-project --isolated), so the run
-# gets only what the test files' headers and the list below install, all in one environment.
-# --no-project alone would still use the project's .venv, and every test would then see the whole
-# dev group. The project's [tool.uv] settings, such as its PyPI index and 7-day hold, still apply.
-#
-# pytest ignores each file's inline script header, so uv installs each tests/test_*.py file's header
-# with --with-requirements (decision 001's addendum), and a file with no header fails the run. The
-# skill tests have no headers; hypothesis and pydantic are installed for them, since they load their
-# scripts in-process or run them as a subprocess, and generate inputs for them. markdown-it-py is
-# installed because use-jira's check imports it and its tests run it under this Python; its range
-# matches the script's own header, which a test compares. youtube-transcript-api is installed for
-# use-youtube's transcript.py on the same terms. pydantic and truststore are pinned to the exact
-# versions use-jira's fetch_jira_backlog.py pins, which a test compares, and the other skill scripts'
-# pydantic ranges allow that version. playwright is installed for prove-it-works'
-# annotate_screenshot.py, whose tests drive Google Chrome and skip, saying why, where it is missing;
-# its range matches the script's own header.
+# pytest runs from the repo's uv project with --locked, so the tests import what its dev group
+# declares and uv.lock pins, and a lock out of step with pyproject.toml stops the run. Test files
+# have no inline header (decision 001's 2026-12-12 addendum).
 set -uo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -48,25 +32,6 @@ if [[ ${#stray[@]} -gt 0 ]]; then
   exit 1
 fi
 
-tests=()
-while IFS= read -r file; do
-  tests+=("${file}")
-done < <(
-  find "${folders[@]}" -mindepth 3 -maxdepth 3 -path '*/tests/test_*.py' \
-    ! -path '*/@new/*' ! -path '*/@archive/*' | sort
-)
-if [[ ${#tests[@]} -eq 0 ]]; then
-  printf '❌ No tests found in tools/*/tests/, features/*/tests/ or scripts/*/tests/\n' >&2
-  exit 1
-fi
-
-with=(--with pytest --with pytest-xdist --with hypothesis --with 'markdown-it-py>=4,<5'
-  --with 'youtube-transcript-api>=1,<2' --with 'truststore==0.10.5' --with 'pydantic==2.14.3'
-  --with 'playwright>=1.65,<2')
-for test in "${tests[@]}"; do
-  with+=(--with-requirements "${test}")
-done
-
 failed=()
 
 if [[ $# -gt 0 ]]; then
@@ -75,7 +40,7 @@ if [[ $# -gt 0 ]]; then
     targets+=("$(cd "$(dirname "${path}")" && pwd)/$(basename "${path}")")
   done
 else
-  targets=(tools features scripts)
+  targets=()
   logs="$(mktemp -d)"
   bash "${repo}/scripts/checks/link-scripts.bash" >"${logs}/link-scripts" 2>&1 &
   link_pid=$!
@@ -83,10 +48,10 @@ else
 fi
 
 printf '\n== pytest\n'
-(cd "${repo}" && uv run --quiet --no-project --isolated "${with[@]}" \
-  pytest --import-mode=importlib -q -n auto \
-  --dist worksteal --durations=10 -o 'norecursedirs=@archive @new .* __pycache__ node_modules' \
-  "${targets[@]}") || failed+=("pytest")
+# ${targets[@]+...} expands to nothing for an empty array under set -u in bash 3.2, so pytest
+# collects pytest.toml's testpaths.
+(cd "${repo}" && uv run --quiet --locked pytest -q -n auto --dist worksteal --durations=10 \
+  ${targets[@]+"${targets[@]}"}) || failed+=("pytest")
 
 if [[ $# -eq 0 ]]; then
   wait "${link_pid}" || failed+=("scripts/checks/link-scripts.bash")

@@ -1,6 +1,6 @@
 """Tests for start_worker.py, which starts a worker in a Rex tab and records it.
 
-Run with: /bin/bash scripts/checks/tests.bash tools/agents/config/skills/use-rex/scripts/test_start_worker.py
+Run with: uv run pytest tools/agents/config/skills/use-rex/scripts/test_start_worker.py
 """
 
 import json

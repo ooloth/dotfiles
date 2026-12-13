@@ -1,12 +1,7 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.15"
-# dependencies = ["hypothesis"]
-# ///
 """Tests for features/auth/auth.py, which logs in to the work tools whose credentials have expired
 and sets gcloud's default account when it's unset.
 
-Run with: uv run features/auth/tests/test_auth.py
+Run with: uv run pytest features/auth/tests/test_auth.py
 
 Most tests load the script in-process and hand `run` a FakeShell. It answers each check the way the
 real tool answered when its credential was valid or expired, when the server could not be reached,
@@ -1290,7 +1285,3 @@ class EndToEnd(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls, [])
-
-
-if __name__ == "__main__":
-    unittest.main()

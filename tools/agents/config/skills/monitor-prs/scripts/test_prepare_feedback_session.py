@@ -1,7 +1,7 @@
 """Tests for prepare_feedback_session.py, which readies a worktree and a Rex tab for a pull request.
 
 Run with:
-  bash scripts/checks/tests.bash \
+  uv run pytest \
     tools/agents/config/skills/monitor-prs/scripts/test_prepare_feedback_session.py
 
 Each test runs the script as a subprocess with real git and the real Rex launcher. HOME is a

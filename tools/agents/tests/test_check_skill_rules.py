@@ -1,11 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.15"
-# dependencies = []
-# ///
 """Tests for tools/agents/check-skill-rules.py.
 
-Run with: uv run tools/agents/tests/test_check_skill_rules.py
+Run with: uv run pytest tools/agents/tests/test_check_skill_rules.py
 
 Each test writes skills and a settings file into a throwaway directory and runs the checker on them
 as a subprocess, so the checker stays a single file that nothing imports. The last test runs it with
@@ -200,7 +195,3 @@ class SettingsFiles(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertRegex(result.stdout, r"Checked [1-9]\d* allow rules for skill scripts")
-
-
-if __name__ == "__main__":
-    unittest.main()

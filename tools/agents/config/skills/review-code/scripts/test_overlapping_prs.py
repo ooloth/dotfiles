@@ -4,8 +4,7 @@ The script runs as a subprocess, never imported, so it stays a single file. A fa
 answers from a table of canned responses, so no test can reach GitHub. A GraphQL call is keyed by
 its variables, leaving out the query text; any other call by its arguments joined with spaces.
 
-Run:
-  bash scripts/checks/tests.bash tools/agents/config/skills/review-code/scripts/test_overlapping_prs.py
+Run with: uv run pytest tools/agents/config/skills/review-code/scripts/test_overlapping_prs.py
 """
 
 import json

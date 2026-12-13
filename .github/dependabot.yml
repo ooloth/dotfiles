@@ -14,10 +14,10 @@
 # (dependabot-core#11946), so those are updated by hand. A skill's pin test compares its header
 # with the dev group for pydantic, truststore, markdown-it-py, playwright and
 # youtube-transcript-api, so a PR that changes one of those in pyproject.toml fails that test until
-# the header, and scripts/checks/tests.bash, take the same version by hand. pydantic and truststore
-# are pinned exactly, so every bump of theirs fails it: they get a group of their own, so they
-# cannot hold back the rest. The pyproject.toml under @archive belongs to an archived skill, and the
-# uv entry looks only at the root.
+# the header takes the same version by hand. pydantic and truststore are pinned exactly, so every
+# bump of theirs fails it: they get a group of their own, so they cannot hold back the rest. The
+# pyproject.toml under @archive belongs to an archived skill, and the uv entry looks only at the
+# root.
 version: 2
 updates:
   - package-ecosystem: github-actions

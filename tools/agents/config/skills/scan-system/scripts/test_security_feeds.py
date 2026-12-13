@@ -7,8 +7,7 @@ reaches GitHub or the npm registry.
 The canned responses are the ones GitHub and npm returned on 2026-10-23: for example, a repo with
 Dependabot alerts turned off answers 403 "Dependabot alerts are disabled for this repository."
 
-Run:
-  bash scripts/checks/tests.bash tools/agents/config/skills/scan-system/scripts/test_security_feeds.py
+Run with: uv run pytest tools/agents/config/skills/scan-system/scripts/test_security_feeds.py
 """
 
 import json

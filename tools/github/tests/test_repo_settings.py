@@ -1,11 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.15"
-# dependencies = ["pytest", "hypothesis", "pydantic>=2,<3"]
-# ///
 """Tests for tools/github/repo_settings.py.
 
-Run with: uv run tools/github/tests/test_repo_settings.py
+Run with: uv run pytest tools/github/tests/test_repo_settings.py
 
 The pure steps (baseline, drift, the write requests and the pin check) are tested in-process, with
 generated settings. What the script sends to GitHub is tested by running it as a subprocess with a
@@ -341,7 +336,3 @@ def test_a_malformed_name_is_refused_before_any_gh_call(
     assert status == 2
     assert "owner/name" in output
     assert calls == []
-
-
-if __name__ == "__main__":
-    sys.exit(pytest.main([__file__, "-q"]))

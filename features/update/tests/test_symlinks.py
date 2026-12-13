@@ -1,12 +1,7 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.15"
-# dependencies = []
-# ///
 """Tests for how `symlinks` finds link scripts and sweeps broken links, in tools/bash/utils.bash and
 features/update/symlinks.bash.
 
-Run with: uv run features/update/tests/test_symlinks.py
+Run with: uv run pytest features/update/tests/test_symlinks.py
 
 Each test builds a throwaway HOME holding the repo at ~/Repos/ooloth/dotfiles, the install path
 in utils.bash, and runs the code under macOS's own bash with no terminal, the way CI does. A `trash`
@@ -211,7 +206,3 @@ class OtherCheckoutTest(unittest.TestCase):
                 self.assertFalse((self.home.path / ".claude/CLAUDE.md").exists())
                 self.assertTrue(broken_into_copy.is_symlink())
                 self.assertTrue(broken_elsewhere.is_symlink())
-
-
-if __name__ == "__main__":
-    unittest.main()

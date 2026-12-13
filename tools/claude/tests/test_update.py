@@ -1,11 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.15"
-# dependencies = ["hypothesis"]
-# ///
 """Tests for tools/claude/update.bash, which moves Claude Code from npm to the Homebrew cask.
 
-Run with: uv run tools/claude/tests/test_update.py
+Run with: uv run pytest tools/claude/tests/test_update.py
 
 Each test builds a throwaway HOME holding the repo at ~/Repos/ooloth/dotfiles, the install path in
 utils.bash, a fake Homebrew prefix and a fake fnm directory, and runs the script under macOS's own
@@ -332,7 +327,3 @@ class UpdateOrderTest(unittest.TestCase):
             ]
             self.assertEqual(order, ["uv", "node", "claude", "homebrew", "aaa"], result.stderr)
             self.assertNotIn("private-env.bash", result.stderr)
-
-
-if __name__ == "__main__":
-    unittest.main()

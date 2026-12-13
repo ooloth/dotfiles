@@ -5,8 +5,8 @@ builds a bare remote and a clone under tmp_path, with global and system git conf
 the developer's hooks and signing settings cannot leak in. A fake `gh` on PATH answers the PR
 lookup, so no test can reach GitHub.
 
-Run:
-  bash scripts/checks/tests.bash \
+Run with:
+  uv run pytest \
     tools/agents/config/skills/review-pr-comments-converge/scripts/test_resolve_pr_checkout.py
 """
 

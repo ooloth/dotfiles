@@ -2,9 +2,9 @@
 
 Most tests load the script in-process to call `extract_video_id`. One runs it as a subprocess on
 input with no video ID, which exits before any request is made. One compares the dependency range
-with the one `scripts/checks/tests.bash` installs.
+with the one the repo's `pyproject.toml` installs for the tests.
 
-Run with `bash scripts/checks/tests.bash` from the repo root, which installs what these tests need.
+Run with: uv run pytest tools/agents/config/skills/use-youtube/scripts/test_transcript.py
 """
 
 import importlib.util
@@ -78,10 +78,6 @@ def test_the_script_exits_with_a_message_when_given_no_video_id() -> None:
 
 def test_the_test_run_installs_the_range_the_script_declares() -> None:
     header = re.search(r'"youtube-transcript-api([^"]*)"', SCRIPT.read_text())
-    runner = re.search(
-        r"'youtube-transcript-api([^']*)'", (REPO / "scripts/checks/tests.bash").read_text()
-    )
-    assert header is not None and runner is not None
-    assert header.group(1) == runner.group(1)
+    assert header is not None
     dev_group = tomllib.loads((REPO / "pyproject.toml").read_text())["dependency-groups"]["dev"]
     assert f"youtube-transcript-api{header.group(1)}" in dev_group, dev_group
