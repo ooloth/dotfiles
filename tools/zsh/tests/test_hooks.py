@@ -1,14 +1,10 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.15"
-# ///
 """Tests for activate_venv in tools/zsh/config/hooks.zsh, which activates the nearest Python virtual
 environment when zsh starts and on every cd, for the Python search paths the shell leaves unset, for
 warn_secret_in_history, which keeps lines holding a literal secret out of the history file, and for
 the Netskope certificate variables tools/zsh/config/tools.zsh exports without writing gcloud's
 config.
 
-Run with: uv run tools/zsh/tests/test_hooks.py
+Run with: uv run pytest tools/zsh/tests/test_hooks.py
 
 The venv tests build folders in a temporary directory, with fake activate scripts that set
 VIRTUAL_ENV, then start a bare zsh in one of them, source the real file, and print VIRTUAL_ENV. A
@@ -397,7 +393,3 @@ class SecretsStayOutOfTheHistoryFile(unittest.TestCase):
         self.assertEqual(
             history.read_text().splitlines(), ["echo kept", 'true --api-key "$(true)"', "exit"]
         )
-
-
-if __name__ == "__main__":
-    unittest.main()

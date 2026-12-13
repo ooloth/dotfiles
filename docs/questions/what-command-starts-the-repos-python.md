@@ -220,7 +220,7 @@ Nothing here is settled until it graduates into a decision record. Every *Measur
   and all 200 skill tests. It took 132 s at load average 9.7, against about 500 s for one `uv run`
   per file. Its floor is the slowest single test, because xdist does not split one: Hypothesis
   tests that run a subprocess per example took 47 to 115 s each. `scripts/checks/tests.bash` now
-  runs this way until the project exists (decision 001's addendum of 2026-10-30).
+  runs this way from the project (decision 001's addendum of 2026-12-12).
 - *Sourced:* every call from a runner to a step is a process start. `features/update/tools.bash`
   runs each `update.bash` with `bash "$file"`, `features/update/symlinks.bash` runs each
   `link.bash` the same way, and `update_and_symlink` runs a tool's link step through

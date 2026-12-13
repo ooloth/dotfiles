@@ -16,7 +16,7 @@ agent and file, when any item Rex installed for an agent it found is neither `cu
 loading it, or any resume rule it leaves out. Only a Rex pane puts `rex`
 on `PATH`, so elsewhere the script finds it inside Rex's own folder under
 `~/Library/Application Support/`, and fails, naming the path, when that folder exists without it.
-Tests: `uv run tools/rex/tests/test_update.py`.
+Tests: `uv run pytest tools/rex/tests/test_update.py`.
 
 ## Keybindings
 
@@ -67,7 +67,7 @@ XDG_CONFIG_HOME are set.
 After editing it, run `rex config check`, then `rex config reload`. `rex keymap` lists what loaded.
 `config/init.lua` is linked into `~/.config/rex`, so saving it changes your running Rex at once.
 
-Run the `init.lua` tests with `uv run tools/rex/tests/test_init.py`. They need `luajit` on
+Run the `init.lua` tests with `uv run pytest tools/rex/tests/test_init.py`. They need `luajit` on
 the `PATH`, because Rex runs its config on its own Lua 5.1 and LuaJIT implements the same version.
 So syntax and libraries from later Luas that LuaJIT also lacks, such as `&`, `utf8` and
 `table.unpack`, fail the tests as they would in Rex. LuaJIT accepts some things plain Lua 5.1 does
@@ -133,5 +133,5 @@ and `SendMessage` name. Its `watch_workers.py` follows `rex events --all` and re
 state from the status Claude Code reports to Rex, such as `blocked:question` or `blocked:permission
 trust this folder`, so the session never reads a worker's screen. A first Claude argument of
 `--unattended`, which `monitor-prs` and `start_worker.py` pass for the tabs they open, reaches
-`cc.bash`, which then starts the tab in auto mode on every machine. Tests: `uv run
+`cc.bash`, which then starts the tab in auto mode on every machine. Tests: `uv run pytest
 tools/rex/tests/test_claude_tab.py`.

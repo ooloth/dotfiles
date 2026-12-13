@@ -1,8 +1,6 @@
 """Tests for prepare_feedback_session.py, which readies a worktree and a Rex tab for a pull request.
 
-Run with:
-  uv run --with pytest pytest \
-    tools/agents/config/skills/monitor-prs/scripts/test_prepare_feedback_session.py
+Run with: uv run pytest tools/agents/config/skills/monitor-prs/scripts/test_prepare_feedback_session.py
 
 Each test runs the script as a subprocess with real git and the real Rex launcher. HOME is a
 temporary folder whose ~/Repos/octo/widgets is a clone of a bare repo holding the head branch

@@ -1,10 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.15"
-# ///
 """Tests that a script acts on the checkout it lives in, and that only the install links $HOME.
 
-Run with: uv run tools/bash/tests/test_dotfiles_location.py
+Run with: uv run pytest tools/bash/tests/test_dotfiles_location.py
 
 tools/bash/utils.bash sets DOTFILES from its own location, spelled as the install path
 (~/Repos/ooloth/dotfiles under HOME) when the checkout is the install. Each test runs under macOS's
@@ -321,7 +317,3 @@ class TheLocationCheck(unittest.TestCase):
     def test_rejects_anything_before_the_source_line(self) -> None:
         text = self.script('echo "${DOTFILES}"', SOURCE_UTILS)
         self.assertNotEqual(location_problems("tools/x/update.bash", text), [])
-
-
-if __name__ == "__main__":
-    unittest.main()

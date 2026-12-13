@@ -1,7 +1,7 @@
 """Tests for show_workers.py and read_worker_report.py, which say what each worker is doing and
 what it last said.
 
-Run with: /bin/bash scripts/checks/tests.bash tools/agents/config/skills/use-rex/scripts/test_show_and_report.py
+Run with: uv run pytest tools/agents/config/skills/use-rex/scripts/test_show_and_report.py
 """
 
 import json

@@ -6,9 +6,7 @@ that serves fixture pages with a strict Content-Security-Policy and answers 403 
 without the header the specs name, so every run goes through the real browser and the real page.
 Those tests need Google Chrome; without it they skip and say why.
 
-Run:
-  uv run --with pytest --with pytest-xdist --with hypothesis --with 'pydantic==2.14.3' --with 'playwright>=1.65,<2' \
-    pytest tools/agents/config/skills/prove-it-works/scripts/test_annotate_screenshot.py
+Run with: uv run pytest tools/agents/config/skills/prove-it-works/scripts/test_annotate_screenshot.py
 """
 
 from __future__ import annotations
@@ -458,7 +456,6 @@ def test_playwright_is_installed_in_the_range_the_script_declares() -> None:
     declared = next(part for part in header.split('"') if part.startswith("playwright"))
     repo = Path(__file__).parents[6]
 
-    assert f"'{declared}'" in (repo / "scripts" / "checks" / "tests.bash").read_text()
     dev_group = tomllib.loads((repo / "pyproject.toml").read_text())["dependency-groups"]["dev"]
     assert declared in dev_group, dev_group
 

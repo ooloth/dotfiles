@@ -1,13 +1,9 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.15"
-# ///
 """Tests for tools/zsh/utils.zsh: cached_completion, which keeps a tool's generated zsh completion in
 a file on fpath instead of generating and parsing it on every shell start; load_brew_shellenv, which
 caches `brew shellenv` the same way; shell_config_files, which lists the files .zshrc sources; and
 the TEXT_* colors.
 
-Run with: uv run tools/zsh/tests/test_utils.py
+Run with: uv run pytest tools/zsh/tests/test_utils.py
 
 Each test sources the real file in a bare zsh, with a fake tool on PATH that prints a completion
 script and counts how often it runs, and with the cache in a temporary directory. File and link
@@ -310,7 +306,3 @@ class Colors(unittest.TestCase):
         )
         values = zsh(script, {"PATH": "/bin", "TERM": "xterm-256color"}).stdout.split("|")[:-1]
         self.assertEqual(dict(zip(self.EXPECTED, values, strict=True)), self.EXPECTED)
-
-
-if __name__ == "__main__":
-    unittest.main()

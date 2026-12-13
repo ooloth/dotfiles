@@ -1,13 +1,8 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.15"
-# dependencies = ["hypothesis"]
-# ///
 """Tests for tools/claude/cc.bash, which starts Claude Code in a permission mode, after the work
 logins on the work laptop, and held on Vertex AI in a repo PRIVATE_VERTEX_ONLY_REPOS lists or when
 passed --vertex, refusing to start where that could fail.
 
-Run with: uv run tools/claude/tests/test_cc.py
+Run with: uv run pytest tools/claude/tests/test_cc.py
 
 Each test builds a throwaway HOME holding the repo at ~/Repos/ooloth/dotfiles, the install path in
 utils.bash, and runs the script from the folder the test names, under macOS's own bash except
@@ -727,7 +722,3 @@ class Arguments(unittest.TestCase):
             run = Machine(Path(tmp), self.stubs).run(*args)
 
         self.assertEqual(run.claude, ["--permission-mode", "bypassPermissions", *args], run.output)
-
-
-if __name__ == "__main__":
-    unittest.main()

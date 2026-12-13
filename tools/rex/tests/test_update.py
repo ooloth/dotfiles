@@ -1,13 +1,8 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.15"
-# dependencies = []
-# ///
 """Tests for tools/rex/update.bash, which links Rex's config, checks that every rule in this
 checkout's init.lua is in force, and checks that the skill and hooks `rex skill setup` installed
 into each agent still match the installed Rex.
 
-Run with: uv run tools/rex/tests/test_update.py
+Run with: uv run pytest tools/rex/tests/test_update.py
 
 Each test runs the script under macOS's own bash with a throwaway HOME. Without a dotfiles install
 in that HOME, the link step skips itself; the link test gives HOME one that resolves to this
@@ -308,7 +303,3 @@ class UpdateTest(unittest.TestCase):
         run = self.run_update(home_setup=["install"])
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual(self.linked, (REPO / "tools/rex/config/init.lua").resolve())
-
-
-if __name__ == "__main__":
-    unittest.main()

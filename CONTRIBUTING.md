@@ -30,25 +30,21 @@ uv run scripts/checks/docs.py                 # Markdown prose wraps at 100 colu
 /bin/bash scripts/checks/types.bash           # ty
 /bin/bash scripts/checks/linting.bash         # ruff check, shellcheck, zsh utils, skills
 /bin/bash scripts/checks/tests.bash           # link.bash check mode alongside one pytest run of every test
-/bin/bash scripts/checks/tests.bash <file>... # only these test files, with the same dependencies
+/bin/bash scripts/checks/tests.bash <file>... # only these test files, across every core
+uv run pytest [<file>...]                     # the same tests, without the link.bash check or xdist
 ```
 
 The tests run across every core with pytest-xdist and print the ten slowest, and `check` prints
-how long each category took. pytest ignores a test file's inline script header, so `tests.bash`
-installs each header with `uv run --with-requirements`, and a test file in a `tests/` folder with
-no header fails the run. Declare a test's dependencies in its header, and add each one to the `dev`
-group in `pyproject.toml` too, or ty reports its imports as unresolved. Every test shares one
-environment, so a missing declaration shows up only when the file runs on its own with
-`uv run <file>`. The tests beside a skill's scripts have no header: they run with the pytest,
-hypothesis, pydantic, markdown-it-py, youtube-transcript-api, truststore and playwright that
-`tests.bash` installs for every run. A package added to that list also goes in the `dev` group in
-`pyproject.toml`, or ty reports its imports as unresolved.
+how long each category took. `pytest.toml` sets what pytest collects and how it imports, so
+`uv run pytest` collects the same tests `tests.bash` does. Test files have no inline header: a
+package a test imports goes in the `dev` group in `pyproject.toml`, and a test importing a package
+nothing in that group installs fails with an `ImportError`.
 
-ruff, ty and the packages ty resolves imports from come from the repo's uv project:
-`pyproject.toml` names them, `uv.lock` pins every version, and `.python-version` pins Python 3.15.
-The project uses only a Python uv installed itself, never Homebrew's. The checks start each tool
-with `uv run --locked`, which fails when the lock is out of step with `pyproject.toml`, so after
-changing it, run:
+ruff, ty, pytest, the packages the tests import and those ty resolves imports from come from the
+repo's uv project: `pyproject.toml` names them, `uv.lock` pins every version, and `.python-version`
+pins Python 3.15. The project uses only a Python uv installed itself, never Homebrew's. The checks
+start each tool with `uv run --locked`, which fails when the lock is out of step with
+`pyproject.toml`, so after changing it, run:
 
 ```sh
 uv lock                                       # update uv.lock to match pyproject.toml
@@ -56,8 +52,7 @@ uv lock                                       # update uv.lock to match pyprojec
 
 Every script's inline header requires Python 3.15 too, and ruff and ty check against 3.15. ruff
 runs in preview mode, which ruff needs before it supports 3.15 without a warning, so a ruff update
-can reformat files or report new findings. The tests still run outside the project, each with what
-its header and `tests.bash` install.
+can reformat files or report new findings.
 
 A test that puts a stub or fake tool on `PATH` writes it once per test class or module, in a folder
 it then makes read-only, and keeps everything each test changes in that test's own temporary
@@ -74,9 +69,10 @@ skipped and why, as `testing.md` in the shared standards describes.
 
 On a work laptop, uv installs packages through the work Artifact Registry index set in
 `~/.config/uv/uv.toml`, which authenticates with Application Default Credentials. The project's
-packages are the exception: `pyproject.toml` names PyPI as the project's index, so ruff and ty
-install from PyPI there too (decision 018). The tests and the scripts `check` runs by their inline
-headers still install through the work index, so before running `check`, log in:
+packages are the exception: `pyproject.toml` names PyPI as the project's index, so ruff, ty, pytest
+and the packages the tests import install from PyPI there too (decision 018). The scripts `check`
+runs by their inline headers still install through the work index, so before running `check`, log
+in:
 
 ```sh
 gcloud auth login --update-adc <you>@recursion.com

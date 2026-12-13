@@ -1,11 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.15"
-# dependencies = []
-# ///
 """Tests for tools/agents/check-skills.py.
 
-Run with: uv run tools/agents/tests/test_check_skills.py
+Run with: uv run pytest tools/agents/tests/test_check_skills.py
 
 Each test writes skills into a throwaway git repo and runs check-skills.py against it as a
 subprocess, so the checker stays a single file that nothing imports. The repo is needed because the
@@ -384,7 +379,3 @@ class SessionPins(unittest.TestCase):
     def test_inherit_without_fork_passes(self) -> None:
         run = run_checker(pinned("model: inherit"))
         self.assertEqual(run.status, 0, run.stdout)
-
-
-if __name__ == "__main__":
-    unittest.main()

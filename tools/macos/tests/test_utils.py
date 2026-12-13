@@ -1,11 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.15"
-# dependencies = []
-# ///
 """Tests for tools/macos/utils.bash, which tells bash scripts which Mac they run on.
 
-Run with: uv run tools/macos/tests/test_utils.py
+Run with: uv run pytest tools/macos/tests/test_utils.py
 
 Each test sources the real file under macOS's own bash and prints the COMPUTER it settles on. The
 machine's own name comes from `networksetup`, which the file calls by absolute path, so the
@@ -91,7 +86,3 @@ class Computer(unittest.TestCase):
     @ON_MACOS
     def test_detects_the_machine_when_the_callers_value_is_empty(self) -> None:
         self.assertEqual(computer({"COMPUTER": ""}), detected())
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -1,0 +1,11 @@
+# pytest's settings, for scripts/checks/tests.bash and for `uv run pytest` with or without a path,
+# so both collect the same tests the same way. pytest-xdist's flags stay in tests.bash, so
+# `uv run pytest <file>` runs one file without starting a worker per core.
+# See: https://docs.pytest.org/en/stable/reference/customize.html
+
+[pytest]
+# importlib mode keeps same-named test files, such as the several tests/test_update.py, from
+# colliding on import.
+addopts = ["--import-mode=importlib"]
+testpaths = ["tools", "features", "scripts"]
+norecursedirs = ["@archive", "@new", ".*", "__pycache__", "node_modules"]
