@@ -105,7 +105,8 @@ the reviewer the PR and nothing from this session. The user reads the review's r
 session and discusses it there, because a report relayed through another session loses what the
 reviewer knew and could have explained. This session never reads, verifies, summarises or judges a
 review's findings, and never starts a review as a worker. It tracks only the PR's state, such as
-"review open in tab PR 123 (alice): review-code", "ready" or "merged", and picks the PR up again
+"review open in tab PR 123 (alice): review-code" or "review open in worktree pr-123-review-code",
+"ready" or "merged", and picks the PR up again
 when the user says its review is dealt with, or when the PR's own state shows it, such as a new
 push or the PR marked ready.
 

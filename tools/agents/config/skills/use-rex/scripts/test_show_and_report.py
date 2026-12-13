@@ -84,11 +84,13 @@ def test_report_includes_what_the_worker_sent_its_orchestrator(
         session,
         [
             assistant({"type": "text", "text": "Writing the file."}),
-            assistant({
-                "type": "tool_use",
-                "name": "SendMessage",
-                "input": {"to": "lead-7", "message": report},
-            }),
+            assistant(
+                {
+                    "type": "tool_use",
+                    "name": "SendMessage",
+                    "input": {"to": "lead-7", "message": report},
+                }
+            ),
         ],
     )
     result = run("read_worker_report.py", str(tmp_path), "fix-7", env=env)

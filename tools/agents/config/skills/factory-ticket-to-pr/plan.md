@@ -184,8 +184,9 @@ Until then print no final line. Check `run.md` after each watch line, run `show_
 the watch expires, and run the watch again whenever it ends or expires. This session may run in
 another permission mode than the build, so its messages would be held: read what it did from
 `run.md`, and with `read_worker_report.py` when that has nothing. With neither `TMUX` nor
-`REX_BLOCK` set, stop, as "Stop only here" in `SKILL.md` says: nothing would show the build to
-anyone.
+`REX_BLOCK` set, stop, as "Stop only here" in `SKILL.md` says. Inside Orca, a session opened as
+`use-orca` says answers permission prompts as Orca decides, not as `--unattended` sets, and no Orca
+path in the skills runs `cc.bash --unattended`.
 
 `--unattended` comes first, as `cc.bash` requires, and starts the session in auto mode on every
 machine, never in bypass mode, because nobody watches it and it reads ticket text other people

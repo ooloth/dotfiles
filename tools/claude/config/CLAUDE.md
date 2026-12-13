@@ -143,8 +143,8 @@ list, because the terminal continues an earlier list's numbering into the questi
 
 **A question that would start another ticket's work says so.** When the session's work is on a
 ticket, a question or proposal whose yes would start work another ticket owns names that ticket in
-the question, as in "(outside MAPS-467: MAPS-478)", and work no ticket owns that the session's
-ticket does not need is marked "(outside MAPS-467)". A yes to an unmarked question approves only
+the question, as in "(outside PROJ-123: PROJ-456)", and work no ticket owns that the session's
+ticket does not need is marked "(outside PROJ-123)". A yes to an unmarked question approves only
 work on the session's ticket.
 
 If your thinking later leads you to modify the approved plan (e.g. want to make new design
@@ -382,13 +382,16 @@ records one step:
   I approve it.
 
 A choice that something else will be built on, or that an open question could reverse, goes
-through the project's decision process, not a comment. When another ticket owns that decision, the
-comment names that ticket and the choice this work assumes, and the work goes ahead without waiting
-for the record. Doing that ticket's own work needs the user's approval, given after they are told
-whose work it is. A comment states the choice and its reason and needs no link to the record. Any
-link to a record on a feature branch is a permalink to its commit (`blob/<sha>/<path>`), because a
-link to the branch breaks once the branch is deleted. This is one reason a branch never rebases
-(see Shell).
+through the project's decision process, not a comment. Its record is this ticket's work only when
+this ticket owns the decision. When another ticket owns a decision this work is built on and has
+made but not recorded, the comment names that ticket and the choice this work assumes, and the work
+goes ahead without waiting for that record. When the other ticket still holds the choice open, the
+session says whether this work can go ahead without it, as test 3 above says. Doing that ticket's
+own work needs the user's approval, given after they are told whose work it is. A comment states the
+choice and its reason and needs no link to the record. A comment links only what its reader can
+already open, so a link to a record on a feature branch is a permalink to a commit already pushed
+(`blob/<sha>/<path>`), because a link to the branch breaks once the branch is deleted. This is one
+reason a branch never rebases (see Shell).
 
 A comment is read by people outside this harness, so it names no skill, slash command or agent. It
 says what happened instead: "the design comment", not "`/design`"; "checked in a browser", not "the
@@ -480,22 +483,24 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      inherits `REX_BLOCK` while the windows the user sees are tmux's. When `TMUX` is set, open a
      tmux window in the repo's directory (`tmux new-window -c <repo> -n <name>`) running
      `bash ~/Repos/ooloth/dotfiles/tools/claude/cc.bash`. Otherwise, when `REX_BLOCK` is
-     set, open a Rex tab with the launcher the `use-rex` skill names. With neither, open nothing:
-     give the user the command to run. Never start `claude` with a permission mode of your own
-     choosing. Name it after the PR and the review skill it runs (`review-code`,
-     `review-adversarial`, …): a Rex tab as
+     set, open a Rex tab with the launcher the `use-rex` skill names. With neither, in Orca, open it
+     as the `use-orca` skill says. Elsewhere, open nothing: give the user the command to run.
+     Never start `claude` with a permission mode of your own choosing. Name it after
+     the PR and the review skill it runs (`review-code`, `review-adversarial`, …): a Rex tab as
      `PR 123 (alice): review-code`, with the PR author's login in the parentheses, and a tmux
-     window as `pr-573-review-code`. Give the reviewer the PR and nothing from this session.
+     window or an Orca worktree as `pr-573-review-code`. A review of commits with no PR is named
+     after the newest one's short hash, as `0a6bc5c-review-code`. Give the reviewer the PR and
+     nothing from this session.
    - **Starting the review ends this session's part in the work.** This session does not read,
      verify, summarise or relay the reviewer's findings, and does not wait for them. A session
      driving a goal with `achieve-goal` keeps driving the goal's other steps, and still hands every
      review off this way, without reading it.
-   - **The message that starts the review is the handoff.** It names the review tab, makes step
-     11's offer, and then runs `wrap-up-session`, so the user can see whether this session can be
-     closed. The review it starts belongs to the review session, so it is not one of this session's
-     Open items. In a session driving a goal with `achieve-goal`, the handoff is only the review
-     tab's name in that skill's table: it makes no offer and runs no `wrap-up-session` until the
-     goal ends.
+   - **The message that starts the review is the handoff.** It names the review tab, or in Orca
+     its worktree, makes step 11's offer, and then runs `wrap-up-session`, so the user can see
+     whether this session can be closed. The review it starts belongs to the review session, so
+     it is not one of this session's Open items. In a session driving a goal with `achieve-goal`,
+     the handoff is only the review tab's or worktree's name in that skill's table: it makes no
+     offer and runs no `wrap-up-session` until the goal ends.
    - **A change gets one review round.** A session whose commits answer a review's findings starts
      no further review of them. Its fixes ship on its own checks and manual verification, because
      each fresh review finds something and so never ends the rounds by itself. Such a session still
@@ -575,13 +580,14 @@ on any branch. A prompt that says nothing about committing approves none: the ru
 in the tree and says they are there.
 
 **Every commit goes through `/commit`, except the merge the next paragraph describes. Never run
-`git commit` from Bash directly.** Push the default branch only when I ask.
+`git commit` from Bash directly.** Push the default branch only when I ask, or right after the merge
+the next paragraph describes.
 
 **A feature branch in a repo that commits straight to its default branch reaches it by a merge that
 waits for its own signal.** The signals for the branch's commits don't cover it. Once I give it, run
-`git merge --no-ff <branch>` on the default branch. It does not go through `/commit`, and `--no-ff`
-makes it a commit even when the default branch has not moved. Never rebase the branch onto the
-default branch to land it, for the reason Shell gives.
+`git merge --no-ff <branch>` on the default branch, then push the default branch. The merge does
+not go through `/commit`, and `--no-ff` makes it a commit even when the default branch has not
+moved. Never rebase the branch onto the default branch to land it, for the reason Shell gives.
 
 ## Working Through to a Draft PR
 
@@ -598,7 +604,8 @@ from the worktree and never from the shared checkout. Claude Code enters a path 
 check against some commit, such as a review's base and head, stays in a `mktemp -d` folder and is
 never entered, because none of the session's work is in it. A review that goes on to fix what it
 found makes those fixes in a worktree of the PR's branch under `.claude/worktrees/`, entered like
-any other work. Once I approve a task's approach and design, carry it to a draft PR without
+any other work, unless it was opened in a worktree of its own, as `use-orca` opens one, where it
+makes them there. Once I approve a task's approach and design, carry it to a draft PR without
 stopping for me in between:
 
 1. **Commit each slice** via `/commit` once the project's checks pass and `prove-it-works` has
@@ -735,12 +742,12 @@ Skip and say nothing if execution went smoothly.
   without first invoking the `use-rex` skill
 - `orca` - NEVER run an `orca` command without first invoking the `use-orca` skill. When
   `ORCA_AGENT_SESSION_ID` or `ORCA_PANE_KEY` is set, also invoke it before using a browser,
-  starting workers, creating a worktree or opening a session, and follow it over this file for
-  those acts. In Orca's chat, never fence Markdown I am meant to read, such as a table, a report or
-  a draft, because the chat renders nothing inside a code fence. Code and commands stay fenced.
-  Orca's chat sets `ORCA_AGENT_SESSION_ID`, and a terminal pane, which sets only `ORCA_PANE_KEY`,
-  fences as usual. When neither variable is set, load the `orca-cli` or `orchestration` skill only
-  to run an `orca` command, whatever their descriptions say.
+  starting workers, creating a worktree, opening a session or making the session's first edit, and
+  follow it over this file for those acts. In Orca's chat, never fence Markdown I am meant to read,
+  such as a table, a report or a draft, because the chat renders nothing inside a code fence. Code
+  and commands stay fenced. Orca's chat sets `ORCA_AGENT_SESSION_ID`, and a terminal pane, which
+  sets only `ORCA_PANE_KEY`, fences as usual. When neither variable is set, load the `orca-cli` or
+  `orchestration` skill only to run an `orca` command, whatever their descriptions say.
 - Jira (the Atlassian MCP tools and `acli`) - NEVER call a Jira tool, reads included, without first
   invoking the `use-jira` skill
 - Slack (the Slack MCP tools) - NEVER call a Slack tool, reads included, without first invoking the
@@ -804,7 +811,8 @@ Skip and say nothing if execution went smoothly.
 - For anything a browser shows, delegate to `browser-automation-agent`. It brings its own
   Playwright tools; the main session has none.
 - To edit Claude's own config (this file, skills, agents, settings), use the Edit tool on the real
-  path under `~/Repos/ooloth/dotfiles/tools/`, not the `~/.claude/` symlink. `~/.claude/` is a
+  path under `tools/` in the session's checkout of the dotfiles repo, such as
+  `~/Repos/ooloth/dotfiles/tools/`, not the `~/.claude/` symlink. `~/.claude/` is a
   protected path that auto mode may refuse. Edits to `settings.json` ask the user first.
 
 **Which provider this session uses.** On the work laptop, `cc-switch` moves running Claude Code

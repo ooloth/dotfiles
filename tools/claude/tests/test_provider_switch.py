@@ -417,14 +417,16 @@ class UnknownWordingKept(unittest.TestCase):
 
     def test_a_stay_with_its_wording_beside_the_reason_reads_and_keeps_the_wording(self) -> None:
         # The shape 89dfaee1's hook wrote
-        text = json.dumps({
-            "provider": "vertex",
-            "since": NOW,
-            "until": NOW + 60,
-            "reason": "a turn failed on a rate limit in wording the switch doesn't know",
-            "message": "Request rejected (429)",
-            "usage": {},
-        })
+        text = json.dumps(
+            {
+                "provider": "vertex",
+                "since": NOW,
+                "until": NOW + 60,
+                "reason": "a turn failed on a rate limit in wording the switch doesn't know",
+                "message": "Request rejected (429)",
+                "usage": {},
+            }
+        )
         expected = PS.OnVertex(NOW, NOW + 60, PS.Reason.UNRECOGNISED_WORDING)
         self.assertEqual(PS.parse_state(text).switch, expected)
         wording = PS.UnknownWording(NOW, "Request rejected (429)")
@@ -472,13 +474,15 @@ class StateFile(unittest.TestCase):
             ),
         ):
             with self.subTest(reason=reason.name):
-                text = json.dumps({
-                    "provider": "vertex",
-                    "since": NOW,
-                    "until": NOW + 60,
-                    "reason": stored,
-                    "usage": {},
-                })
+                text = json.dumps(
+                    {
+                        "provider": "vertex",
+                        "since": NOW,
+                        "until": NOW + 60,
+                        "reason": stored,
+                        "usage": {},
+                    }
+                )
                 expected = PS.OnVertex(NOW, NOW + 60, reason)
                 self.assertEqual(PS.parse_state(text).switch, expected)
 

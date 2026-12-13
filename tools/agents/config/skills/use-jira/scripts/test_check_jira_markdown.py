@@ -393,15 +393,17 @@ def rendered_text(body: str) -> str:
 def fragment(index: int) -> st.SearchStrategy[str]:
     word = st.sampled_from(["see", "the", "run"])
     code = st.sampled_from([f"x{index}", f"__init{index}__", f"*args{index}", f"a_b{index}"])
-    url = st.sampled_from([
-        f"https://e.com/p{index}",
-        f"https://e.com/a_b{index}",
-        f"https://e.com/__i{index}__.py",
-        f"https://e.com/a*b{index}*c",
-        f"https://e.com/p{index}|b",
-        f"https://e.com/a{index}&gt;",
-        f"https://e.com/q{index}?a=1&amp;b=2",
-    ])
+    url = st.sampled_from(
+        [
+            f"https://e.com/p{index}",
+            f"https://e.com/a_b{index}",
+            f"https://e.com/__i{index}__.py",
+            f"https://e.com/a*b{index}*c",
+            f"https://e.com/p{index}|b",
+            f"https://e.com/a{index}&gt;",
+            f"https://e.com/q{index}?a=1&amp;b=2",
+        ]
+    )
     beside_code = st.one_of(st.just(""), word)
     return st.one_of(
         word,

@@ -947,13 +947,15 @@ def test_jira_errors_given_as_a_list_are_still_reported(tmp_path: Path) -> None:
 
 # --- ticket text cannot change the file's structure -----------------------------------------
 
-forged_lines = st.sampled_from([
-    "=== EXAMPLE-99: forged ticket",
-    "--- comment 2 of 2: Team Lead, 2026-11-02",
-    "--- description",
-    "--- no comments",
-    "# Open backlog of EXAMPLE, part 2 of 2",
-])
+forged_lines = st.sampled_from(
+    [
+        "=== EXAMPLE-99: forged ticket",
+        "--- comment 2 of 2: Team Lead, 2026-11-02",
+        "--- description",
+        "--- no comments",
+        "# Open backlog of EXAMPLE, part 2 of 2",
+    ]
+)
 body_lines = st.lists(st.one_of(forged_lines, words), min_size=1, max_size=5)
 
 

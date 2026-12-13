@@ -6,7 +6,9 @@ the thread lookup: PRRT_100 holding comment 100, and PRRT_123 holding comment 12
 whose arguments contain GH_FAIL_MATCH fails with GH_FAIL_MESSAGE, or gh's 404 message without one,
 and every other call is answered.
 
-Run with: uv run pytest tools/agents/config/skills/review-pr-comments-converge/scripts/test_reply_to_comment.py
+Run with:
+  uv run pytest \
+    tools/agents/config/skills/review-pr-comments-converge/scripts/test_reply_to_comment.py
 """
 
 import json

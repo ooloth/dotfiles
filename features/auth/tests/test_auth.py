@@ -288,12 +288,14 @@ class OnlyExpiredLoginsRun(unittest.TestCase):
         spacelift=login_state,
         argocd_prod=st.sampled_from(["valid", "expired", "unreachable", "revoked"]),
         argocd_dev=st.sampled_from(["valid", "expired", "unreachable", "revoked"]),
-        gcloud_default_account=st.sampled_from([
-            "valid",
-            "expired",
-            "unreachable",
-            "another_account",
-        ]),
+        gcloud_default_account=st.sampled_from(
+            [
+                "valid",
+                "expired",
+                "unreachable",
+                "another_account",
+            ]
+        ),
         missing=st.frozensets(st.sampled_from(["gcloud", "spacectl", "argocd"])),
         works=st.lists(st.booleans(), min_size=6, max_size=6),
     )
@@ -823,10 +825,12 @@ class PrivateSettings(unittest.TestCase):
                 )
 
     def test_set_values_are_read(self) -> None:
-        settings = auth.read_settings({
-            "PRIVATE_ARGOCD_SERVERS": f" {PROD}  {DEV} ",
-            "PRIVATE_SPACELIFT_ACCOUNT": " example ",
-        })
+        settings = auth.read_settings(
+            {
+                "PRIVATE_ARGOCD_SERVERS": f" {PROD}  {DEV} ",
+                "PRIVATE_SPACELIFT_ACCOUNT": " example ",
+            }
+        )
         self.assertEqual(settings, auth.Settings(argocd_servers=SERVERS, spacelift_account=ACCOUNT))
 
     def test_a_server_listed_twice_is_checked_once_in_its_first_place(self) -> None:

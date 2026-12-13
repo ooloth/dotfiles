@@ -60,9 +60,9 @@ def test_watch_names_what_a_blocked_worker_waits_on(tmp_path: Path, env: dict[st
 
 def test_watch_starts_from_each_workers_current_state(tmp_path: Path, env: dict[str, str]) -> None:
     record(tmp_path, "beta", "block:00000000-0000-0000-0000-00000000000c")
-    env["REX_STATUS"] = json.dumps({
-        "records": [{"state": "blocked", "kind": "permission", "msg": "trust this folder"}]
-    })
+    env["REX_STATUS"] = json.dumps(
+        {"records": [{"state": "blocked", "kind": "permission", "msg": "trust this folder"}]}
+    )
     env["REX_EVENTS"] = str(FIXTURES / "questioning_worker_events.jsonl")
     result = run("watch_workers.py", str(tmp_path), env=env)
     assert result.stdout.splitlines()[0] == "beta blocked:permission trust this folder"

@@ -425,11 +425,13 @@ def test_start_reads_the_callers_mode_from_the_entries_claude_code_records_it_in
     transcript.write_text(
         json.dumps({"type": "user", "message": {"content": "go"}})
         + "\n"
-        + json.dumps({
-            "type": "permission-mode",
-            "permissionMode": "auto",
-            "sessionId": ORCHESTRATOR_SESSION,
-        })
+        + json.dumps(
+            {
+                "type": "permission-mode",
+                "permissionMode": "auto",
+                "sessionId": ORCHESTRATOR_SESSION,
+            }
+        )
         + "\n"
     )
     result = run(

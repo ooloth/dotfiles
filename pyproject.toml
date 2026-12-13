@@ -1,8 +1,10 @@
 # The repo's Python project (decision 008). It holds what `check` runs from it: ruff, ty and pytest,
 # and the packages the tests import and ty resolves the scripts' and tests' imports from. The tests
 # run in this project and have no inline header. Each script still declares its own dependencies in
-# its inline header, and `uv run` on such a script runs it on its own, outside this project. ruff,
-# ty and pytest keep their settings in ruff.toml, ty.toml and pytest.toml.
+# its inline header and runs in its own environment, but uv applies the settings under [tool.uv]
+# below to every file under this checkout that it runs by path, header scripts included, from any
+# directory. A path through a symlink, such as ~/.claude/skills/..., gets none of them. ruff, ty and
+# pytest keep their settings in ruff.toml, ty.toml and pytest.toml.
 #
 # Every check starts it with `uv run --locked`, which fails when uv.lock is out of step with this
 # file: run `uv lock` after changing it. Decision 018 records why the lock names PyPI and holds back

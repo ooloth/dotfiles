@@ -15,7 +15,7 @@ installs from that lock: this Mac, CI, Amp orbs and the work laptop. The work la
 `~/.config/uv/uv.toml` names the work Artifact Registry as uv's only default index, which needs a
 gcloud login and is a private value this public repo cannot hold
 ([public repo invariant](../invariants/public-repo.md)). The findings in
-[what-command-starts-the-repos-python.md](../questions/what-command-starts-the-repos-python.md),
+[what-command-starts-the-repos-python.md](https://github.com/ooloth/dotfiles/blob/388dfd23/docs/questions/what-command-starts-the-repos-python.md),
 measured on the work laptop on 2026-11-02, show how each way of sharing a lock behaves there.
 
 The properties, from the moments a lock is made, read and installed from:
@@ -80,3 +80,21 @@ variable, or work here moves to pull requests.
 
 - [x] `what-command-starts-the-repos-python.md` says how `uv.lock` is shared is settled here
 - [x] `CONTRIBUTING.md` says ruff and ty install from PyPI on a work laptop
+
+## Addendum (2026-12-12) — where the project's settings reach
+
+uv applies `[tool.uv]` from the `pyproject.toml` above a script's own path, whatever directory it
+starts from. So PyPI as the index, the 7-day hold and `only-managed` reach every file under the
+checkout that uv runs by path: the tests, run with `--no-project --isolated`, and every script
+started by its repo path, such as the status line, the hooks in `settings.json` and the `auth` and
+`secret` aliases (measured 2026-12-12 with uv 0.13.13). A script started through a symlinked path,
+such as `~/.claude/skills/<skill>/scripts/<file>`, gets none of them. The Risk above therefore
+covers every package a test or a script's header names, not only the project's: whoever adds one
+confirms it is public.
+
+The hold applies to Dependabot's security updates too, so a fix released in the last week does not
+lock until it is a week old. To take one sooner, name it in `exclude-newer-package` with a date
+after its upload, and remove the entry once the release is a week old.
+
+A stale lock stops `check`, which the `commit` skill runs before every commit. A commit made outside
+it, such as in lazygit, can land a stale lock on `main`, where CI's first check stops on it.
