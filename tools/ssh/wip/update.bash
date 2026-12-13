@@ -96,7 +96,7 @@ main() {
     
     # Test GitHub SSH connection
     echo "   Testing GitHub SSH connection..."
-    if timeout 10 ssh -T git@github.com 2>&1 | grep -q "successfully authenticated"; then
+    if grep -q "successfully authenticated" <<<"$(timeout 10 ssh -T git@github.com 2>&1)"; then
         echo "   ✅ GitHub SSH connection working"
     else
         echo "   ⚠️  GitHub SSH connection test inconclusive"
@@ -105,7 +105,7 @@ main() {
     
     # Check if ssh-agent is running and has our key
     echo "   Checking SSH agent key list..."
-    if ssh-add -l 2>/dev/null | grep -q "$SSH_PUBLIC_KEY" || ssh-add -l 2>/dev/null | grep -q "$(ssh-keygen -lf "$SSH_PUBLIC_KEY" | awk '{print $2}')"; then
+    if grep -q "$SSH_PUBLIC_KEY" <<<"$(ssh-add -l 2>/dev/null)" || grep -q "$(ssh-keygen -lf "$SSH_PUBLIC_KEY" | awk '{print $2}')" <<<"$(ssh-add -l 2>/dev/null)"; then
         echo "   ✅ SSH key is loaded in agent"
     else
         echo "   ⚠️  SSH key not found in agent"

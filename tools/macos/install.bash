@@ -34,7 +34,7 @@ validate_macos_update_environment() {
 # Check if user has admin privileges
 has_admin_privileges() {
     # Check if user is in admin group
-    groups | grep -q admin
+    grep -q admin <<<"$(groups)"
 }
 
 # Configure general macOS settings
