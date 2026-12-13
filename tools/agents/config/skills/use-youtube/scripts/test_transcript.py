@@ -4,7 +4,7 @@ Most tests load the script in-process to call `extract_video_id`. One runs it as
 input with no video ID, which exits before any request is made. One compares the dependency range
 with the one the repo's `pyproject.toml` installs for the tests.
 
-Run with: uv run pytest tools/agents/config/skills/use-youtube/scripts/test_transcript.py
+Run with: uv run --locked pytest tools/agents/config/skills/use-youtube/scripts/test_transcript.py
 """
 
 import importlib.util

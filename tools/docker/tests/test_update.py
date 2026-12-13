@@ -1,6 +1,6 @@
 """Tests for tools/docker/update.bash, which `u` runs to say when Docker could free space.
 
-Run with: uv run pytest tools/docker/tests/test_update.py
+Run with: uv run --locked pytest tools/docker/tests/test_update.py
 
 Each test runs the script under macOS's own bash with a throwaway HOME and a PATH holding only a
 `docker` stub and the system directories, so no test reaches the real Docker. The stub records

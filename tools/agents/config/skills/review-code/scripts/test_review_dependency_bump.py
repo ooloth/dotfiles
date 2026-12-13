@@ -4,7 +4,7 @@ The script runs as a subprocess, never imported, so it stays a single file. Fake
 and `uv` commands on PATH answer from tables of canned responses and record every call, so no test
 reaches GitHub, the npm registry, nodejs.org, PyPI or OSV.
 
-Run with: uv run pytest tools/agents/config/skills/review-code/scripts/test_review_dependency_bump.py
+Run with: uv run --locked pytest tools/agents/config/skills/review-code/scripts/test_review_dependency_bump.py
 """
 
 import json

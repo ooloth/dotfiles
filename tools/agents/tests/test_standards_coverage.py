@@ -1,6 +1,6 @@
 """Tests that every standards file can be reached by the skill that scans for it.
 
-Run with: uv run pytest tools/agents/tests/test_standards_coverage.py
+Run with: uv run --locked pytest tools/agents/tests/test_standards_coverage.py
 
 scan-standards takes one theme per standards file in its argument-hint. A file added to
 tools/agents/config/standards/ without a theme there is one a scan can never be asked for, and

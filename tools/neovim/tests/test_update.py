@@ -1,6 +1,6 @@
 """Tests for tools/neovim/update.bash's check that every tflint on PATH is the cask's.
 
-Run with: uv run pytest tools/neovim/tests/test_update.py
+Run with: uv run --locked pytest tools/neovim/tests/test_update.py
 
 Each test runs the real update.bash under macOS's own bash with `env -i`, a throwaway HOME and a
 fake Homebrew prefix. Stubs stand in for `nvim`, `uv`, `npm` and `node`, so no test reaches the real

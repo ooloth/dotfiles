@@ -1,7 +1,7 @@
 """Tests for tools/orca/update.bash, which installs the skills Orca ships for driving Orca and turns
 on Orca's agent status hooks.
 
-Run with: uv run pytest tools/orca/tests/test_update.py
+Run with: uv run --locked pytest tools/orca/tests/test_update.py
 
 Each test builds a throwaway HOME holding the repo at ~/Repos/ooloth/dotfiles, the install path in
 utils.bash, and runs the script under macOS's own bash. An `orca` stub on PATH records the

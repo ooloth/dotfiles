@@ -4,7 +4,7 @@ The script runs as a subprocess, never imported, so it stays a single file. A fa
 answers from a table of canned responses, so no test can reach GitHub. An entry whose value is
 {"sequence": [...]} answers each call with the next item, repeating the last one.
 
-Run with: uv run pytest tools/agents/config/skills/review-code/scripts/test_base_moved.py
+Run with: uv run --locked pytest tools/agents/config/skills/review-code/scripts/test_base_moved.py
 """
 
 import json

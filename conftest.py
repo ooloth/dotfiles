@@ -1,5 +1,5 @@
 """Checks every pytest run in this repo makes, whether `scripts/checks/tests.bash` or a bare
-`uv run pytest` starts it. pytest's settings live in pytest.toml.
+`uv run --locked pytest` starts it. pytest's settings live in pytest.toml.
 
 Its tests: uv run --locked pytest scripts/checks/tests/test_tests_bash.py
 """

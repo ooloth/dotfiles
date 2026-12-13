@@ -6,7 +6,7 @@ that serves fixture pages with a strict Content-Security-Policy and answers 403 
 without the header the specs name, so every run goes through the real browser and the real page.
 Those tests need Google Chrome; without it they skip and say why.
 
-Run with: uv run pytest tools/agents/config/skills/prove-it-works/scripts/test_annotate_screenshot.py
+Run with: uv run --locked pytest tools/agents/config/skills/prove-it-works/scripts/test_annotate_screenshot.py
 """
 
 from __future__ import annotations

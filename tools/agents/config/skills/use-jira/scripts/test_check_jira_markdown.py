@@ -5,7 +5,7 @@ hook input sent to stdin, so the script stays a single file. The tests of the ho
 settings.json, and one test compares the script's dependency range with the dev group in the
 repo's pyproject.toml.
 
-Run with: uv run pytest tools/agents/config/skills/use-jira/scripts/test_check_jira_markdown.py
+Run with: uv run --locked pytest tools/agents/config/skills/use-jira/scripts/test_check_jira_markdown.py
 """
 
 import json

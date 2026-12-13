@@ -76,5 +76,5 @@ other shape is saved as typed, such as a bare `TOKEN=…`, a lowercase name, a f
 `--api_key` or `--API-KEY`, or a secret inside a URL. A held-back line stays out of every write zsh
 makes on its own, but `fc -W` and `fc -A` write it anyway.
 
-Tests: `uv run pytest features/secret/tests/test_secret.py`. They use a `security` stub and
+Tests: `uv run --locked pytest features/secret/tests/test_secret.py`. They use a `security` stub and
 never touch the real Keychain.

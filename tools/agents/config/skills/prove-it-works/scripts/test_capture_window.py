@@ -8,7 +8,7 @@ real screen and every property is checked without one.
 Two tests load the script in-process instead: the hung-tool test, which shortens the timeout that
 a subprocess would wait out in full, and the hard-link test, which replaces `os.link`.
 
-Run with: uv run pytest tools/agents/config/skills/prove-it-works/scripts/test_capture_window.py
+Run with: uv run --locked pytest tools/agents/config/skills/prove-it-works/scripts/test_capture_window.py
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """Tests for tools/codefresh/bin/codefresh, which runs the Codefresh CLI from its Docker image.
 
-Run with: uv run pytest tools/codefresh/tests/test_codefresh.py
+Run with: uv run --locked pytest tools/codefresh/tests/test_codefresh.py
 
 Each test runs the wrapper under /bin/bash (bash 3.2 on a Mac) with a throwaway HOME and a `docker`
 stub on PATH.

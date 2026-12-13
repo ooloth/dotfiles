@@ -1,6 +1,6 @@
 """Tests for tools/agents/check-skill-rules.py.
 
-Run with: uv run pytest tools/agents/tests/test_check_skill_rules.py
+Run with: uv run --locked pytest tools/agents/tests/test_check_skill_rules.py
 
 Each test writes skills and a settings file into a throwaway directory and runs the checker on them
 as a subprocess, so the checker stays a single file that nothing imports. The last test runs it with

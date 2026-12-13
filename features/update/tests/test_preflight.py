@@ -1,7 +1,7 @@
 """Tests for how `u` checks update prerequisites before updating anything, and how it reports a
 failed update.
 
-Run with: uv run pytest features/update/tests/test_preflight.py
+Run with: uv run --locked pytest features/update/tests/test_preflight.py
 
 Each test runs `u` in the throwaway HOME from update_home.py and adds fake tools whose
 preflight.bash passes, fails or hangs and whose update.bash leaves a marker file or fails. A `curl`

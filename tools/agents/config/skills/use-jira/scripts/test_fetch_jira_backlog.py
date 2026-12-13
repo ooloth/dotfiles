@@ -10,7 +10,7 @@ trust.
 replaced by a made-up one, and whose other two issues are made up from node shapes seen in real
 tickets.
 
-Run with: uv run pytest tools/agents/config/skills/use-jira/scripts/test_fetch_jira_backlog.py
+Run with: uv run --locked pytest tools/agents/config/skills/use-jira/scripts/test_fetch_jira_backlog.py
 """
 
 import base64

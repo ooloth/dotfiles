@@ -1,7 +1,7 @@
 """Tests for how `symlinks` finds link scripts and sweeps broken links, in tools/bash/utils.bash and
 features/update/symlinks.bash.
 
-Run with: uv run pytest features/update/tests/test_symlinks.py
+Run with: uv run --locked pytest features/update/tests/test_symlinks.py
 
 Each test builds a throwaway HOME holding the repo at ~/Repos/ooloth/dotfiles, the install path
 in utils.bash, and runs the code under macOS's own bash with no terminal, the way CI does. A `trash`

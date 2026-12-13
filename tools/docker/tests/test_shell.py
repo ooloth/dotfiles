@@ -1,6 +1,6 @@
 """Tests for tools/docker/shell.zsh, the Docker shortcuts in an interactive shell.
 
-Run with: uv run pytest tools/docker/tests/test_shell.py
+Run with: uv run --locked pytest tools/docker/tests/test_shell.py
 
 Each test sources the file in a bare zsh with `have` and `is_work` stubbed and `docker` defined as a
 function that records its arguments, then runs one shortcut. No test reaches the real Docker.
