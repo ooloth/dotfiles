@@ -2,9 +2,10 @@
 
 A new script that is run, rather than sourced, is written in Python
 ([decision 007](docs/decisions/007-scripts-that-are-run-are-written-in-python.md)) as a
-single-file uv script with its dependencies in an inline header. Whether scripts move into the
-root uv project is open on #203 (decision 008's addenda). Two kinds
-stay in shell, as decision 007 and its addendum say:
+single-file uv script with its dependencies in an inline header. Once the project is packaged,
+skill scripts join the root uv project ([decision 008][d008]'s 2026-12-12 addendum) and are started
+as [decision 019][d019] says; until then they keep their headers. Two kinds stay in shell, as
+decision 007 and its addendum say:
 
 - **Scripts the runners find by file name:** a tool's `install.bash`, which `i <tool>` runs through
   `features/install/tools.bash` (a bare `i` only lists them), and its `update.bash`, `link.bash`
@@ -55,9 +56,10 @@ uv lock                                       # update uv.lock to match pyprojec
 ```
 
 Every script's inline header requires Python 3.15 too, and ruff and ty check against 3.15. ruff
-runs in preview mode, which ruff needs before it supports 3.15 without a warning, so a ruff update
-can reformat files or report new findings. The tests still run outside the project, each with what
-its header and `tests.bash` install.
+calls its 3.15 support unstable and warns once when it runs without a cache, as in CI. Its preview
+mode would hide the warning but turns on unreleased rules that can change with each ruff update, so
+it stays off. The tests still run outside the project, in one environment holding what every
+test's header and `tests.bash` install.
 
 A test that puts a stub or fake tool on `PATH` writes it once per test class or module, in a folder
 it then makes read-only, and keeps everything each test changes in that test's own temporary
@@ -73,10 +75,12 @@ keeps that property, except where its input is legitimately empty on some machin
 skipped and why, as `testing.md` in the shared standards describes.
 
 On a work laptop, uv installs packages through the work Artifact Registry index set in
-`~/.config/uv/uv.toml`, which authenticates with Application Default Credentials. The project's
-packages are the exception: `pyproject.toml` names PyPI as the project's index, so ruff and ty
-install from PyPI there too (decision 018). The tests and the scripts `check` runs by their inline
-headers still install through the work index, so before running `check`, log in:
+`~/.config/uv/uv.toml`, which authenticates with Application Default Credentials. Inside this
+checkout the project's settings win: `pyproject.toml` names PyPI as the index, holds back releases
+under 7 days old and uses only uv's own Python, and uv applies them to every `uv run` of a file
+under the checkout, the tests and every header script included, from any directory (decision 018).
+A script started through a symlinked path, such as `~/.claude/skills/...`, gets none of them and
+resolves through the work index, so before running a skill script there, log in:
 
 ```sh
 gcloud auth login --update-adc <you>@recursion.com
@@ -139,3 +143,6 @@ Then run what you changed. Tests passing is not evidence that it works:
   aliases, so there a name such as `cc` finds a program on `PATH` instead. Start a clean
   interactive zsh, keeping the variables Claude Code needs to find its login:
   `env -i HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" TERM=xterm zsh -ic '<alias> <args>'`.
+
+[d008]: docs/decisions/008-the-repos-python-is-one-uv-project-at-the-repo-root.md
+[d019]: docs/decisions/019-the-repos-python-is-started-by-file-path-through-the-root-project.md

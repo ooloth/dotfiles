@@ -6,7 +6,7 @@ base PR's older line, which trunk's final version moved elsewhere in the file, s
 two without a conflict and keeps both.
 
 Run:
-  uv run --with pytest pytest tools/agents/config/skills/merge-and-verify/scripts/test_rebuild_stacked.py
+  bash scripts/checks/tests.bash tools/agents/config/skills/merge-and-verify/scripts/test_rebuild_stacked.py
 """
 
 import subprocess

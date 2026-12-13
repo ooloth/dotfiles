@@ -82,12 +82,14 @@ class Setting(Enum):
     DELETE_BRANCH = "head branches deleted on merge"
 
 
-PUBLIC_ONLY = frozenset({
-    Setting.SECRET_SCANNING,
-    Setting.PUSH_PROTECTION,
-    Setting.PRIVATE_REPORTING,
-    Setting.AUTO_MERGE,
-})
+PUBLIC_ONLY = frozenset(
+    {
+        Setting.SECRET_SCANNING,
+        Setting.PUSH_PROTECTION,
+        Setting.PRIVATE_REPORTING,
+        Setting.AUTO_MERGE,
+    }
+)
 """Settings a private repo on the free plan cannot have."""
 
 

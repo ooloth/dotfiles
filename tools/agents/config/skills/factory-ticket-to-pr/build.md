@@ -3,7 +3,8 @@
 ## Rules of this stage
 
 When the work has to change the approach or the design, post a comment on the ticket saying what
-changes and which step of the chain it changes, as the global `CLAUDE.md` asks.
+changes and which step of the chain it changes, as the global `CLAUDE.md` asks. Post each such
+comment before the draft PR opens or the run stops.
 Subagents report such changes under `PLAN CHANGES`, and return `stop` only where "Stop only here" in
 `SKILL.md` says to.
 

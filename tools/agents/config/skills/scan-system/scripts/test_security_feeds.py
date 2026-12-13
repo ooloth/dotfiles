@@ -8,7 +8,7 @@ The canned responses are the ones GitHub and npm returned on 2026-10-23: for exa
 Dependabot alerts turned off answers 403 "Dependabot alerts are disabled for this repository."
 
 Run:
-  uv run --with pytest pytest tools/agents/config/skills/scan-system/scripts/test_security_feeds.py
+  bash scripts/checks/tests.bash tools/agents/config/skills/scan-system/scripts/test_security_feeds.py
 """
 
 import json

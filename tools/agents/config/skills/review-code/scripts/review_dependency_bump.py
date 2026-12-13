@@ -68,17 +68,19 @@ from packaging.version import InvalidVersion, Version
 NPM_LOCKFILE = "package-lock.json"
 UV_LOCKFILE = "uv.lock"
 PYPI = "https://pypi.org"
-UNCHECKED_LOCKFILES = frozenset({
-    "poetry.lock",
-    "Pipfile.lock",
-    "yarn.lock",
-    "pnpm-lock.yaml",
-    "npm-shrinkwrap.json",
-    "Cargo.lock",
-    "go.sum",
-    "Gemfile.lock",
-    "composer.lock",
-})
+UNCHECKED_LOCKFILES = frozenset(
+    {
+        "poetry.lock",
+        "Pipfile.lock",
+        "yarn.lock",
+        "pnpm-lock.yaml",
+        "npm-shrinkwrap.json",
+        "Cargo.lock",
+        "go.sum",
+        "Gemfile.lock",
+        "composer.lock",
+    }
+)
 # The lifecycle scripts npm runs when installing a package from the registry. `prepare` runs only
 # for git and local installs, so a registry release that adds it changes nothing on install.
 INSTALL_HOOKS = ("preinstall", "install", "postinstall")
@@ -197,23 +199,27 @@ def fetch_snapshot(repo: str, number: int) -> PrSnapshot:
     if not isinstance(pr, dict) or not pr.get("baseRefName") or not pr.get("headRefOid"):
         cannot_check(f"`{' '.join(pr_cmd)}` returned no base branch or head commit: {pr!r}.")
     head = pr["headRefOid"]
-    files = run_ok([
-        "gh",
-        "api",
-        "--paginate",
-        f"repos/{repo}/pulls/{number}/files",
-        "-q",
-        ".[].filename",
-    ])
+    files = run_ok(
+        [
+            "gh",
+            "api",
+            "--paginate",
+            f"repos/{repo}/pulls/{number}/files",
+            "-q",
+            ".[].filename",
+        ]
+    )
     # The merge base, not the base branch's tip: commits that reached the base branch after this
     # one was cut would otherwise show up as changes the PR makes.
-    merge_base = run_ok([
-        "gh",
-        "api",
-        f"repos/{repo}/compare/{pr['baseRefName']}...{head}",
-        "-q",
-        ".merge_base_commit.sha",
-    ]).strip()
+    merge_base = run_ok(
+        [
+            "gh",
+            "api",
+            f"repos/{repo}/compare/{pr['baseRefName']}...{head}",
+            "-q",
+            ".merge_base_commit.sha",
+        ]
+    ).strip()
     if not merge_base:
         cannot_check(f"GitHub returned no merge base for {repo}#{number}.")
     return PrSnapshot(
@@ -1292,9 +1298,13 @@ class Pypi:
             text = curl(url)
             doc = parse_json(text or "{}", url)
             bundles = doc.get("attestation_bundles") if isinstance(doc, dict) else None
-            publishers = sorted({
-                describe_publisher(b.get("publisher")) for b in bundles or [] if isinstance(b, dict)
-            })
+            publishers = sorted(
+                {
+                    describe_publisher(b.get("publisher"))
+                    for b in bundles or []
+                    if isinstance(b, dict)
+                }
+            )
             return Attestation(filename, ", ".join(publishers) or None)
 
         # One request per locked file, and a release can lock dozens of wheels.

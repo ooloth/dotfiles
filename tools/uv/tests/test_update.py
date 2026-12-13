@@ -8,8 +8,8 @@
 Run with: uv run tools/uv/tests/test_update.py
 
 Each test runs the script under macOS's own bash with a `uv` stub first on PATH. The stub logs
-every call, reports a fixed version, and fails `uv python install` when the test asks it to. No test
-reaches the network or the real uv.
+every call, reports a fixed version, and fails `uv self update` or `uv python install` when the test
+asks it to. No test reaches the network or the real uv.
 """
 
 from __future__ import annotations
@@ -26,8 +26,7 @@ UV_STUB = """#!/bin/bash
 echo "$*" >> "${UV_LOG}"
 case "$1" in
   --version) echo "uv 0.13.10 (Homebrew 2026-12-01)" ;;
-  self) ;;
-  python) [[ -z "${FAIL_PYTHON_INSTALL:-}" ]] || { echo "no network" >&2; exit 1; } ;;
+  self | python) [[ " ${FAIL_UV:-} " != *" $1 "* ]] || { echo "no network" >&2; exit 1; } ;;
   *) echo "unexpected uv call: $*" >&2; exit 2 ;;
 esac
 """
@@ -40,7 +39,8 @@ class Run:
     uv: list[str]
 
 
-def run_update(root: Path, fail_python_install: bool = False) -> Run:
+def run_update(root: Path, failing: frozenset[str] = frozenset()) -> Run:
+    """Run update.bash with a uv stub whose subcommands named in `failing` exit 1."""
     stubs = root / "stubs"
     stubs.mkdir()
     uv = stubs / "uv"
@@ -53,9 +53,8 @@ def run_update(root: Path, fail_python_install: bool = False) -> Run:
         "PATH": f"{stubs}:/usr/bin:/bin",
         "COMPUTER": "air",
         "UV_LOG": str(log),
+        "FAIL_UV": " ".join(sorted(failing)),
     }
-    if fail_python_install:
-        env["FAIL_PYTHON_INSTALL"] = "1"
     result = subprocess.run(
         ["/bin/bash", str(REPO / "tools" / "uv" / "update.bash")],
         env=env,
@@ -79,12 +78,17 @@ class UpdateTest(unittest.TestCase):
         run = run_update(self.root)
         self.assertEqual(run.status, 0, run.output)
         self.assertIn("self update", run.uv)
-        self.assertEqual(run.uv[-1], f"python install --project {REPO}")
+        self.assertEqual(run.uv[-1], f"python install --upgrade --project {REPO}")
 
     def test_fails_when_the_python_install_fails(self) -> None:
-        run = run_update(self.root, fail_python_install=True)
+        run = run_update(self.root, failing=frozenset({"python"}))
         self.assertNotEqual(run.status, 0, run.output)
         self.assertIn("no network", run.output)
+
+    def test_installs_the_python_even_when_updating_uv_fails(self) -> None:
+        run = run_update(self.root, failing=frozenset({"self"}))
+        self.assertNotEqual(run.status, 0, run.output)
+        self.assertEqual(run.uv[-1], f"python install --upgrade --project {REPO}")
 
 
 if __name__ == "__main__":

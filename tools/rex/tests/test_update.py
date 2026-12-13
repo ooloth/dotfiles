@@ -54,13 +54,15 @@ def config_report(
 ) -> str:
     """The parts of `rex config check --json` the script reads, shaped as Rex 1.0.2-preview.1
     prints them: the warnings and errors from loading the file, and the resume rules it left out."""
-    return json.dumps({
-        "path": "/home/alice/.config/rex/init.lua",
-        "exists": True,
-        "resume_rules": [{"name": "codex", "built_in": True}],
-        "resume_rules_omitted": omitted or [],
-        "diagnostics": diagnostics or [],
-    })
+    return json.dumps(
+        {
+            "path": "/home/alice/.config/rex/init.lua",
+            "exists": True,
+            "resume_rules": [{"name": "codex", "built_in": True}],
+            "resume_rules_omitted": omitted or [],
+            "diagnostics": diagnostics or [],
+        }
+    )
 
 
 def report(
@@ -69,62 +71,64 @@ def report(
     """The parts of `rex skill status --json` the script reads: each agent, whether Rex found it,
     and the state of each item Rex installed for it. Rex reports `unsupported` for a hook an agent
     can't run, as it does for pi, which it finds on this machine."""
-    return json.dumps({
-        "scope": "user",
-        "harnesses": [
-            {
-                "id": "claude",
-                "detected": True,
-                "items": [
-                    {
-                        "kind": "skill",
-                        "path": "/home/alice/.claude/skills/rex",
-                        "state": claude_skill,
-                    },
-                    {
-                        "kind": "hook",
-                        "path": "/home/alice/.claude/settings.json",
-                        "state": "current",
-                    },
-                ],
-            },
-            {
-                "id": "codex",
-                "detected": True,
-                "items": [
-                    {
-                        "kind": "hook",
-                        "path": "/home/alice/.codex/hooks.json",
-                        "state": codex_hook,
-                    }
-                ],
-            },
-            {
-                "id": "pi",
-                "detected": True,
-                "items": [
-                    {
-                        "kind": "skill",
-                        "path": "/home/alice/.pi/agent/skills/rex",
-                        "state": "current",
-                    },
-                    {"kind": "hook", "path": "", "state": "unsupported"},
-                ],
-            },
-            {
-                "id": "opencode",
-                "detected": opencode_detected,
-                "items": [
-                    {
-                        "kind": "skill",
-                        "path": "/home/alice/.agents/skills/rex",
-                        "state": "outdated",
-                    },
-                    {"kind": "hook", "path": "", "state": "unsupported"},
-                ],
-            },
-        ],
-    })
+    return json.dumps(
+        {
+            "scope": "user",
+            "harnesses": [
+                {
+                    "id": "claude",
+                    "detected": True,
+                    "items": [
+                        {
+                            "kind": "skill",
+                            "path": "/home/alice/.claude/skills/rex",
+                            "state": claude_skill,
+                        },
+                        {
+                            "kind": "hook",
+                            "path": "/home/alice/.claude/settings.json",
+                            "state": "current",
+                        },
+                    ],
+                },
+                {
+                    "id": "codex",
+                    "detected": True,
+                    "items": [
+                        {
+                            "kind": "hook",
+                            "path": "/home/alice/.codex/hooks.json",
+                            "state": codex_hook,
+                        }
+                    ],
+                },
+                {
+                    "id": "pi",
+                    "detected": True,
+                    "items": [
+                        {
+                            "kind": "skill",
+                            "path": "/home/alice/.pi/agent/skills/rex",
+                            "state": "current",
+                        },
+                        {"kind": "hook", "path": "", "state": "unsupported"},
+                    ],
+                },
+                {
+                    "id": "opencode",
+                    "detected": opencode_detected,
+                    "items": [
+                        {
+                            "kind": "skill",
+                            "path": "/home/alice/.agents/skills/rex",
+                            "state": "outdated",
+                        },
+                        {"kind": "hook", "path": "", "state": "unsupported"},
+                    ],
+                },
+            ],
+        }
+    )
 
 
 class UpdateTest(unittest.TestCase):
@@ -230,12 +234,12 @@ class UpdateTest(unittest.TestCase):
     def test_fails_on_a_report_it_cannot_classify(self) -> None:
         cases = {
             "lists no agents": json.dumps({"harnesses": []}),
-            "without saying whether Rex found it": json.dumps({
-                "harnesses": [{"id": "claude", "found": True, "items": []}]
-            }),
-            "found no agent": json.dumps({
-                "harnesses": [{"id": "claude", "detected": False, "items": []}]
-            }),
+            "without saying whether Rex found it": json.dumps(
+                {"harnesses": [{"id": "claude", "found": True, "items": []}]}
+            ),
+            "found no agent": json.dumps(
+                {"harnesses": [{"id": "claude", "detected": False, "items": []}]}
+            ),
         }
         for reason, status in cases.items():
             with self.subTest(reason=reason):
