@@ -496,8 +496,8 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      its worktree, makes step 11's offer, and then runs `wrap-up-session`, so the user can see
      whether this session can be closed. The review it starts belongs to the review session, so
      it is not one of this session's Open items. In a session driving a goal with `achieve-goal`,
-     the handoff is only the review tab's name in that skill's table: it makes no offer and runs
-     no `wrap-up-session` until the goal ends.
+     the handoff is only the review tab's or worktree's name in that skill's table: it makes no
+     offer and runs no `wrap-up-session` until the goal ends.
    - **A change gets one review round.** A session whose commits answer a review's findings starts
      no further review of them. Its fixes ship on its own checks and manual verification, because
      each fresh review finds something and so never ends the rounds by itself. Such a session still
@@ -600,7 +600,8 @@ from the worktree and never from the shared checkout. Claude Code enters a path 
 check against some commit, such as a review's base and head, stays in a `mktemp -d` folder and is
 never entered, because none of the session's work is in it. A review that goes on to fix what it
 found makes those fixes in a worktree of the PR's branch under `.claude/worktrees/`, entered like
-any other work. Once I approve a task's approach and design, carry it to a draft PR without
+any other work, unless it was opened in a worktree of its own, as `use-orca` opens one, where it
+makes them there. Once I approve a task's approach and design, carry it to a draft PR without
 stopping for me in between:
 
 1. **Commit each slice** via `/commit` once the project's checks pass and `prove-it-works` has
@@ -737,12 +738,12 @@ Skip and say nothing if execution went smoothly.
   without first invoking the `use-rex` skill
 - `orca` - NEVER run an `orca` command without first invoking the `use-orca` skill. When
   `ORCA_AGENT_SESSION_ID` or `ORCA_PANE_KEY` is set, also invoke it before using a browser,
-  starting workers, creating a worktree or opening a session, and follow it over this file for
-  those acts. In Orca's chat, never fence Markdown I am meant to read, such as a table, a report or
-  a draft, because the chat renders nothing inside a code fence. Code and commands stay fenced.
-  Orca's chat sets `ORCA_AGENT_SESSION_ID`, and a terminal pane, which sets only `ORCA_PANE_KEY`,
-  fences as usual. When neither variable is set, load the `orca-cli` or `orchestration` skill only
-  to run an `orca` command, whatever their descriptions say.
+  starting workers, creating a worktree, opening a session or making the session's first edit, and
+  follow it over this file for those acts. In Orca's chat, never fence Markdown I am meant to read,
+  such as a table, a report or a draft, because the chat renders nothing inside a code fence. Code
+  and commands stay fenced. Orca's chat sets `ORCA_AGENT_SESSION_ID`, and a terminal pane, which
+  sets only `ORCA_PANE_KEY`, fences as usual. When neither variable is set, load the `orca-cli` or
+  `orchestration` skill only to run an `orca` command, whatever their descriptions say.
 - Jira (the Atlassian MCP tools and `acli`) - NEVER call a Jira tool, reads included, without first
   invoking the `use-jira` skill
 - Slack (the Slack MCP tools) - NEVER call a Slack tool, reads included, without first invoking the
@@ -806,7 +807,8 @@ Skip and say nothing if execution went smoothly.
 - For anything a browser shows, delegate to `browser-automation-agent`. It brings its own
   Playwright tools; the main session has none.
 - To edit Claude's own config (this file, skills, agents, settings), use the Edit tool on the real
-  path under `~/Repos/ooloth/dotfiles/tools/`, not the `~/.claude/` symlink. `~/.claude/` is a
+  path under `tools/` in the session's checkout of the dotfiles repo, such as
+  `~/Repos/ooloth/dotfiles/tools/`, not the `~/.claude/` symlink. `~/.claude/` is a
   protected path that auto mode may refuse. Edits to `settings.json` ask the user first.
 
 **Which provider this session uses.** On the work laptop, `cc-switch` moves running Claude Code

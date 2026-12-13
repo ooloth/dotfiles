@@ -1399,7 +1399,10 @@ gaps`: the findings are offered for fixing, and on a bot's PR posted as usual af
 approach finding is dropped, because the user chose to keep the approach. After (a) or (c), post
 nothing and stop, because reworking or closing the PR is new work that waits for its own approval.
 Fixes the user approves are pushed only after the local verification in "Working Through to a Draft
-PR" in the global `CLAUDE.md`, `wrap-up-codebase` included. Before that push, read each overlapping
+PR" in the global `CLAUDE.md`, `wrap-up-codebase` included. They are pushed with
+`git push origin HEAD:<PR head branch>`, because a review opened in a worktree of its own, as
+`use-orca` opens one, has a branch of its own name, and pushing that branch never reaches the PR.
+Before that push, read each overlapping
 PR's head again with `git ls-remote origin refs/pull/<n>/head`. Run Agent 16 again on each PR whose
 head differs from the one its report names, and put what it finds to the user before pushing. A
 merge check describes only the heads it merged, and an overlapping PR can move while the fixes are
@@ -1414,7 +1417,8 @@ callout, which addresses an author.
 - **When the user can push to the repo** (`viewerPermission` is `ADMIN`, `MAINTAIN` or `WRITE`) and
   there are findings, ask which to fix on the PR's branch, or the rethink choice when the Approach
   verdict is handled as `rethink`. The answer naming the fixes also approves committing them and
-  pushing them to the PR's branch, merging trunk in first when the branch conflicts, never rebasing.
+  pushing them to the PR's branch with `git push origin HEAD:<PR head branch>`, merging trunk in
+  first when the branch conflicts, never rebasing.
   A fix that adopts a release the review has not checked, such as a newer version than the PR's,
   checks that release from the registry before anything installs it: its hash, resolved host,
   publisher, install scripts, new dependencies, `engines`, provenance and publish age, read from the
