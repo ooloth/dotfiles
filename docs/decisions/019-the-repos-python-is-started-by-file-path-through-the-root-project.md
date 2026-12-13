@@ -41,12 +41,17 @@ Every caller starts one of the repo's scripts with:
 uv run --locked --no-dev --project <checkout> python -E -s <path to the script>
 ```
 
+Until a box under Also update is ticked, the callers it names keep the form they use today: a skill
+writes `uv run ~/.claude/skills/<skill>/scripts/<file>`, as `../invariants/skills.md` requires, and
+a script keeps its inline header. Each caller moves to this command in the change that ticks its
+box.
+
 `<checkout>` is `"${DOTFILES}"` where the caller is one of the repo's own files, and
 `~/Repos/ooloth/dotfiles`, the install checkout, where it is a skill's instructions or a
 `settings.json` command. A skill names its script as `~/.claude/skills/<skill>/scripts/<file>`, so
 one allow rule per script still matches the command every skill writes.
 
-The project is packaged so that its root is on `sys.path` through the editable install, and a
+The project will be packaged so that its root is on `sys.path` through the editable install, and a
 script imports shared code by its absolute name (measured 2026-10-29). Python puts a started
 script's own folder first on `sys.path`, not the caller's directory, so a script still imports
 its neighbours. `-E` ignores `PYTHONPATH` and every other `PYTHON*` variable, and `-s` ignores the
@@ -55,12 +60,12 @@ user site folder. Measured on 2026-12-12 from another repo, a `PYTHONPATH` folde
 with it. `-I` would also drop the script's own folder: use-rex's `show_workers.py` then stopped
 with `No module named 'workers'`.
 
-`--no-dev` keeps ruff, ty and pytest out of a start, so a Dependabot bump to one of them never
-makes a script install anything. The packages the scripts import are the project's runtime
-dependencies. `u` runs `uv sync --locked` on the install checkout, so a start after a lock change
-finds its packages installed, offline included.
+`--no-dev` keeps a start from installing ruff, ty or pytest, so a Dependabot bump to one of them
+never makes a script install anything. The packages the scripts import are the project's runtime
+dependencies. `u` will run `uv sync --locked` on the install checkout, so a start after a lock
+change finds its packages installed, offline included.
 
-A check in `scripts/checks/linting.bash` fails on any start of the repo's Python, in a skill, a
+A check in `scripts/checks/linting.bash` will fail on any start of the repo's Python, in a skill, a
 `settings.json` command, a `shell.zsh` or a script, written any other way.
 
 Network is the only resource this binds: a start after a lock change that `u` has not synced
@@ -75,16 +80,18 @@ cached environment per header.
 - **By file path with `python -I`.** It drops `PYTHONPATH` too, and is what the question proposed.
   It is rejected because it also drops the script's own folder from `sys.path`, so use-rex's scripts
   stop (measured 2026-12-12). It reverses if no script imports a neighbour.
-- **As a module, `python -I -m <module>`.** Callers and tests would name the code the same way. It
-  is rejected because a skill folder such as `use-jira` is not a valid module name, so it cannot
-  start a skill script. It reverses if skill folders take names Python can import.
+- **As a module, `python -I -m <module>`.** Callers and tests would name the code the same way, and
+  a folder such as `use-jira` still imports by that name (measured 2026-12-12 with `runpy`). It is
+  rejected because `-m` never puts the script's own folder on `sys.path`, so use-rex's scripts stop
+  as they do under `-I`. It reverses if no script imports a neighbour.
 - **A command per entry point, from `[project.scripts]` or one CLI with subcommands.** The commands
-  are short, and an allow rule names no path. It is rejected for now because every script then has
-  to be registered under a name. A terse CLI shaped as service and action, with names chosen for it,
-  is a larger change that #377 tracks, and it reverses this record when it lands.
-- **`<checkout>/.venv/bin/python` directly.** It saves about 14 ms a start. It is rejected because
-  it never checks `uv.lock`, so a stale lock runs silently, and it fails where the `.venv` has not
-  been made.
+  are short, and an allow rule names no path. It is rejected because every script then has to be
+  registered under a name, which the property that adding a script registers nothing rules out.
+  #377 tracks a terse CLI that would give up that property for short, chosen names; if that trade
+  is made, it supersedes this record.
+- **`<checkout>/.venv/bin/python` directly.** It skips uv's own start, about 6 ms (the question's
+  findings, 2026-10-29). It is rejected because it never checks `uv.lock`, so a stale lock runs
+  silently, and it fails where the `.venv` has not been made.
 
 ## Risk
 
@@ -93,6 +100,12 @@ wrong. The check covers the repo's files, not an agent's ad hoc commands.
 
 `-E` also drops `PYTHON*` variables a caller might mean to pass, such as `PYTHONUNBUFFERED`. No
 caller passes one today.
+
+`--no-dev` does not remove dev packages a `.venv` already holds, so a script that imports a package
+only the dev group provides still runs wherever `check` has synced, and nothing yet catches it
+(measured 2026-12-12). An unlocked `pyproject.toml` edit or a `uv.lock` conflict in the install
+checkout stops every start at once, skill scripts, hooks and the status line included, with uv's
+hint to run `uv lock`.
 
 Skill scripts run the install checkout's code and packages, not a worktree's, as the skill files
 themselves already do. A change to a shared helper is tried from a worktree by naming that
@@ -112,7 +125,7 @@ finds a script's project through a symlinked path.
 - [ ] `../invariants/skills.md` describes the allow rules for this command
 - [ ] `tools/uv/update.bash` runs `uv sync --locked` on the install checkout
 - [ ] `CONTRIBUTING.md` says how to start a script
-- [ ] the question this answers is deleted, its findings kept at the link below
+- [x] the question this answers is deleted, its findings kept at the link below
 - [ ] #203's open decisions name this record
 
 [q]: https://github.com/ooloth/dotfiles/blob/388dfd23/docs/questions/what-command-starts-the-repos-python.md

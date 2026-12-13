@@ -4,7 +4,7 @@ The script runs as a subprocess, never imported, so it stays a single file. A fa
 answers from a table of canned responses, so no test can reach GitHub.
 
 Run:
-  uv run --with pytest pytest tools/agents/config/skills/review-code/scripts/test_compare_heads.py
+  bash scripts/checks/tests.bash tools/agents/config/skills/review-code/scripts/test_compare_heads.py
 """
 
 import json

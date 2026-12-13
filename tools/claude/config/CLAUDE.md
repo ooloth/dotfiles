@@ -382,13 +382,16 @@ records one step:
   I approve it.
 
 A choice that something else will be built on, or that an open question could reverse, goes
-through the project's decision process, not a comment. When another ticket owns that decision, the
-comment names that ticket and the choice this work assumes, and the work goes ahead without waiting
-for the record. Doing that ticket's own work needs the user's approval, given after they are told
-whose work it is. A comment states the choice and its reason and needs no link to the record. Any
-link to a record on a feature branch is a permalink to its commit (`blob/<sha>/<path>`), because a
-link to the branch breaks once the branch is deleted. This is one reason a branch never rebases
-(see Shell).
+through the project's decision process, not a comment. Its record is this ticket's work only when
+this ticket owns the decision. When another ticket owns a decision this work is built on and has
+made but not recorded, the comment names that ticket and the choice this work assumes, and the work
+goes ahead without waiting for that record. When the other ticket still holds the choice open, the
+session says whether this work can go ahead without it, as test 3 above says. Doing that ticket's
+own work needs the user's approval, given after they are told whose work it is. A comment states the
+choice and its reason and needs no link to the record. A comment links only what its reader can
+already open, so a link to a record on a feature branch is a permalink to a commit already pushed
+(`blob/<sha>/<path>`), because a link to the branch breaks once the branch is deleted. This is one
+reason a branch never rebases (see Shell).
 
 A comment is read by people outside this harness, so it names no skill, slash command or agent. It
 says what happened instead: "the design comment", not "`/design`"; "checked in a browser", not "the

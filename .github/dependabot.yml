@@ -3,18 +3,21 @@
 #
 # Version updates arrive at most monthly, and only for releases at least 7 days old, so a
 # compromised release has time to be found and pulled. Minor and patch updates are grouped into
-# one PR. Majors open as their own PRs, so one breaking upgrade cannot block the rest, and the PR
-# limit leaves room for them beside the group. GitHub raises no security alerts for actions pinned
-# to a SHA, so there is no security-update group, and fixes to actions arrive as version updates.
-# The uv project's security updates get a group of their own, taking every update type, because
-# security updates ignore the version-update groups.
+# one PR per ecosystem. Majors open as their own PRs, so one breaking upgrade cannot block the rest,
+# and the PR limit leaves room for them beside the group. GitHub raises no security alerts for
+# actions pinned to a SHA, so there is no security-update group, and fixes to actions arrive as
+# version updates. The uv project's security updates get a group of their own, taking every update
+# type, because security updates ignore the version-update groups
+# (https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference).
 #
-# Dependabot does not read the dependencies in each uv script's inline header, so those are updated
-# by hand. The dev group pins pydantic and truststore exactly, to the versions use-jira's
-# fetch_jira_backlog.py header and scripts/checks/tests.bash pin. A PR that bumps either changes
-# only pyproject.toml and uv.lock, so that script's pin test fails until the header and tests.bash
-# take the same version by hand. The pyproject.toml under @archive belongs to an archived skill, and the uv entry looks
-# only at the root.
+# Dependabot does not read the dependencies in each uv script's inline header
+# (dependabot-core#11946), so those are updated by hand. A skill's pin test compares its header
+# with the dev group for pydantic, truststore, markdown-it-py, playwright and
+# youtube-transcript-api, so a PR that changes one of those in pyproject.toml fails that test until
+# the header, and scripts/checks/tests.bash, take the same version by hand. pydantic and truststore
+# are pinned exactly, so every bump of theirs fails it: they get a group of their own, so they
+# cannot hold back the rest. The pyproject.toml under @archive belongs to an archived skill, and the
+# uv entry looks only at the root.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -40,6 +43,11 @@ updates:
       python:
         applies-to: version-updates
         patterns: ['*']
+        exclude-patterns: [pydantic, truststore]
+        update-types: [minor, patch]
+      python-pinned:
+        applies-to: version-updates
+        patterns: [pydantic, truststore]
         update-types: [minor, patch]
       python-security:
         applies-to: security-updates
