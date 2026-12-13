@@ -1,6 +1,6 @@
 """Tests for tools/claude/statusline.py, which prints the Claude Code status line.
 
-Run with: uv run pytest tools/claude/tests/test_statusline.py
+Run with: uv run --locked pytest tools/claude/tests/test_statusline.py
 
 Most tests pipe the JSON Claude Code sends into the script, with COLUMNS set the way Claude Code
 sets it, and a session directory in a throwaway git repo or linked worktree, on a branch or a

@@ -1,6 +1,6 @@
 """Tests for tools/macos/utils.bash, which tells bash scripts which Mac they run on.
 
-Run with: uv run pytest tools/macos/tests/test_utils.py
+Run with: uv run --locked pytest tools/macos/tests/test_utils.py
 
 Each test sources the real file under macOS's own bash and prints the COMPUTER it settles on. The
 machine's own name comes from `networksetup`, which the file calls by absolute path, so the

@@ -1,6 +1,6 @@
 """Tests for tools/macos/computer.rb, which tells Brewfiles which Mac they are evaluated on.
 
-Run with: uv run pytest tools/macos/tests/test_computer.py
+Run with: uv run --locked pytest tools/macos/tests/test_computer.py
 
 The helper has to agree with tools/macos/utils.bash and shell.zsh, because the shell decides which
 tools run and the Brewfiles decide which get installed. The Ruby tests run macOS's own

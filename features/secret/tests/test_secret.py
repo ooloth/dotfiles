@@ -1,6 +1,6 @@
 """Tests for features/secret/secret.py, which stores secrets in the login Keychain and reads them.
 
-Run with: uv run pytest features/secret/tests/test_secret.py
+Run with: uv run --locked pytest features/secret/tests/test_secret.py
 
 Each test runs the script with a `security` stub on PATH, so no test reads or writes the real
 Keychain. The stub records the arguments of its last call separated by NUL bytes. It answers a

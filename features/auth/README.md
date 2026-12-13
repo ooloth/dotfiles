@@ -86,4 +86,4 @@ when every login ends up valid, so `auth && <command>` runs the command only onc
   `uv run --offline`. Then uv never reaches the work package index, which needs the very Google
   credentials `auth` may be about to refresh.
 
-Tests: `uv run pytest features/auth/tests/test_auth.py`.
+Tests: `uv run --locked pytest features/auth/tests/test_auth.py`.

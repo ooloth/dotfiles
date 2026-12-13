@@ -2,7 +2,7 @@
 checkout's init.lua is in force, and checks that the skill and hooks `rex skill setup` installed
 into each agent still match the installed Rex.
 
-Run with: uv run pytest tools/rex/tests/test_update.py
+Run with: uv run --locked pytest tools/rex/tests/test_update.py
 
 Each test runs the script under macOS's own bash with a throwaway HOME. Without a dotfiles install
 in that HOME, the link step skips itself; the link test gives HOME one that resolves to this

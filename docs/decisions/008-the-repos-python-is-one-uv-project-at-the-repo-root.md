@@ -2,6 +2,7 @@
 number: 008
 status: accepted
 date: 2026-10-25
+amended: 2026-12-12
 ---
 
 # 008 — The repo's Python is one uv project at the repo root
@@ -64,6 +65,9 @@ rest of the repo's scripts when #204 lands. The rejection of single-file uv scri
 describes the layout the repo is moving to, not a rule that scripts written before then break.
 
 ## Addendum (2026-12-12) — the project exists, and holds only the check tools so far
+
+> Superseded in part: the tests now run in the project too, with their packages in the `dev` group
+> (decision 001's 2026-12-12 addendum).
 
 [#204](https://github.com/ooloth/dotfiles/issues/204) created the root `pyproject.toml` and
 `uv.lock`. They hold only ruff, ty and the packages ty resolves imports from, with no package of

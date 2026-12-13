@@ -4,7 +4,7 @@ The checks are pure functions, so most tests call them in-process on small bodie
 written by hand, copied from what GitHub's markdown API returned for the same markdown. `main` is
 run with a fake gh, so no test calls gh or the network.
 
-Run with: uv run pytest tools/agents/config/skills/write-pr-description/scripts/test_check_pr_body.py
+Run with: uv run --locked pytest tools/agents/config/skills/write-pr-description/scripts/test_check_pr_body.py
 """
 
 import importlib.util

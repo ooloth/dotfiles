@@ -6,7 +6,7 @@ test can reach GitHub. Each cursor is `<list>:<page index>`, which lets a test s
 page each request asked for.
 
 Run with:
-  uv run pytest \
+  uv run --locked pytest \
     tools/agents/config/skills/review-pr-comments-converge/scripts/test_fetch_pr_comments.py
 """
 

@@ -3,7 +3,7 @@
 The skill tells an agent which standards files to read for each kind of component. A renamed or
 deleted standards file would silently drop out of every scan-system run, so this fails instead.
 
-Run with: uv run pytest tools/agents/config/skills/scan-system/test_scan_system.py
+Run with: uv run --locked pytest tools/agents/config/skills/scan-system/test_scan_system.py
 """
 
 import re

@@ -1,7 +1,7 @@
 """Tests for tools/rex/config/init.lua, which binds ctrl+h/j/k/l to move between nvim windows, Rex
 panes and Rex tabs, and cmd keys to tabs, sessions, splits and lazygit.
 
-Run with: uv run pytest tools/rex/tests/test_init.py
+Run with: uv run --locked pytest tools/rex/tests/test_init.py
 
 Each test loads init.lua in `luajit` with the `rex` API stubbed by a fake session, presses one
 key, and reads what happened: whether the key was handled, which way Rex was asked to move focus,

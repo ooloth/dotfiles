@@ -18,7 +18,8 @@
 #
 # ty, and every package it resolves the scripts' imports from, come from the repo's uv project at
 # the versions uv.lock pins. ty reads the project's .venv, and --locked fails when uv.lock is out
-# of step with pyproject.toml.
+# of step with pyproject.toml. --exact removes any package the lock does not hold from .venv first,
+# so ty cannot resolve an import here from a package CI's fresh .venv lacks.
 set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -29,7 +30,7 @@ if [[ -z "$(git -C "${DOTFILES}" ls-files --cached --others --exclude-standard -
 fi
 
 echo "== ty check"
-uv run --quiet --locked --project "${DOTFILES}" ty check --project "${DOTFILES}" \
+uv run --quiet --locked --exact --project "${DOTFILES}" ty check --project "${DOTFILES}" \
   --extra-search-path "${DOTFILES}" --extra-search-path "${DOTFILES}/tools/claude" \
   --extra-search-path "${DOTFILES}/features/auth" \
   --extra-search-path "${DOTFILES}/features/update/tests" \

@@ -92,9 +92,9 @@ NOTES
   echo "wrote $(wc -c <"${guidance}") bytes to ${guidance}"
 }
 
-# Build the repo's uv project (ruff, ty, pytest and what the tests import) and fill uv's cache with
-# the inline dependencies of docs.py and check-skills.py, which the checks start by their headers,
-# so the first `check` in a new orb downloads less. Warm runs only confirm the cache.
+# Build the repo's uv project (ruff, ty, pytest and what the tests import) and the environments of
+# docs.py and check-skills.py, two of the scripts the checks start by their inline headers, so the
+# first `check` in a new orb downloads less. Warm runs only confirm the cache.
 warm_uv() {
   uv sync --quiet --locked
   uv sync --quiet --script scripts/checks/docs.py

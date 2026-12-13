@@ -32,12 +32,14 @@ uv run scripts/checks/docs.py                 # Markdown prose wraps at 100 colu
 /bin/bash scripts/checks/linting.bash         # ruff check, shellcheck, zsh utils, skills
 /bin/bash scripts/checks/tests.bash           # link.bash check mode alongside one pytest run of every test
 /bin/bash scripts/checks/tests.bash <file>... # only these test files, across every core
-uv run pytest [<file>...]                     # the same tests, without the link.bash check or xdist
+uv run --locked pytest [<file>...]            # the same tests, without link.bash, xdist or --exact
 ```
 
 The tests run across every core with pytest-xdist and print the ten slowest, and `check` prints
 how long each category took. `pytest.toml` sets what pytest collects and how it imports, so
-`uv run pytest` collects the same tests `tests.bash` does. Test files have no inline header: a
+`uv run pytest` collects the same tests `tests.bash` does. Without `--locked`, `uv run` rewrites a
+`uv.lock` that is out of step with `pyproject.toml` and runs the tests anyway, where `tests.bash`
+stops. Test files have no inline header: a
 package a test imports goes in the `dev` group in `pyproject.toml`, and a test importing a package
 nothing in that group installs fails with an `ImportError`.
 

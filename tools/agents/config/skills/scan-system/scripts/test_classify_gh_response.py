@@ -3,7 +3,7 @@
 The script stays a single file, so it is loaded from its path rather than imported as a package.
 Its dependency, pydantic, comes from the dev group in the repo's `pyproject.toml`, like hypothesis.
 
-Run with: uv run pytest tools/agents/config/skills/scan-system/scripts/test_classify_gh_response.py
+Run with: uv run --locked pytest tools/agents/config/skills/scan-system/scripts/test_classify_gh_response.py
 """
 
 import importlib.util

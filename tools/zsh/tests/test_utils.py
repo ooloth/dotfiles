@@ -3,7 +3,7 @@ a file on fpath instead of generating and parsing it on every shell start; load_
 caches `brew shellenv` the same way; shell_config_files, which lists the files .zshrc sources; and
 the TEXT_* colors.
 
-Run with: uv run pytest tools/zsh/tests/test_utils.py
+Run with: uv run --locked pytest tools/zsh/tests/test_utils.py
 
 Each test sources the real file in a bare zsh, with a fake tool on PATH that prints a completion
 script and counts how often it runs, and with the cache in a temporary directory. File and link

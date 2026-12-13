@@ -1,6 +1,6 @@
 """Tests that a script acts on the checkout it lives in, and that only the install links $HOME.
 
-Run with: uv run pytest tools/bash/tests/test_dotfiles_location.py
+Run with: uv run --locked pytest tools/bash/tests/test_dotfiles_location.py
 
 tools/bash/utils.bash sets DOTFILES from its own location, spelled as the install path
 (~/Repos/ooloth/dotfiles under HOME) when the checkout is the install. Each test runs under macOS's

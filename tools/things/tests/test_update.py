@@ -1,6 +1,6 @@
 """Tests for tools/things/update.bash and uninstall.bash, which keep things-cli at a pinned version.
 
-Run with: uv run pytest tools/things/tests/test_update.py
+Run with: uv run --locked pytest tools/things/tests/test_update.py
 
 Each test builds a throwaway HOME holding the repo at ~/Repos/ooloth/dotfiles, the install path
 in utils.bash, and runs the script under macOS's own bash. A `go` stub on PATH answers `go env`,

@@ -1,6 +1,6 @@
 """Tests for tools/github/repo_settings.py.
 
-Run with: uv run pytest tools/github/tests/test_repo_settings.py
+Run with: uv run --locked pytest tools/github/tests/test_repo_settings.py
 
 The pure steps (baseline, drift, the write requests and the pin check) are tested in-process, with
 generated settings. What the script sends to GitHub is tested by running it as a subprocess with a

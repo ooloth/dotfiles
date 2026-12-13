@@ -1,7 +1,7 @@
 """Tests for features/auth/auth.py, which logs in to the work tools whose credentials have expired
 and sets gcloud's default account when it's unset.
 
-Run with: uv run pytest features/auth/tests/test_auth.py
+Run with: uv run --locked pytest features/auth/tests/test_auth.py
 
 Most tests load the script in-process and hand `run` a FakeShell. It answers each check the way the
 real tool answered when its credential was valid or expired, when the server could not be reached,

@@ -1,6 +1,6 @@
 """Tests for tools/claude/shell.zsh's cc-vertex, which starts a Claude Code session on Vertex AI.
 
-Run with: uv run pytest tools/claude/tests/test_shell.py
+Run with: uv run --locked pytest tools/claude/tests/test_shell.py
 
 The test sources the file in a bare zsh on the work laptop, with `is_work` stubbed, and
 calls `cc` and `cc-vertex` in turn. The real cc.bash runs, and stubs on PATH stand in for `uv`,

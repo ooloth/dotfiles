@@ -1,6 +1,6 @@
 """Tests for tools/claude/update.bash, which moves Claude Code from npm to the Homebrew cask.
 
-Run with: uv run pytest tools/claude/tests/test_update.py
+Run with: uv run --locked pytest tools/claude/tests/test_update.py
 
 Each test builds a throwaway HOME holding the repo at ~/Repos/ooloth/dotfiles, the install path in
 utils.bash, a fake Homebrew prefix and a fake fnm directory, and runs the script under macOS's own
