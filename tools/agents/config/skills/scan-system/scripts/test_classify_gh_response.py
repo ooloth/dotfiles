@@ -1,7 +1,7 @@
 """Property tests for how security_feeds.py turns one `gh api` call into a feed result.
 
 The script stays a single file, so it is loaded from its path rather than imported as a package.
-Its dependencies (pydantic) are installed in the skill test environment alongside hypothesis.
+Its dependency, pydantic, comes from the dev group in the repo's `pyproject.toml`, like hypothesis.
 
 Run with: uv run pytest tools/agents/config/skills/scan-system/scripts/test_classify_gh_response.py
 """
