@@ -6,9 +6,7 @@ that serves fixture pages with a strict Content-Security-Policy and answers 403 
 without the header the specs name, so every run goes through the real browser and the real page.
 Those tests need Google Chrome; without it they skip and say why.
 
-Run:
-  uv run --with pytest --with pytest-xdist --with hypothesis --with 'pydantic==2.14.3' --with 'playwright>=1.65,<2' \
-    pytest tools/agents/config/skills/prove-it-works/scripts/test_annotate_screenshot.py
+Run with: uv run --locked pytest tools/agents/config/skills/prove-it-works/scripts/test_annotate_screenshot.py
 """
 
 from __future__ import annotations
@@ -21,6 +19,7 @@ import struct
 import subprocess
 import sys
 import threading
+import tomllib
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -452,13 +451,13 @@ def test_headers_go_only_to_the_page_origin(server: FixtureServer, tmp_path: Pat
     assert not any(later)
 
 
-def test_playwright_is_installed_in_the_range_the_script_declares() -> None:
+def test_the_header_playwright_range_matches_the_dev_group() -> None:
     header = SCRIPT.read_text().split("# ///")[1]
     declared = next(part for part in header.split('"') if part.startswith("playwright"))
-    checks = Path(__file__).parents[6] / "scripts" / "checks"
+    repo = Path(__file__).parents[6]
 
-    for script in ("tests.bash", "types.bash"):
-        assert f"'{declared}'" in (checks / script).read_text(), script
+    dev_group = tomllib.loads((repo / "pyproject.toml").read_text())["dependency-groups"]["dev"]
+    assert declared in dev_group, dev_group
 
 
 # Where a run may reach, and what it may send

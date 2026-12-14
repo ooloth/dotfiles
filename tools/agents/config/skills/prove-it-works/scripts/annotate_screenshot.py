@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = ["pydantic>=2,<3", "playwright>=1.65,<2"]
 # ///
 """Make an annotated screenshot of a web page: a 2x crop with notes in a margin, joined to elements.

@@ -1,11 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# dependencies = []
-# ///
 """Tests for scripts/checks/docs.py.
 
-Run with: uv run scripts/checks/tests/test_docs.py
+Run with: uv run --locked pytest scripts/checks/tests/test_docs.py
 
 Each test builds a throwaway git repo, writes Markdown into it, and runs check-docs.py against it as
 a subprocess, so the checker stays a single file that nothing imports.
@@ -215,7 +210,3 @@ class GeneratedDocuments(unittest.TestCase):
         for name, expected in expected_by_name.items():
             self.assertEqual(reported_by_name[name], expected, f"{name}:\n{documents[name]}")
         self.assertEqual(run.status, 1 if any(expected_by_name.values()) else 0)
-
-
-if __name__ == "__main__":
-    unittest.main()

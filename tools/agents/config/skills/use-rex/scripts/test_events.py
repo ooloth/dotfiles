@@ -1,6 +1,6 @@
 """Tests for how workers.py reads a line of Rex's events and names what changed for a worker.
 
-Run with: /bin/bash scripts/checks/tests.bash tools/agents/config/skills/use-rex/scripts/test_events.py
+Run with: uv run --locked pytest tools/agents/config/skills/use-rex/scripts/test_events.py
 """
 
 import json

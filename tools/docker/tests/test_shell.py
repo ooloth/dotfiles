@@ -1,10 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# ///
 """Tests for tools/docker/shell.zsh, the Docker shortcuts in an interactive shell.
 
-Run with: uv run tools/docker/tests/test_shell.py
+Run with: uv run --locked pytest tools/docker/tests/test_shell.py
 
 Each test sources the file in a bare zsh with `have` and `is_work` stubbed and `docker` defined as a
 function that records its arguments, then runs one shortcut. No test reaches the real Docker.
@@ -91,7 +87,3 @@ class StandardNamesTest(unittest.TestCase):
             ["zsh", "-f", "-c", script], capture_output=True, text=True, check=True
         )
         self.assertEqual(result.stdout.split(), [])
-
-
-if __name__ == "__main__":
-    unittest.main()

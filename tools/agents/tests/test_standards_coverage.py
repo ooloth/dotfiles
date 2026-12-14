@@ -1,11 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# dependencies = []
-# ///
 """Tests that every standards file can be reached by the skill that scans for it.
 
-Run with: uv run tools/agents/tests/test_standards_coverage.py
+Run with: uv run --locked pytest tools/agents/tests/test_standards_coverage.py
 
 scan-standards takes one theme per standards file in its argument-hint. A file added to
 tools/agents/config/standards/ without a theme there is one a scan can never be asked for, and
@@ -38,7 +33,3 @@ class ScanStandardsThemes(unittest.TestCase):
     def test_every_theme_scan_standards_accepts_has_a_standards_file(self) -> None:
         files = {path.stem for path in STANDARDS.glob("*.md")}
         self.assertEqual(sorted(argument_hint_themes() - files), [])
-
-
-if __name__ == "__main__":
-    unittest.main()

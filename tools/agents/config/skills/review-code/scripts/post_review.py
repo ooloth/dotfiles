@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = []
 # ///
 """Post a GitHub PR review, with optional inline comments, from a JSON file.

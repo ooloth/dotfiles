@@ -1,12 +1,7 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# dependencies = []
-# ///
 """Tests for how `symlinks` finds link scripts and sweeps broken links, in tools/bash/utils.bash and
 features/update/symlinks.bash.
 
-Run with: uv run features/update/tests/test_symlinks.py
+Run with: uv run --locked pytest features/update/tests/test_symlinks.py
 
 Each test builds a throwaway HOME holding the repo at ~/Repos/ooloth/dotfiles, the install path
 in utils.bash, and runs the code under macOS's own bash with no terminal, the way CI does. A `trash`
@@ -160,6 +155,13 @@ class SweepTest(unittest.TestCase):
         self.assertEqual(run.status, 0, run.output)
         self.assertEqual(run.trashed, [])
 
+    def test_missing_directory_is_skipped_quietly_by_the_any_link_sweep(self) -> None:
+        # A folder nothing has created yet holds no broken links, so there is nothing to report
+        run = self.home.run('remove_broken_symlinks "$HOME/.config/never-created"')
+        self.assertEqual(run.status, 0, run.output)
+        self.assertEqual(run.trashed, [])
+        self.assertEqual(run.output, "")
+
     def test_home_sweep_still_removes_any_broken_link(self) -> None:
         link = self.home.link(".old-tool-rc", "/nonexistent/old-tool-rc")
         run = self.home.run('remove_broken_symlinks "$HOME"')
@@ -211,7 +213,3 @@ class OtherCheckoutTest(unittest.TestCase):
                 self.assertFalse((self.home.path / ".claude/CLAUDE.md").exists())
                 self.assertTrue(broken_into_copy.is_symlink())
                 self.assertTrue(broken_elsewhere.is_symlink())
-
-
-if __name__ == "__main__":
-    unittest.main()

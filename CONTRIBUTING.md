@@ -1,9 +1,11 @@
 # Contributing
 
 A new script that is run, rather than sourced, is written in Python
-([decision 007](docs/decisions/007-scripts-that-are-run-are-written-in-python.md)): for now a
-single-file uv script, as decision 008's addendum allows until the root project exists. Two kinds
-stay in shell, as decision 007 and its addendum say:
+([decision 007](docs/decisions/007-scripts-that-are-run-are-written-in-python.md)) as a
+single-file uv script with its dependencies in an inline header. Once the project is packaged,
+skill scripts join the root uv project ([decision 008][d008]'s 2026-12-12 addendum) and are started
+as [decision 019][d019] says; until then they keep their headers. Two kinds stay in shell, as
+decision 007 and its addendum say:
 
 - **Scripts the runners find by file name:** a tool's `install.bash`, which `i <tool>` runs through
   `features/install/tools.bash` (a bare `i` only lists them), and its `update.bash`, `link.bash`
@@ -29,18 +31,32 @@ uv run scripts/checks/docs.py                 # Markdown prose wraps at 100 colu
 /bin/bash scripts/checks/types.bash           # ty
 /bin/bash scripts/checks/linting.bash         # ruff check, shellcheck, zsh utils, skills
 /bin/bash scripts/checks/tests.bash           # link.bash check mode alongside one pytest run of every test
-/bin/bash scripts/checks/tests.bash <file>... # only these test files, with the same dependencies
+/bin/bash scripts/checks/tests.bash <file>... # only these test files, across every core
+uv run --locked pytest [<file>...]            # the same tests, without link.bash, xdist or --exact
 ```
 
 The tests run across every core with pytest-xdist and print the ten slowest, and `check` prints
-how long each category took. pytest ignores a test file's inline script header, so `tests.bash`
-installs each header with `uv run --with-requirements`, and a test file in a `tests/` folder with
-no header fails the run. Declare a test's dependencies in its header and nowhere else. Every test
-shares one environment, so a missing declaration shows up only when the file runs on its own with
-`uv run <file>`. The tests beside a skill's scripts have no header: they run with the pytest,
-hypothesis, pydantic, markdown-it-py, youtube-transcript-api, truststore and playwright that
-`tests.bash` installs for every run. A package added to that list also goes in the install list in
-`scripts/checks/types.bash`, or ty reports its imports as unresolved.
+how long each category took. `pytest.toml` sets what pytest collects and how it imports, so
+`uv run pytest` collects the same tests `tests.bash` does. Without `--locked`, `uv run` rewrites a
+`uv.lock` that is out of step with `pyproject.toml` and runs the tests anyway, where `tests.bash`
+stops. Test files have no inline header: a
+package a test imports goes in the `dev` group in `pyproject.toml`, and a test importing a package
+nothing in that group installs fails with an `ImportError`.
+
+ruff, ty, pytest, the packages the tests import and those ty resolves imports from come from the
+repo's uv project: `pyproject.toml` names them, `uv.lock` pins every version, and `.python-version`
+pins Python 3.15. The project uses only a Python uv installed itself, never Homebrew's. The checks
+start each tool with `uv run --locked`, which fails when the lock is out of step with
+`pyproject.toml`, so after changing it, run:
+
+```sh
+uv lock                                       # update uv.lock to match pyproject.toml
+```
+
+Every script's inline header requires Python 3.15 too, and ruff and ty check against 3.15. ruff
+calls its 3.15 support unstable and warns once when it runs without a cache, as in CI. Its preview
+mode would hide the warning but turns on unreleased rules that can change with each ruff update, so
+it stays off.
 
 A test that puts a stub or fake tool on `PATH` writes it once per test class or module, in a folder
 it then makes read-only, and keeps everything each test changes in that test's own temporary
@@ -56,8 +72,13 @@ keeps that property, except where its input is legitimately empty on some machin
 skipped and why, as `testing.md` in the shared standards describes.
 
 On a work laptop, uv installs packages through the work Artifact Registry index set in
-`~/.config/uv/uv.toml`, which authenticates with Application Default Credentials. Before running
-`check`, log in:
+`~/.config/uv/uv.toml`, which authenticates with Application Default Credentials. Inside this
+checkout the project's settings win: `pyproject.toml` names PyPI as the index, holds back releases
+under 7 days old and uses only uv's own Python. uv applies them to the project, so ruff, ty, pytest
+and the packages the tests import install from PyPI, and to every `uv run` of a file under the
+checkout, every header script included, from any directory (decision 018). A script started
+through a symlinked path, such as `~/.claude/skills/...`, gets none of them and resolves through
+the work index, so before running a skill script there, log in:
 
 ```sh
 gcloud auth login --update-adc <you>@recursion.com
@@ -70,9 +91,7 @@ Without that login, uv fails with `Incomplete credentials` or a 403 from `python
 managed config names that index as the only default, so uv resolves packages only through it unless
 a project names another index, and an install from a lock fetches the URLs the lock records. The
 maintainer allows the packages this repo's Python project depends on to come from PyPI on a work
-laptop, as long as every one of them is a public package. Which command and `uv.lock` option the
-project uses to get them is open in
-[what-command-starts-the-repos-python.md](docs/questions/what-command-starts-the-repos-python.md).
+laptop, as long as every one of them is a public package.
 
 Shellcheck settings live in `.shellcheckrc`, not in disable comments. Run it only on `*.sh` and
 `*.bash` files and on extensionless scripts with a bash shebang, such as
@@ -122,3 +141,6 @@ Then run what you changed. Tests passing is not evidence that it works:
   aliases, so there a name such as `cc` finds a program on `PATH` instead. Start a clean
   interactive zsh, keeping the variables Claude Code needs to find its login:
   `env -i HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" TERM=xterm zsh -ic '<alias> <args>'`.
+
+[d008]: docs/decisions/008-the-repos-python-is-one-uv-project-at-the-repo-root.md
+[d019]: docs/decisions/019-the-repos-python-is-started-by-file-path-through-the-root-project.md

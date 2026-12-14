@@ -1,11 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# dependencies = []
-# ///
 """Tests for which steps `u <tool>` runs for one tool, and for which scripts may run `brew bundle`.
 
-Run with: uv run features/update/tests/test_tools.py
+Run with: uv run --locked pytest features/update/tests/test_tools.py
 
 Each test runs `u` in the throwaway HOME from update_home.py and adds a fake tool with any of a
 Brewfile, an update.bash and a link.bash. A `brew` stub on PATH records each call, and the fake
@@ -199,7 +194,3 @@ class OnlyTheDispatcherBundlesTest(unittest.TestCase):
             )
         ]
         self.assertEqual(offenders, [])
-
-
-if __name__ == "__main__":
-    unittest.main()

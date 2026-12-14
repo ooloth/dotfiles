@@ -5,8 +5,7 @@ stacked branch last merged it, then squash-merged into trunk. The stacked branch
 base PR's older line, which trunk's final version moved elsewhere in the file, so Git merges the
 two without a conflict and keeps both.
 
-Run:
-  uv run --with pytest pytest tools/agents/config/skills/merge-and-verify/scripts/test_rebuild_stacked.py
+Run with: uv run --locked pytest tools/agents/config/skills/merge-and-verify/scripts/test_rebuild_stacked.py
 """
 
 import subprocess

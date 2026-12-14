@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --offline --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = []
 # ///
 """Print the Claude Code status line: location and git state on the left, and on the right the
@@ -181,7 +181,7 @@ def _time_or_none(value: object) -> float | None:
         return None
     try:
         year = datetime.fromtimestamp(seconds, UTC).year
-    except (OverflowError, OSError, ValueError):
+    except OverflowError, OSError, ValueError:
         return None
     # A year away from both ends of datetime's range, so no zone's offset pushes it past either
     return seconds if datetime.min.year < year < datetime.max.year else None

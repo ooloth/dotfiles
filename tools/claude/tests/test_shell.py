@@ -1,10 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# ///
 """Tests for tools/claude/shell.zsh's cc-vertex, which starts a Claude Code session on Vertex AI.
 
-Run with: uv run tools/claude/tests/test_shell.py
+Run with: uv run --locked pytest tools/claude/tests/test_shell.py
 
 The test sources the file in a bare zsh on the work laptop, with `is_work` stubbed, and
 calls `cc` and `cc-vertex` in turn. The real cc.bash runs, and stubs on PATH stand in for `uv`,
@@ -75,7 +71,3 @@ class CcVertex(unittest.TestCase):
         self.assertEqual(json.loads(setting), {"env": {"CLAUDE_CODE_USE_VERTEX": "1"}})
         self.assertEqual(vertex[:at] + vertex[at + 1 :], cc)
         self.assertIn("--resume", cc)
-
-
-if __name__ == "__main__":
-    unittest.main()

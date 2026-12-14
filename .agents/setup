@@ -20,7 +20,7 @@ step() {
 
 # CI installs the latest shellcheck with brew; Debian's is older (0.9.0), so use the release binary
 install_shellcheck() {
-  if shellcheck --version 2>/dev/null | grep -q "version: ${SHELLCHECK_VERSION}$"; then
+  if grep -q "version: ${SHELLCHECK_VERSION}$" <<<"$(shellcheck --version 2>/dev/null)"; then
     echo "shellcheck ${SHELLCHECK_VERSION} already installed"
     return
   fi
@@ -92,21 +92,11 @@ NOTES
   echo "wrote $(wc -c <"${guidance}") bytes to ${guidance}"
 }
 
-# Fill uv's cache with ruff, ty, pytest and every test script's inline dependencies, so the first
-# `check` in a new orb doesn't download them. Warm runs only confirm the cache.
+# Build the repo's uv project (ruff, ty, pytest and what the tests import) and the environments of
+# docs.py and check-skills.py, two of the scripts the checks start by their inline headers, so the
+# first `check` in a new orb downloads less. Warm runs only confirm the cache.
 warm_uv() {
-  # shellcheck source=../scripts/checks/versions.bash
-  source scripts/checks/versions.bash
-  uv run --quiet --with "ruff==${RUFF_VERSION}" ruff --version
-  uv run --quiet --with pytest pytest --version
-  env_dir=".cache/check-types-env"
-  uv venv --quiet --allow-existing "${env_dir}"
-  uv pip install --quiet --python "${env_dir}" "ty==${TY_VERSION}" pytest pyyaml hypothesis \
-    beartype 'markdown-it-py>=4,<5' 'youtube-transcript-api>=1,<2' 'truststore==0.10.5' \
-    'pydantic==2.14.3'
-  find tools features scripts -mindepth 3 -maxdepth 3 -path '*/tests/test_*.py' \
-    ! -path '*/@new/*' ! -path '*/@archive/*' -print0 |
-    xargs -0 -n 1 uv sync --quiet --script
+  uv sync --quiet --locked
   uv sync --quiet --script scripts/checks/docs.py
   uv sync --quiet --script tools/agents/check-skills.py
 }

@@ -1,11 +1,7 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# ///
 """Tests for how `u` checks update prerequisites before updating anything, and how it reports a
 failed update.
 
-Run with: uv run features/update/tests/test_preflight.py
+Run with: uv run --locked pytest features/update/tests/test_preflight.py
 
 Each test runs `u` in the throwaway HOME from update_home.py and adds fake tools whose
 preflight.bash passes, fails or hangs and whose update.bash leaves a marker file or fails. A `curl`
@@ -205,7 +201,3 @@ class PreflightTest(unittest.TestCase):
         home.tool("unchecked", None)
         run = home.u()
         self.assertEqual(run.updated, {"checked", "unchecked"})
-
-
-if __name__ == "__main__":
-    unittest.main()

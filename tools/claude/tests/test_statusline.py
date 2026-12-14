@@ -1,11 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# dependencies = ["hypothesis"]
-# ///
 """Tests for tools/claude/statusline.py, which prints the Claude Code status line.
 
-Run with: uv run tools/claude/tests/test_statusline.py
+Run with: uv run --locked pytest tools/claude/tests/test_statusline.py
 
 Most tests pipe the JSON Claude Code sends into the script, with COLUMNS set the way Claude Code
 sets it, and a session directory in a throwaway git repo or linked worktree, on a branch or a
@@ -869,7 +864,3 @@ class Settings(unittest.TestCase):
 
     def test_no_link_script_links_the_status_line(self) -> None:
         self.assertNotIn("statusline", (REPO / "tools" / "claude" / "link.bash").read_text())
-
-
-if __name__ == "__main__":
-    unittest.main()

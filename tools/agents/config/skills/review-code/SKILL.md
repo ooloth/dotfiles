@@ -354,6 +354,10 @@ Pass each agent:
   "Never change the checkout under review: no checkout, switch, stash, reset or edit. To run
   something against another commit, run `mktemp -d`, then `git worktree add --detach <that
   folder>/wt <commit>` as a separate command, and remove the worktree when done."
+- This line, verbatim, because a command meant for a scratch folder runs wherever the shell already
+  is when its `cd` fails or sat in an earlier call, and that can be the user's own checkout: "Start
+  every command meant for a scratch folder with `cd <dir> || exit 1` in the same command, or run git
+  there as `git -C <dir>`, so a failed or earlier `cd` never runs it in another checkout."
 - This line, verbatim, because Homebrew updates itself before any `brew` command by default: "Run
   every `brew` command with `HOMEBREW_NO_AUTO_UPDATE=1`, so a read never updates Homebrew."
 - This line, verbatim, because agents build the same packages in separate worktrees at the same
@@ -867,7 +871,7 @@ Instructions:
 2. Run the diff command from Context. List every rule the diff adds, changes or removes in an agent instruction file: each sentence that tells an agent to do or not do something, to ask, or to stop.
 3. For each rule, find every other rule about the same situation: the same action (commit, push, post, merge, ask, approve, edit instructions), the same kind of branch or repo, or the same skill. Look in the changed files and in the files they name or that name them: the global and project `CLAUDE.md`, each skill a rule mentions, each skill that invokes a changed skill, and the permissions in `settings.json`. Search for the action's words ("commit", "push", "approval", "exception", "only", "never", "without asking"), not for the rule's own wording, because the rule it conflicts with will be worded differently.
 4. For each pair, decide which holds: both can be followed in every case; they conflict, so following one breaks the other, in a situation you name; one overrides the other without saying so; or a situation falls between them, which you name.
-5. Check order. Where a rule says one action happens before or after another ("before anything is pushed", "first", "once", "only after"), find every rule that requires one of those actions earlier or later, such as a record that must be pushed before a comment can link it. Name the sequence an agent would have to follow, and say whether any sequence satisfies every rule.
+5. Check order. Where a rule says one action happens before or after another ("before anything is pushed", "first", "once", "only after"), find every rule that requires one of those actions earlier or later, such as a fix that must be pushed before a reply can cite its commit. Name the sequence an agent would have to follow, and say whether any sequence satisfies every rule.
 6. Check every category a rule applies to, such as "agent instruction files", "a repo that ships through PRs" or "every finding in X". Find each place that lists or defines its members, and say whether the lists agree, and whether a rule that relies on the category can tell which files or cases are in it.
 7. Check every count and cross-reference a changed rule makes or that points at a changed rule, such as "the one exception", "two exceptions", "step 3 below" or "the list under X": does what it points to still say that?
 8. A conflict between a changed rule and one the diff did not touch is a finding for this change when the diff introduced it.
@@ -1399,7 +1403,10 @@ gaps`: the findings are offered for fixing, and on a bot's PR posted as usual af
 approach finding is dropped, because the user chose to keep the approach. After (a) or (c), post
 nothing and stop, because reworking or closing the PR is new work that waits for its own approval.
 Fixes the user approves are pushed only after the local verification in "Working Through to a Draft
-PR" in the global `CLAUDE.md`, `wrap-up-codebase` included. Before that push, read each overlapping
+PR" in the global `CLAUDE.md`, `wrap-up-codebase` included. They are pushed with
+`git push origin HEAD:<PR head branch>`, because a review opened in a worktree of its own, as
+`use-orca` opens one, has a branch of its own name, and pushing that branch never reaches the PR.
+Before that push, read each overlapping
 PR's head again with `git ls-remote origin refs/pull/<n>/head`. Run Agent 16 again on each PR whose
 head differs from the one its report names, and put what it finds to the user before pushing. A
 merge check describes only the heads it merged, and an overlapping PR can move while the fixes are
@@ -1414,7 +1421,8 @@ callout, which addresses an author.
 - **When the user can push to the repo** (`viewerPermission` is `ADMIN`, `MAINTAIN` or `WRITE`) and
   there are findings, ask which to fix on the PR's branch, or the rethink choice when the Approach
   verdict is handled as `rethink`. The answer naming the fixes also approves committing them and
-  pushing them to the PR's branch, merging trunk in first when the branch conflicts, never rebasing.
+  pushing them to the PR's branch with `git push origin HEAD:<PR head branch>`, merging trunk in
+  first when the branch conflicts, never rebasing.
   A fix that adopts a release the review has not checked, such as a newer version than the PR's,
   checks that release from the registry before anything installs it: its hash, resolved host,
   publisher, install scripts, new dependencies, `engines`, provenance and publish age, read from the

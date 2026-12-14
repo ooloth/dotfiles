@@ -10,7 +10,7 @@ trust.
 replaced by a made-up one, and whose other two issues are made up from node shapes seen in real
 tickets.
 
-Run with `bash scripts/checks/tests.bash` from the repo root, which installs what these tests need.
+Run with: uv run --locked pytest tools/agents/config/skills/use-jira/scripts/test_fetch_jira_backlog.py
 """
 
 import base64
@@ -26,6 +26,7 @@ import sys
 import tempfile
 import threading
 import time
+import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -751,14 +752,14 @@ def test_a_rejected_certificate_fails_at_once_and_names_a_tls_inspecting_proxy(
     assert result.files == {}
 
 
-def test_the_pinned_dependencies_match_the_test_and_type_check_installs() -> None:
+def test_the_header_pins_match_the_dev_group() -> None:
     header = re.search(r"# dependencies = \[(.+)\]", SCRIPT.read_text())
     assert header is not None
     specs = re.findall(r'"([^"]+)"', header.group(1))
     assert specs and all("==" in spec for spec in specs), specs
-    for check_script in ("scripts/checks/tests.bash", "scripts/checks/types.bash"):
-        for spec in specs:
-            assert f"'{spec}'" in (REPO / check_script).read_text(), (check_script, spec)
+    dev_group = tomllib.loads((REPO / "pyproject.toml").read_text())["dependency-groups"]["dev"]
+    for spec in specs:
+        assert spec in dev_group, (spec, dev_group)
 
 
 # --- the project lookup and requests Jira rejects -------------------------------------------

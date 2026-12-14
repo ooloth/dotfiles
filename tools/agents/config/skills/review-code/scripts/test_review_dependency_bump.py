@@ -4,8 +4,7 @@ The script runs as a subprocess, never imported, so it stays a single file. Fake
 and `uv` commands on PATH answer from tables of canned responses and record every call, so no test
 reaches GitHub, the npm registry, nodejs.org, PyPI or OSV.
 
-Run:
-  uv run --with pytest pytest tools/agents/config/skills/review-code/scripts/test_review_dependency_bump.py
+Run with: uv run --locked pytest tools/agents/config/skills/review-code/scripts/test_review_dependency_bump.py
 """
 
 import json
@@ -331,7 +330,10 @@ class Scenario:
         missing = {"stderr": "gh: Not Found (HTTP 404)\n", "code": 1}
         table = {
             f"pr view {PR} -R {REPO} --json baseRefName,headRefOid": ok(
-                {"baseRefName": "trunk", "headRefOid": HEAD}
+                {
+                    "baseRefName": "trunk",
+                    "headRefOid": HEAD,
+                }
             ),
             f"api --paginate repos/{REPO}/pulls/{PR}/files -q .[].filename": ok(
                 "".join(f"{f}\n" for f in self.files)
@@ -623,7 +625,10 @@ def test_an_entry_that_never_recorded_a_hash_or_url_is_reported_without_a_flag(
 
 def test_an_entry_altered_without_a_version_change_is_flagged(s: Scenario) -> None:
     s.base_lock = lockfile(
-        {"node_modules/pkg": entry("1.0.0"), "node_modules/other": entry("2.0.0")}
+        {
+            "node_modules/pkg": entry("1.0.0"),
+            "node_modules/other": entry("2.0.0"),
+        }
     )
     s.head_lock = lockfile(
         {
@@ -639,7 +644,10 @@ def test_an_entry_altered_without_a_version_change_is_flagged(s: Scenario) -> No
 
 def test_added_and_removed_entries_are_listed(s: Scenario) -> None:
     s.base_lock = lockfile(
-        {"node_modules/pkg": entry("1.0.0"), "node_modules/gone": entry("1.0.0")}
+        {
+            "node_modules/pkg": entry("1.0.0"),
+            "node_modules/gone": entry("1.0.0"),
+        }
     )
     s.head_lock = lockfile({"node_modules/pkg": entry("1.0.1"), "node_modules/new": entry("3.0.0")})
     result = s.run()

@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --offline --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = []
 # ///
 """Log in to each work tool whose credentials have expired, and set gcloud's default account when

@@ -3,8 +3,7 @@
 The script runs as a subprocess, never imported, so it stays a single file. A fake `gh` on PATH
 records every call, so no test can reach GitHub.
 
-Run:
-  uv run --with pytest pytest tools/agents/config/skills/review-code/scripts/test_post_review.py
+Run with: uv run --locked pytest tools/agents/config/skills/review-code/scripts/test_post_review.py
 """
 
 import json

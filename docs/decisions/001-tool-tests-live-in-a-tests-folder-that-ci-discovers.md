@@ -2,7 +2,7 @@
 number: 001
 status: accepted
 date: 2026-10-20
-amended: 2026-10-30
+amended: 2026-12-12
 ---
 
 # 001 — Tool tests live in `tools/{tool}/tests/`, and one script finds and runs them all
@@ -68,6 +68,8 @@ separate run into one pytest run.) `test_symlinks.py` moved to
 
 ## Addendum (2026-10-30) — one pytest run
 
+> Superseded in part by the 2026-12-12 addendum, which says how the tests run now.
+
 `scripts/checks/tests.bash` now runs every test in one pytest run, spread across the machine's
 cores by pytest-xdist, instead of one `uv run` per file and a separate pytest run for the skills.
 Run one file at a time, the suite took 5 to 8 minutes on a work laptop, and most commits waited on
@@ -92,9 +94,31 @@ record sets.
 
 ## Addendum (2026-11-27) — skills
 
+> Superseded in part by the 2026-12-12 addendum, which says how the tests run now.
+
 A skill's tests sit beside its scripts, at any depth under `tools/agents/config/skills/`, such as
 `write-pr-description/scripts/test_check_pr_body.py`, with no inline header: `tests.bash` installs
 one set of packages for all of them, as `CONTRIBUTING.md` lists. The `tests/` layout, and the check
 against a `test_*.py` placed directly in a folder, apply to `tools/{tool}/`, `features/{feature}/`
 and `scripts/{folder}/`. The option rejected above, tests beside a tool's scripts, does not cover
 skills.
+
+## Addendum (2026-12-12) — tests run from the root project
+
+`scripts/checks/tests.bash` runs pytest from the repo's uv project with `uv run --locked`, and test
+files have no inline header. The packages tests import are declared once, in the project's `dev`
+group, and pinned in `uv.lock`, so the 2026-10-30 addendum's install of each header with
+`--with-requirements`, and the packages `tests.bash` listed for the skills' tests, are gone.
+pytest's settings, such as importlib mode and the folders it searches and skips, live in the root
+`pytest.toml`, so `uv run pytest`, with or without a path, collects the same tests `tests.bash`
+runs. The root `conftest.py` reads those folders from `pytest.toml` and fails any pytest run that
+finds a `test_*.py` placed directly in a tool, feature or scripts folder. A test file runs on its
+own with `uv run --locked pytest <file>`. `uv run <file>` on a test file runs no tests and exits 0,
+because the file has no header and no `__main__` runner. Every test shares the project's
+environment, so a package that nothing in the `dev` group installs fails the run with an
+`ImportError`, wherever the test sits. A package that another dev dependency happens to install
+passes, so the group lists each package a test, or the code it runs, imports.
+
+This addendum replaces three earlier statements: the Decision section's install of "each file's
+inline script dependencies", the 2026-10-30 addendum's install of each header and its
+`uv run <file>`, and the 2026-11-27 addendum's package list in `tests.bash`.

@@ -1,10 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# ///
 """Tests for tools/docker/update.bash, which `u` runs to say when Docker could free space.
 
-Run with: uv run tools/docker/tests/test_update.py
+Run with: uv run --locked pytest tools/docker/tests/test_update.py
 
 Each test runs the script under macOS's own bash with a throwaway HOME and a PATH holding only a
 `docker` stub and the system directories, so no test reaches the real Docker. The stub records
@@ -17,6 +13,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+from dataclasses import dataclass
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent.parent.parent
@@ -32,12 +29,12 @@ esac
 """
 
 
+@dataclass(frozen=True)
 class Run:
-    def __init__(self, output: str, code: int, seconds: float, calls: list[str]) -> None:
-        self.output = output
-        self.code = code
-        self.seconds = seconds
-        self.calls = calls
+    output: str
+    code: int
+    seconds: float
+    calls: list[str]
 
 
 def run(*, rows: list[tuple[str, str]] | None = None, mode: str = "df", docker: bool = True) -> Run:
@@ -160,7 +157,3 @@ class ReportTest(unittest.TestCase):
         self.assertEqual((outcome.code, outcome.output), (0, ""))
         self.assertLess(outcome.seconds, 18)
         self.assert_nothing_deleted(outcome)
-
-
-if __name__ == "__main__":
-    unittest.main()

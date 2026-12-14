@@ -1,0 +1,54 @@
+# The repo's Python project (decision 008). It holds what `check` runs from it: ruff, ty and pytest,
+# and the packages the tests import and ty resolves the scripts' and tests' imports from. The tests
+# run in this project and have no inline header. Each script still declares its own dependencies in
+# its inline header and runs in its own environment, but uv applies the settings under [tool.uv]
+# below to every file under this checkout that it runs by path, header scripts included, from any
+# directory. A path through a symlink, such as ~/.claude/skills/..., gets none of them. ruff, ty and
+# pytest keep their settings in ruff.toml, ty.toml and pytest.toml.
+#
+# Every check starts it with `uv run --locked`, which fails when uv.lock is out of step with this
+# file: run `uv lock` after changing it. Decision 018 records why the lock names PyPI and holds back
+# releases under 7 days old.
+
+[project]
+name = "dotfiles"
+version = "0"
+requires-python = ">=3.15"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "ruff==0.16.10",
+    "ty==0.0.85",
+    "pytest",
+    "pytest-xdist",
+    # Imported by the scripts and tests, so the tests run with them and ty resolves them.
+    # markdown-it-py, playwright and youtube-transcript-api match the ranges their skill scripts'
+    # headers declare, and pydantic and truststore match fetch_jira_backlog.py's exact pins. Each
+    # of those scripts' tests compares its header with this group. The other scripts' pydantic
+    # ranges allow 2.14.4, but no test checks them.
+    "hypothesis",
+    "markdown-it-py>=4,<5",
+    "packaging",
+    "playwright>=1.65,<2",
+    "pydantic==2.14.4",
+    "pyyaml",
+    "truststore==0.10.5",
+    "youtube-transcript-api>=1,<2",
+]
+
+[tool.uv]
+# Nothing here is built or installed as a package: the project only holds what the checks and tests
+# use.
+package = false
+required-version = ">=0.13.5"
+# Only a Python uv installed itself, never Homebrew's, which `brew autoremove` can delete (#355).
+python-preference = "only-managed"
+exclude-newer = "7 days"
+
+# Named so the lock records PyPI on every machine, including one whose uv.toml points uv at another
+# index by default.
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true

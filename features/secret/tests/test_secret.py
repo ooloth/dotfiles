@@ -1,10 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# ///
 """Tests for features/secret/secret.py, which stores secrets in the login Keychain and reads them.
 
-Run with: uv run features/secret/tests/test_secret.py
+Run with: uv run --locked pytest features/secret/tests/test_secret.py
 
 Each test runs the script with a `security` stub on PATH, so no test reads or writes the real
 Keychain. The stub records the arguments of its last call separated by NUL bytes. It answers a
@@ -289,7 +285,3 @@ class Arguments(SecretTest):
         self.assertEqual(run.status, 0, run.stderr)
         self.assertIsNone(run.security)
         self.assertIn("secret add", run.stdout)
-
-
-if __name__ == "__main__":
-    unittest.main()

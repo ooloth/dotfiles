@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = ["packaging"]
 # ///
 """Check a PR that bumps npm or uv dependencies for lockfile tampering and signs of a compromised
@@ -57,7 +57,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path, PurePosixPath
-from typing import Any, Literal, NoReturn, TypeVar
+from typing import Any, Literal, NoReturn
 from urllib.parse import urlparse
 
 from packaging.requirements import InvalidRequirement, Requirement
@@ -200,7 +200,14 @@ def fetch_snapshot(repo: str, number: int) -> PrSnapshot:
         cannot_check(f"`{' '.join(pr_cmd)}` returned no base branch or head commit: {pr!r}.")
     head = pr["headRefOid"]
     files = run_ok(
-        ["gh", "api", "--paginate", f"repos/{repo}/pulls/{number}/files", "-q", ".[].filename"]
+        [
+            "gh",
+            "api",
+            "--paginate",
+            f"repos/{repo}/pulls/{number}/files",
+            "-q",
+            ".[].filename",
+        ]
     )
     # The merge base, not the base branch's tip: commits that reached the base branch after this
     # one was cut would otherwise show up as changes the PR makes.
@@ -592,9 +599,6 @@ class Advisory:
     url: str
 
 
-AdvisoryKey = TypeVar("AdvisoryKey")
-
-
 def describe_grouped(advisories: list[Advisory]) -> list[str]:
     """One line per GHSA and package, listing every vulnerable range it covers.
 
@@ -637,7 +641,7 @@ def audit(side_dir: Path, side: str) -> dict[int, Advisory]:
     return advisories
 
 
-def compare_advisories(
+def compare_advisories[AdvisoryKey](
     base: dict[AdvisoryKey, Advisory], head: dict[AdvisoryKey, Advisory], bumped: frozenset[str]
 ) -> list[Finding]:
     fixed = [base[s] for s in base.keys() - head.keys()]

@@ -1,11 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# dependencies = []
-# ///
 """Tests for tools/codefresh/bin/codefresh, which runs the Codefresh CLI from its Docker image.
 
-Run with: uv run tools/codefresh/tests/test_codefresh.py
+Run with: uv run --locked pytest tools/codefresh/tests/test_codefresh.py
 
 Each test runs the wrapper under /bin/bash (bash 3.2 on a Mac) with a throwaway HOME and a `docker`
 stub on PATH.
@@ -291,7 +286,3 @@ class Wrapper(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("TZ=", self.recorded_args())
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -5,8 +5,8 @@ builds a bare remote and a clone under tmp_path, with global and system git conf
 the developer's hooks and signing settings cannot leak in. A fake `gh` on PATH answers the PR
 lookup, so no test can reach GitHub.
 
-Run:
-  uv run --with pytest pytest \
+Run with:
+  uv run --locked pytest \
     tools/agents/config/skills/review-pr-comments-converge/scripts/test_resolve_pr_checkout.py
 """
 
@@ -71,7 +71,11 @@ class Harness:
 
     def pr(self, state: str = "OPEN", cross_repo: bool = False) -> None:
         self.env["GH_PR_JSON"] = json.dumps(
-            {"state": state, "headRefName": HEAD, "isCrossRepository": cross_repo}
+            {
+                "state": state,
+                "headRefName": HEAD,
+                "isCrossRepository": cross_repo,
+            }
         )
 
     def git(self, cwd: Path, *args: str) -> str:
@@ -288,7 +292,11 @@ def test_run_from_a_linked_worktree_the_new_worktree_still_goes_beside_the_main_
 def test_a_head_branch_with_a_slash_gets_a_worktree_named_without_one(h: Harness) -> None:
     h.git(h.main, "push", "-q", "origin", f"origin/{HEAD}:refs/heads/team/{HEAD}")
     h.env["GH_PR_JSON"] = json.dumps(
-        {"state": "OPEN", "headRefName": f"team/{HEAD}", "isCrossRepository": False}
+        {
+            "state": "OPEN",
+            "headRefName": f"team/{HEAD}",
+            "isCrossRepository": False,
+        }
     )
     result = h.run()
     assert result.returncode == 0, result.stderr

@@ -1,11 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# dependencies = []
-# ///
 """Tests for tools/macos/computer.rb, which tells Brewfiles which Mac they are evaluated on.
 
-Run with: uv run tools/macos/tests/test_computer.py
+Run with: uv run --locked pytest tools/macos/tests/test_computer.py
 
 The helper has to agree with tools/macos/utils.bash and shell.zsh, because the shell decides which
 tools run and the Brewfiles decide which get installed. The Ruby tests run macOS's own
@@ -207,7 +202,3 @@ class Brewfiles(unittest.TestCase):
             if re.search(r"\b(air|mini|work)\?|\bCOMPUTER\b", code):
                 with self.subTest(brewfile=str(path.relative_to(TOOLS))):
                     self.assertIn(REQUIRE, text)
-
-
-if __name__ == "__main__":
-    unittest.main()

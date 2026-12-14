@@ -1,11 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# dependencies = []
-# ///
 """Tests for tools/things/update.bash and uninstall.bash, which keep things-cli at a pinned version.
 
-Run with: uv run tools/things/tests/test_update.py
+Run with: uv run --locked pytest tools/things/tests/test_update.py
 
 Each test builds a throwaway HOME holding the repo at ~/Repos/ooloth/dotfiles, the install path
 in utils.bash, and runs the script under macOS's own bash. A `go` stub on PATH answers `go env`,
@@ -182,7 +177,3 @@ class UninstallTest(unittest.TestCase):
     def test_succeeds_when_things_cli_is_already_gone(self) -> None:
         run = self.machine.run("uninstall.bash")
         self.assertEqual(run.status, 0, run.output)
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -1,12 +1,8 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# ///
 """Tests for tools/bash/private-env.bash, which exports this machine's private values from the
 ignored private.env, and for tools/bash/utils.bash, which loads them for a script started outside a
 configured zsh.
 
-Run with: uv run tools/bash/tests/test_private_env.py
+Run with: uv run --locked pytest tools/bash/tests/test_private_env.py
 
 Each test writes a private.env into a temporary directory and calls load_private_env in a bare
 shell. .zshrc runs it under zsh and every bash script under /bin/bash, which is bash 3.2 on macOS,
@@ -126,7 +122,3 @@ class ScriptsStartedOutsideZsh(unittest.TestCase):
 
     def test_a_script_that_inherited_private_values_keeps_them(self) -> None:
         self.assertEqual(self.run_script({"PRIVATE_OTHER": "inherited"}), "value=")
-
-
-if __name__ == "__main__":
-    unittest.main()

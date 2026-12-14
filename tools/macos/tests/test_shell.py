@@ -1,11 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# dependencies = []
-# ///
 """Tests for tools/macos/shell.zsh, which tells zsh which Mac it runs on.
 
-Run with: uv run tools/macos/tests/test_shell.py
+Run with: uv run --locked pytest tools/macos/tests/test_shell.py
 
 Each test sources the real file in a bare zsh and prints the COMPUTER_NAME and COMPUTER it settles
 on. `scutil` is called by absolute path, so the name it detects is whatever this Mac is called, and
@@ -75,7 +70,3 @@ class AmpOrb(unittest.TestCase):
             check=True,
         )
         self.assertEqual(result.stdout.split(), ["is_orb"])
-
-
-if __name__ == "__main__":
-    unittest.main()

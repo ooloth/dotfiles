@@ -15,9 +15,14 @@
   colorMoved = true
   tool = nvim-ide
 
-# The same Neovim config the `nvim` alias in tools/neovim/shell.zsh opens
+[difftool]
+  prompt = false
+
+# The same Neovim config the `nvim` alias in tools/neovim/shell.zsh opens. `--` keeps a file name
+# from being read as an option or a `+` command. git sets GIT_EXTERNAL_DIFF for the tool, and left
+# set, every `git diff` a Neovim plugin runs starts another difftool that never exits.
 [difftool "nvim-ide"]
-  cmd = NVIM_APPNAME=nvim-ide nvim -d \"$LOCAL\" \"$REMOTE\"
+  cmd = env -u GIT_EXTERNAL_DIFF NVIM_APPNAME=nvim-ide nvim -d -- \"$LOCAL\" \"$REMOTE\"
 
 [fetch]
   prune = true
@@ -32,9 +37,14 @@
 [merge]
   tool = nvim-ide
 
-# LOCAL, BASE and REMOTE side by side, with MERGED, the file to edit, across the bottom
+# LOCAL, BASE and REMOTE side by side, with MERGED, the file to edit, across the bottom. Options go
+# before `--` and files after it. Quitting with :cq aborts the merge. A file that still holds a
+# conflict marker is refused, with its marker lines printed, and is copied to <file>.unresolved
+# first, because git puts the conflicted file back over MERGED when the tool fails. The command has
+# no `;`, because git config reads one as the start of a comment.
 [mergetool "nvim-ide"]
-  cmd = NVIM_APPNAME=nvim-ide nvim -d \"$MERGED\" \"$LOCAL\" \"$BASE\" \"$REMOTE\" -c \"wincmd J\"
+  cmd = NVIM_APPNAME=nvim-ide nvim -d -c \"wincmd J\" -- \"$MERGED\" \"$LOCAL\" \"$BASE\" \"$REMOTE\" && ( ! grep -qE '^(<<<<<<<|>>>>>>>)( |$)' \"$MERGED\" || ( grep -HnE '^(<<<<<<<|>>>>>>>)( |$)' \"$MERGED\" && cp -- \"$MERGED\" \"$MERGED.unresolved\" && echo \"Kept your edits in $MERGED.unresolved\" >&2 && exit 1 || exit 1 ) )
+  trustExitCode = true
 
 [pull]
   rebase = false
@@ -42,12 +52,6 @@
 [push]
   autoSetupRemote = true
   default = simple
-
-[remote "origin"]
-  # Removes branches locally when you do a git pull/fetch if the branches was deleted on the remote.
-  # e.g. merge request/delete branch; on next pull local, will delete local branch
-  # see: https://www.jvt.me/posts/2017/06/07/clean-up-git-branches/
-	prune = true
 
 [status]
   showStash = true

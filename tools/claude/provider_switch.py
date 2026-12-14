@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run --offline --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # dependencies = []
 # ///
 """Moves every Claude Code session on the work laptop between the subscription and Vertex AI.
@@ -209,7 +209,7 @@ def parse_state(text: str | None) -> State:
             return State(OnSubscription(None if held is None else float(held)), usage, wording)
         switch = OnVertex(float(data["since"]), float(data["until"]), Reason(data["reason"]))
         return State(switch, usage, wording)
-    except (ValueError, TypeError, KeyError, AttributeError, AssertionError):
+    except ValueError, TypeError, KeyError, AttributeError, AssertionError:
         return State()
 
 
@@ -219,7 +219,7 @@ def _parse_unknown_wording(data: object) -> UnknownWording | None:
     try:
         assert isinstance(data, Mapping)
         return UnknownWording(float(data["at"]), _capped(str(data["message"])))
-    except (ValueError, TypeError, KeyError, AssertionError):
+    except ValueError, TypeError, KeyError, AssertionError:
         return None
 
 
@@ -393,7 +393,7 @@ def sync_settings(settings: Path, switch: Switch, env: Mapping[str, str]) -> Set
         old_text = settings.read_text()
         old = json.loads(old_text)
         old_env = old["env"]
-    except (OSError, ValueError, KeyError, TypeError):
+    except OSError, ValueError, KeyError, TypeError:
         return Skipped(f"{settings} has no readable env block")
     value = switch_value(switch)
     if old_env.get(SWITCH_KEY) == value:

@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
-# dependencies = ["truststore==0.10.5", "pydantic==2.14.3"]
+# requires-python = ">=3.15"
+# dependencies = ["truststore==0.10.5", "pydantic==2.14.4"]
 # ///
 """Write every open ticket of a Jira project, with its description and all its comments, to text
 files in a directory, so an agent can read a whole backlog without fetching tickets one by one.
@@ -216,7 +216,7 @@ def urllib_send(
     except urllib.error.HTTPError as error:
         try:
             error_body = error.read()
-        except (http.client.HTTPException, OSError):
+        except http.client.HTTPException, OSError:
             error_body = b""
         return HttpResponse(error.code, dict(error.headers.items()), error_body)
     except ssl.SSLCertVerificationError as error:

@@ -53,8 +53,9 @@ observations about typical practice.
 - A tool's tests are `tools/{name}/tests/test_*.py`, and a feature's are
   `features/{name}/tests/test_*.py`. `scripts/checks/tests.bash` runs them, the tests in
   `scripts/*/tests/` and a skill's own tests under `tools/agents/config/skills/` in one pytest
-  run, in CI and from `scripts/check.bash`, and fails on a `test_*.py` placed directly in
-  `tools/{name}/` or `features/{name}/`.
+  run, in CI and from `scripts/check.bash`. Every pytest run, that one included, fails on a
+  `test_*.py` placed directly in `tools/{name}/`, `features/{name}/` or `scripts/{name}/`, through
+  the root `conftest.py`.
 - A `config/` directory with no `link.bash` is legitimate only for two
   reasons: the config is consumed directly by that tool's own install
   logic instead of being placed under `$HOME` (e.g. macOS defaults,

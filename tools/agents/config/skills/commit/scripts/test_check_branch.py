@@ -3,8 +3,7 @@
 Each test builds a throwaway git repo and runs the script as a subprocess from inside it, so the
 script stays a single file and no test touches a real repo.
 
-Run:
-  uv run --with pytest pytest tools/agents/config/skills/commit/scripts/test_check_branch.py
+Run with: uv run --locked pytest tools/agents/config/skills/commit/scripts/test_check_branch.py
 """
 
 import subprocess

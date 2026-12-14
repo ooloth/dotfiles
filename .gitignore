@@ -14,7 +14,9 @@ tools/agents/config/skills/orca-cli/
 tools/agents/config/skills/orchestration/
 
 # Mine
+*.bak
 .cache
+.venv/
 .secrets
 private.env
 tools/homebrew/Brewfile.generated

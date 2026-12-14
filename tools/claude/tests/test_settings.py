@@ -1,10 +1,6 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.11"
-# ///
 """Tests for the provider switch in tools/claude/config/settings.json.
 
-Run with: uv run tools/claude/tests/test_settings.py
+Run with: uv run --locked pytest tools/claude/tests/test_settings.py
 
 `CLAUDE_CODE_USE_VERTEX` in the settings file's `env` block moves every running session between the
 subscription and Vertex AI. On the work laptop it is "1" while sessions use Vertex AI, and ""
@@ -41,7 +37,3 @@ class ProviderSwitch(unittest.TestCase):
             check=True,
         ).stdout
         self.assertNotEqual(json.loads(committed)["env"].get(SWITCH), "1")
-
-
-if __name__ == "__main__":
-    unittest.main()

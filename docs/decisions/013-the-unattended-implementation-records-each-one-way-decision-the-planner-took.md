@@ -70,3 +70,9 @@ committed a record for how orphaned comments are numbered, a print format only a
 line reverses, and four of its five review rounds went on that record's wording. The build now
 commits a record for each "Decided without you" entry and for each decision it takes itself that one
 of the three triage tests in the global `CLAUDE.md` held for.
+
+## Addendum (2026-12-12) — comments need not link records
+
+Ticket comments need not link a decision record, and can link one only once its commit is pushed,
+so the planner's entry is the decision's only statement until the build commits the record. "Stands
+in for the record link" above describes a link the comments need not make.

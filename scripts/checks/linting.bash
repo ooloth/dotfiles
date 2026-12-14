@@ -3,7 +3,7 @@
 #
 # Run with: bash scripts/checks/linting.bash
 #
-# Python: ruff check, with rules from ruff.toml at the root.
+# Python: ruff check, with rules from ruff.toml at the root, at the version uv.lock pins.
 # Shell: shellcheck on every *.sh and *.bash file outside hidden directories, and on every tracked
 # file with no extension and a bash shebang, hidden directories included (such as .agents/setup),
 # several at a time, with settings from .shellcheckrc.
@@ -20,7 +20,6 @@
 set -uo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-source "${DOTFILES}/scripts/checks/versions.bash"
 cd "${DOTFILES}" || exit 1
 
 failed=()
@@ -30,7 +29,7 @@ if [[ -z "$(find . -name '*.py' -not -path '*/__pycache__/*' -print -quit)" ]]; 
   failed+=("ruff check")
 else
   echo "== ruff check"
-  uv run --quiet --with "ruff==${RUFF_VERSION}" ruff check . || failed+=("ruff check")
+  uv run --quiet --locked ruff check . || failed+=("ruff check")
 fi
 
 # Every *.sh and *.bash file outside hidden directories, and every tracked file with no extension

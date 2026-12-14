@@ -160,5 +160,8 @@ def status_line(block: str, state: tuple[str, str | None, str | None]) -> str:
         },
     }
     return json.dumps(
-        {"type": "session_event", "payload": {"session_id": "session:s", "event": event}}
+        {
+            "type": "session_event",
+            "payload": {"session_id": "session:s", "event": event},
+        }
     )
