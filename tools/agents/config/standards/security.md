@@ -162,7 +162,10 @@ request. The permission is checked on the identifier the operation acts on, not 
 separately. A request that names the resource more than once is refused, because the check and the
 operation could each read a different one. Auth checks are not bypassable by omitting a parameter
 or header, or by skipping a step of a sign-in that has several, such as a second factor. A check
-that cannot reach an answer, such as one whose permission service times out, refuses.
+that cannot reach an answer, such as one whose permission service times out, refuses. So does a
+check whose rules come from a source that is missing, unconfigured or unreadable. Rules that name
+what to block let everything through when they load as empty, so an empty rule set counts as an
+answer only when the source was reached and holds no rules.
 
 **A service behind an identity proxy takes a user's identity only from the proxy's signed assertion,
 and verifies that assertion itself.**
