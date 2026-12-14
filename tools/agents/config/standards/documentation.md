@@ -115,7 +115,9 @@ system they target. Where running would change production, they run in a mode th
 name and reference against that system without writing to it, such as a server-side dry run rather
 than one that checks only locally, and whatever that mode cannot show,
 such as another owner putting the old state back, is read from the configuration that decides it.
-Where no such mode exists, the configuration that decides the outcome is read instead. The change
+Where no such mode exists, or the author lacks the rights it needs, the configuration that decides
+the outcome is read instead, such as the schema the server validates against: a server-side dry run
+needs the same rights as the write it checks. The change
 that adds or edits the doc records what was run and what it showed, so a reviewer checks the run
 instead of asking for it. A review of a doc already in the repo checks its commands the same way an
 author would, instead of looking for that record.
