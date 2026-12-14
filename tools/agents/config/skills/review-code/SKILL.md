@@ -354,10 +354,10 @@ Pass each agent:
   "Never change the checkout under review: no checkout, switch, stash, reset or edit. To run
   something against another commit, run `mktemp -d`, then `git worktree add --detach <that
   folder>/wt <commit>` as a separate command, and remove the worktree when done."
-- This line, verbatim, because an agent whose `cd` into a scratch folder fails runs its next command
-  wherever its shell already was, which can be the user's own checkout: "Run git in a scratch
-  repository only as `git -C <dir>`, or after `cd <dir> || exit 1`, so a failed `cd` never leaves a
-  command running in another checkout."
+- This line, verbatim, because a command meant for a scratch folder runs wherever the shell already
+  is when its `cd` fails or sat in an earlier call, and that can be the user's own checkout: "Start
+  every command meant for a scratch folder with `cd <dir> || exit 1` in the same command, or run git
+  there as `git -C <dir>`, so a failed or earlier `cd` never runs it in another checkout."
 - This line, verbatim, because Homebrew updates itself before any `brew` command by default: "Run
   every `brew` command with `HOMEBREW_NO_AUTO_UPDATE=1`, so a read never updates Homebrew."
 - This line, verbatim, because agents build the same packages in separate worktrees at the same

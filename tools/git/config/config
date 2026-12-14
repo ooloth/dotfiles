@@ -38,11 +38,12 @@
   tool = nvim-ide
 
 # LOCAL, BASE and REMOTE side by side, with MERGED, the file to edit, across the bottom. Options go
-# before `--` and files after it. Quitting with :cq aborts the merge, and a file that still holds a
-# conflict marker is refused, with its marker lines printed. The command has no `;`, because git
-# config reads one as the start of a comment.
+# before `--` and files after it. Quitting with :cq aborts the merge. A file that still holds a
+# conflict marker is refused, with its marker lines printed, and is copied to <file>.unresolved
+# first, because git puts the conflicted file back over MERGED when the tool fails. The command has
+# no `;`, because git config reads one as the start of a comment.
 [mergetool "nvim-ide"]
-  cmd = NVIM_APPNAME=nvim-ide nvim -d -c \"wincmd J\" -- \"$MERGED\" \"$LOCAL\" \"$BASE\" \"$REMOTE\" && ! grep -HnE '^(<<<<<<<|>>>>>>>)( |$)' \"$MERGED\"
+  cmd = NVIM_APPNAME=nvim-ide nvim -d -c \"wincmd J\" -- \"$MERGED\" \"$LOCAL\" \"$BASE\" \"$REMOTE\" && ( ! grep -qE '^(<<<<<<<|>>>>>>>)( |$)' \"$MERGED\" || ( grep -HnE '^(<<<<<<<|>>>>>>>)( |$)' \"$MERGED\" && cp -- \"$MERGED\" \"$MERGED.unresolved\" && echo \"Kept your edits in $MERGED.unresolved\" >&2 && exit 1 || exit 1 ) )
   trustExitCode = true
 
 [pull]

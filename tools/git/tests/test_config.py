@@ -1,6 +1,6 @@
 """Tests for the difftool and mergetool that tools/git/config/config defines.
 
-Run with: uv run pytest tools/git/tests/test_config.py
+Run with: uv run --locked pytest tools/git/tests/test_config.py
 
 Each test runs real git in a throwaway repo, with GIT_CONFIG_GLOBAL pointing at the repo's git
 config and a stand-in `nvim` first on PATH. The stand-in records the arguments and environment git
@@ -195,6 +195,14 @@ class MergetoolTest(GitToolTestCase):
         self.assertNotEqual(run.status, 0, run.output)
         self.assertEqual(self.repo.status(), f'UU "{FILE_NAME}"')
         self.assertIn(f"{FILE_NAME}:1:<<<<<<< ", run.output)
+
+    def test_a_refused_merge_keeps_the_half_resolved_file_beside_it(self) -> None:
+        # git moves its backup over MERGED when the tool fails, so the edits survive only in the copy
+        half_resolved = "kept this line\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> other\n"
+        run = self.repo.mergetool(write=half_resolved, exit_status=0)
+        self.assertEqual(self.repo.status(), f'UU "{FILE_NAME}"')
+        self.assertEqual((self.repo.path / f"{FILE_NAME}.unresolved").read_text(), half_resolved)
+        self.assertIn(f"{FILE_NAME}.unresolved", run.output)
 
 
 if __name__ == "__main__":
