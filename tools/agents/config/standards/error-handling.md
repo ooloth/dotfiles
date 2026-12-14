@@ -37,6 +37,23 @@ An error is not caught and swallowed deep in a call stack where nothing
 meaningful can be done. It propagates until it reaches a layer that can
 recover, retry, degrade gracefully, or surface a useful message.
 
+**A component with more than one caller reports a failure or an absence, and each caller chooses
+the response.**
+Skipping a missing item, returning an empty result, serving a default and
+retrying are each a decision about what the caller can live with. Code shared
+by callers with different needs, such as a library function, a client wrapper
+or a module two services import, cannot know which of those each caller
+accepts. So it returns the result or raises, and its contract says which. One
+caller's safe default is another's silent corruption: an empty list of blocked
+items lets everything through, while the same empty list is harmless where it
+only hides an optional panel. A shared component may offer a recovery the
+caller asks for explicitly, such as a flag, a default argument or a separate
+function, but it does not apply one to every caller by default. Where every
+caller shares one need today, a recovery in shared code is a documented
+exception, because the next caller inherits it without seeing it. This is the
+separation of mechanism from policy applied to failure. `reliability.md` covers
+whether a substitute serves at all, and this covers where that choice is made.
+
 **Domain errors and programming errors are distinct.**
 Expected failures (not found, validation failed, quota exceeded) are modeled
 as domain errors. Unexpected failures (nil dereference, assertion violation)
