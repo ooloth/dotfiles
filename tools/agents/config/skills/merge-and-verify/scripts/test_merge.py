@@ -4,7 +4,7 @@ Pure judging is tested in-process, loaded from the script's path so it stays a s
 command line is tested as a subprocess with a fake `gh` on PATH that answers from files and records
 every call, so no test reaches GitHub.
 
-Run with: uv run pytest tools/agents/config/skills/merge-and-verify/scripts/test_merge.py
+Run with: uv run --locked pytest tools/agents/config/skills/merge-and-verify/scripts/test_merge.py
 """
 
 import importlib.util

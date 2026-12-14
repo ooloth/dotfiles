@@ -1,6 +1,6 @@
 """Tests for tools/homebrew/shell.zsh, which keeps greedy cask upgrades off and stops upgrades of self-updating apps on the work laptop.
 
-Run with: uv run pytest tools/homebrew/tests/test_shell.py
+Run with: uv run --locked pytest tools/homebrew/tests/test_shell.py
 
 Each test sources the file in a bare zsh with `is_work` stubbed, and reads one variable afterwards.
 Some tests start with the variable already set, the way tmux hands it to new panes.

@@ -4,7 +4,7 @@ warn_secret_in_history, which keeps lines holding a literal secret out of the hi
 the Netskope certificate variables tools/zsh/config/tools.zsh exports without writing gcloud's
 config.
 
-Run with: uv run pytest tools/zsh/tests/test_hooks.py
+Run with: uv run --locked pytest tools/zsh/tests/test_hooks.py
 
 The venv tests build folders in a temporary directory, with fake activate scripts that set
 VIRTUAL_ENV, then start a bare zsh in one of them, source the real file, and print VIRTUAL_ENV. A

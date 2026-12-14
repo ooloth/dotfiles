@@ -11,26 +11,17 @@
 #   every test_*.py at any depth under tools/, features/ and scripts/, as pytest.toml sets, which
 #   takes in the shared skills' tests. pytest exits 5 when it collects nothing, which fails the run.
 #   A test_*.py one folder down without a tests/ folder, such as tools/<tool>/test_x.py, fails too,
-#   because it breaks the layout in decision 001.
+#   because it breaks the layout in decision 001: the root conftest.py checks that on every pytest
+#   run, this one included.
 #
 # pytest runs from the repo's uv project with --locked, so the tests import what its dev group
-# declares and uv.lock pins, and a lock out of step with pyproject.toml stops the run. Test files
-# have no inline header (decision 001's 2026-12-12 addendum).
+# declares and uv.lock pins, and a lock out of step with pyproject.toml stops the run. --exact
+# removes any package the lock does not hold from .venv first, so a test cannot pass here on a
+# package CI's fresh .venv lacks. Test files have no inline header (decision 001's 2026-12-12
+# addendum).
 set -uo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-folders=("${repo}/tools" "${repo}/features" "${repo}/scripts")
-
-# while-read rather than mapfile, which macOS's own bash 3.2, the one CI runs, does not have
-stray=()
-while IFS= read -r file; do
-  stray+=("${file}")
-done < <(find "${folders[@]}" -mindepth 2 -maxdepth 2 -name 'test_*.py' | sort)
-if [[ ${#stray[@]} -gt 0 ]]; then
-  printf '❌ Tests belong in a tests/ folder beside the code they test:\n' >&2
-  printf '  %s\n' "${stray[@]#"${repo}/"}" >&2
-  exit 1
-fi
 
 failed=()
 
@@ -50,7 +41,7 @@ fi
 printf '\n== pytest\n'
 # ${targets[@]+...} expands to nothing for an empty array under set -u in bash 3.2, so pytest
 # collects pytest.toml's testpaths.
-(cd "${repo}" && uv run --quiet --locked pytest -q -n auto --dist worksteal --durations=10 \
+(cd "${repo}" && uv run --quiet --locked --exact pytest -q -n auto --dist worksteal --durations=10 \
   ${targets[@]+"${targets[@]}"}) || failed+=("pytest")
 
 if [[ $# -eq 0 ]]; then

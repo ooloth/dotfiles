@@ -1,6 +1,6 @@
 # pytest's settings, for scripts/checks/tests.bash and for `uv run pytest` with or without a path,
 # so both collect the same tests the same way. pytest-xdist's flags stay in tests.bash, so
-# `uv run pytest <file>` runs one file without starting a worker per core.
+# `uv run --locked pytest <file>` runs one file without starting a worker per core.
 # See: https://docs.pytest.org/en/stable/reference/customize.html
 
 [pytest]

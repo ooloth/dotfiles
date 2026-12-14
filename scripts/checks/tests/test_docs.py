@@ -1,6 +1,6 @@
 """Tests for scripts/checks/docs.py.
 
-Run with: uv run pytest scripts/checks/tests/test_docs.py
+Run with: uv run --locked pytest scripts/checks/tests/test_docs.py
 
 Each test builds a throwaway git repo, writes Markdown into it, and runs check-docs.py against it as
 a subprocess, so the checker stays a single file that nothing imports.

@@ -2,7 +2,7 @@
 logins on the work laptop, and held on Vertex AI in a repo PRIVATE_VERTEX_ONLY_REPOS lists or when
 passed --vertex, refusing to start where that could fail.
 
-Run with: uv run pytest tools/claude/tests/test_cc.py
+Run with: uv run --locked pytest tools/claude/tests/test_cc.py
 
 Each test builds a throwaway HOME holding the repo at ~/Repos/ooloth/dotfiles, the install path in
 utils.bash, and runs the script from the folder the test names, under macOS's own bash except

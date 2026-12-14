@@ -3,7 +3,7 @@
 Each test builds a throwaway git repo, commits the files it needs, and runs the script as a
 subprocess from inside it, so the script stays a single file and no test touches a real repo.
 
-Run with: uv run pytest tools/agents/config/skills/commit/scripts/test_check_unread.py
+Run with: uv run --locked pytest tools/agents/config/skills/commit/scripts/test_check_unread.py
 """
 
 import subprocess

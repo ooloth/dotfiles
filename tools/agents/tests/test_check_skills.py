@@ -1,6 +1,6 @@
 """Tests for tools/agents/check-skills.py.
 
-Run with: uv run pytest tools/agents/tests/test_check_skills.py
+Run with: uv run --locked pytest tools/agents/tests/test_check_skills.py
 
 Each test writes skills into a throwaway git repo and runs check-skills.py against it as a
 subprocess, so the checker stays a single file that nothing imports. The repo is needed because the
