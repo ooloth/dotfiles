@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.15"
-# dependencies = ["truststore==0.10.5", "pydantic==2.14.3"]
+# dependencies = ["truststore==0.10.5", "pydantic==2.14.4"]
 # ///
 """Write every open ticket of a Jira project, with its description and all its comments, to text
 files in a directory, so an agent can read a whole backlog without fetching tickets one by one.

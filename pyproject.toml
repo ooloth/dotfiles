@@ -26,7 +26,7 @@ dev = [
     # markdown-it-py, playwright and youtube-transcript-api match the ranges their skill scripts'
     # headers declare, and pydantic and truststore match fetch_jira_backlog.py's exact pins. Each
     # of those scripts' tests compares its header with this group. The other scripts' pydantic
-    # ranges allow 2.14.3, but no test checks them.
+    # ranges allow 2.14.4, but no test checks them.
     "hypothesis",
     "markdown-it-py>=4,<5",
     "packaging",
