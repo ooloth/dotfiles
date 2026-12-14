@@ -49,8 +49,9 @@ The @new template directory groups all the related files for a particular tool/u
    what the Brewfiles declare but never removes anything they no longer declare.
 3. Move folder to `tools/@archive` (or delete it)
 4. If its `link.bash` linked into a folder that only it uses and that `any_broken_symlink_dirs`
-   or `repo_symlink_dirs` in `tools/bash/utils.bash` lists, remove that folder from the list once
-   every Mac has run `u`
+   or `repo_symlink_dirs` in `tools/bash/utils.bash` lists, open an issue to remove that folder
+   from the list, and remove it once every Mac has pulled the move and run a full `u` or
+   `symlinks`. `u <tool>` skips the sweep, so a Mac that ran only that still has the broken links.
 
 ## Replacing a Brew Package
 

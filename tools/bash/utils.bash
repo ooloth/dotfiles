@@ -211,8 +211,8 @@ remove_broken_symlinks() {
     return 1
   fi
 
+  # A folder nothing has created yet holds no broken links, so there is nothing to report
   if [[ ! -d "${directory}" ]]; then
-    printf "⚠️ Directory does not exist: ${directory}\n" >&2
     return 0
   fi
 

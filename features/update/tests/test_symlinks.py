@@ -155,6 +155,13 @@ class SweepTest(unittest.TestCase):
         self.assertEqual(run.status, 0, run.output)
         self.assertEqual(run.trashed, [])
 
+    def test_missing_directory_is_skipped_quietly_by_the_any_link_sweep(self) -> None:
+        # A folder nothing has created yet holds no broken links, so there is nothing to report
+        run = self.home.run('remove_broken_symlinks "$HOME/.config/never-created"')
+        self.assertEqual(run.status, 0, run.output)
+        self.assertEqual(run.trashed, [])
+        self.assertEqual(run.output, "")
+
     def test_home_sweep_still_removes_any_broken_link(self) -> None:
         link = self.home.link(".old-tool-rc", "/nonexistent/old-tool-rc")
         run = self.home.run('remove_broken_symlinks "$HOME"')

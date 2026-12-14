@@ -15,9 +15,14 @@
   colorMoved = true
   tool = nvim-ide
 
-# The same Neovim config the `nvim` alias in tools/neovim/shell.zsh opens
+[difftool]
+  prompt = false
+
+# The same Neovim config the `nvim` alias in tools/neovim/shell.zsh opens. `--` keeps a file name
+# from being read as an option or a `+` command. git sets GIT_EXTERNAL_DIFF for the tool, and left
+# set, every `git diff` a Neovim plugin runs starts another difftool that never exits.
 [difftool "nvim-ide"]
-  cmd = NVIM_APPNAME=nvim-ide nvim -d \"$LOCAL\" \"$REMOTE\"
+  cmd = env -u GIT_EXTERNAL_DIFF NVIM_APPNAME=nvim-ide nvim -d -- \"$LOCAL\" \"$REMOTE\"
 
 [fetch]
   prune = true
@@ -32,9 +37,13 @@
 [merge]
   tool = nvim-ide
 
-# LOCAL, BASE and REMOTE side by side, with MERGED, the file to edit, across the bottom
+# LOCAL, BASE and REMOTE side by side, with MERGED, the file to edit, across the bottom. Options go
+# before `--` and files after it. Quitting with :cq aborts the merge, and a file that still holds a
+# conflict marker is refused, with its marker lines printed. The command has no `;`, because git
+# config reads one as the start of a comment.
 [mergetool "nvim-ide"]
-  cmd = NVIM_APPNAME=nvim-ide nvim -d \"$MERGED\" \"$LOCAL\" \"$BASE\" \"$REMOTE\" -c \"wincmd J\"
+  cmd = NVIM_APPNAME=nvim-ide nvim -d -c \"wincmd J\" -- \"$MERGED\" \"$LOCAL\" \"$BASE\" \"$REMOTE\" && ! grep -HnE '^(<<<<<<<|>>>>>>>)( |$)' \"$MERGED\"
+  trustExitCode = true
 
 [pull]
   rebase = false
