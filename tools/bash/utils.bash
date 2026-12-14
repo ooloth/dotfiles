@@ -270,14 +270,6 @@ TEXT_YELLOW=$(tput setaf 3 2>/dev/null || true)
 TEXT_WHITE=$(tput setaf 7 2>/dev/null || true)
 TEXT_BRIGHT=$(tput bold 2>/dev/null || true)
 TEXT_NORMAL=$(tput sgr0 2>/dev/null || true)
-# TEXT_BLACK=$(tput setaf 0 2>/dev/null || true)
-# TEXT_GREEN=$(tput setaf 2 2>/dev/null || true)
-# TEXT_BLUE=$(tput setaf 4 2>/dev/null || true)
-# TEXT_MAGENTA=$(tput setaf 5 2>/dev/null || true)
-# TEXT_CYAN=$(tput setaf 6 2>/dev/null || true)
-# TEXT_BLINK=$(tput blink 2>/dev/null || true)
-# TEXT_REVERSE=$(tput smso 2>/dev/null || true)
-# TEXT_UNDERLINE=$(tput smul 2>/dev/null || true)
 
 function banner() {
   # Capture the text and color arguments

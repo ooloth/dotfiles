@@ -44,11 +44,14 @@ The @new template directory groups all the related files for a particular tool/u
 
 ## Deprecating a Tool
 
-1. For **non-brew tools**, run `{tool}/uninstall.bash` first
+1. If the tool has an `uninstall.bash`, run it first. A brew tool can have one too, for the cleanup
+   brew can't do, such as packages another installer added
 2. For **brew tools**, run `brew uninstall {formula}` (or `--cask`). `u` installs
    what the Brewfiles declare but never removes anything they no longer declare.
-3. Move folder to `tools/@archive` (or delete it)
-4. If its `link.bash` linked into a folder that only it uses and that `any_broken_symlink_dirs`
+3. If `features/check/dotfiles.bash` checks for the tool with `check_tool`, remove that line, or
+   `dcheck` and every full `u` fail without it
+4. Move folder to `tools/@archive` (or delete it)
+5. If its `link.bash` linked into a folder that only it uses and that `any_broken_symlink_dirs`
    or `repo_symlink_dirs` in `tools/bash/utils.bash` lists, open an issue to remove that folder
    from the list, and remove it once every Mac has pulled the move and run a full `u` or
    `symlinks`. `u <tool>` skips the sweep, so a Mac that ran only that still has the broken links.
