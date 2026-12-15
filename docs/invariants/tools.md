@@ -13,6 +13,8 @@ observations about typical practice.
 - Every tool lives in its own `tools/{name}/` directory. `tools/@new/` is
   the template for creating one; `tools/@archive/` holds deprecated ones —
   neither is a real tool.
+- A retired skill lives in `tools/claude/config/@archive/skills/`, which nothing links into
+  `~/.claude` or `~/.agents`, so no session loads it, and the test run skips it.
 - A tool's config files live in `tools/{name}/config/`. The install/update
   automation and every `link.bash` depend on this path.
 - A script another program runs by its path in the repo, such as `tools/claude/statusline.py` and
