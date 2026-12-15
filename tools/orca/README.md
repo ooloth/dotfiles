@@ -25,11 +25,9 @@ a Mac where they are installed shows no change. An Orca update that changes them
 review and commit. Reverting the file doesn't remove them, because Orca writes them again;
 `orca agent hooks off` does.
 
-Orca writes the Codex hooks into `~/.codex/hooks.json`, which stays on each Mac, and their trust
-entries into `tools/codex/config/config.toml`. Each entry's key names the hooks file by absolute
-path under this Mac's home folder, and the hook's position among the other hooks in that file, such
-as herdr's and Rex's. On a Mac with another home folder or other hooks there, Orca adds entries
-with other keys, which show as a diff in `config.toml`.
+Orca writes the Codex hooks into `~/.codex/hooks.json` and their trust entries into
+`~/.codex/config.toml`. Both stay on each Mac, because each entry's key names the hooks file by
+absolute path under that Mac's home folder.
 
 ## What each Mac needs by hand
 
