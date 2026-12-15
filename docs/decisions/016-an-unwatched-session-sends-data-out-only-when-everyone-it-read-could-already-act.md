@@ -92,3 +92,13 @@ it. Whether the launcher handles each of these, or treats such runs as draft-onl
 `monitor-prs` was archived in [#352](https://github.com/ooloth/dotfiles/issues/352). The examples
 above that name it describe the repo when this was decided. The factory still runs on public
 repositories, so the reasoning stands without it.
+
+## Addendum (2026-12-15) — allow rules approve pushes before the classifier
+
+The Forced by section quotes `cc.bash` saying the classifier is the only guard on a push the text
+steered. That understated the gap. `tools/claude/config/settings.json` allows `git push`,
+`gh pr comment` and similar commands, and Claude Code approves an action an allow rule matches
+before the classifier sees it
+([permission modes](https://code.claude.com/docs/en/permission-modes), read 2026-12-15). So an
+unwatched session's ordinary push or comment passes no check at all, and the decision above has to
+cover those allow rules too.
