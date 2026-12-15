@@ -122,7 +122,7 @@ approves the steps its "What invoking this skill approves" section lists, and no
 The third is `create-pr`: invoking it approves the one-line comment it posts linking the new PR on
 its ticket, and nothing beyond that. The fourth is `review-code` on a PR a bot opened: my answer
 naming which findings to fix approves committing those fixes, with no separate commit signal, and
-pushing them to the PR's branch, and nothing beyond that.
+pushing them to the PR's branch while the PR is open, and nothing beyond that.
 
 **A response that asks a question must contain no side-effecting tool calls.** If you write
 "Agree?", "Which would you prefer?", or any other question seeking user input, that response
@@ -603,10 +603,10 @@ from the worktree and never from the shared checkout. Claude Code enters a path 
 `.claude/worktrees/` without asking and asks before entering any other. A worktree that only runs a
 check against some commit, such as a review's base and head, stays in a `mktemp -d` folder and is
 never entered, because none of the session's work is in it. A review that goes on to fix what it
-found makes those fixes in a worktree of the PR's branch under `.claude/worktrees/`, entered like
-any other work, unless it was opened in a worktree of its own, as `use-orca` opens one, where it
-makes them there. Once I approve a task's approach and design, carry it to a draft PR without
-stopping for me in between:
+found makes those fixes, while the PR is open, in a worktree of the PR's branch under
+`.claude/worktrees/`, entered like any other work, unless it was opened in a worktree of its own, as
+`use-orca` opens one, where it makes them there. Once I approve a task's approach and design, carry
+it to a draft PR without stopping for me in between:
 
 1. **Commit each slice** via `/commit` once the project's checks pass and `prove-it-works` has
    reported on the slice's claim. No signal is needed.

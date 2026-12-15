@@ -57,7 +57,7 @@ Substitute the actual base ref (main, master, trunk) where needed. Detect the cu
 **For PR scope — fetch PR context before Step 2:**
 
 ```bash
-gh pr view <n> -R <owner>/<repo> --json title,body,number,state,mergedAt,mergedBy,headRefName,headRefOid,baseRefOid,author,mergeable
+gh pr view <n> -R <owner>/<repo> --json title,body,number,state,mergedAt,mergedBy,closedAt,headRefName,headRefOid,baseRefOid,author,mergeable
 gh repo view <owner>/<repo> --json viewerPermission
 ```
 
@@ -69,9 +69,13 @@ base if it has, and pins its comments to the saved head. Store `author.is_bot` a
 Store `mergeable` for the base-moved check below.
 
 **A PR that is not open is said first.** When `state` is `MERGED` or `CLOSED`, tell the user that
-before anything else, with when it merged or closed and who did it, and ask whether to go on. A
-review of a merged PR can still find something worth fixing, but the fix goes on a new branch from
-the PR's base, never on the merged PR's branch, which nothing will merge again.
+before anything else, with when it merged and who merged it, or when it closed, and ask whether to
+go on. GitHub records nobody as having closed a PR. A review of a merged PR can still find something
+worth fixing, but the fix goes on a new branch from the PR's base, never on the merged PR's branch,
+which nothing will merge again. A closed PR's changes never reached the base. When the user says to
+go on, skip `base_moved.py` and `overlapping_prs.py` below, because both describe a PR still waiting
+to merge, and `base_moved.py` exits 2 on one that is not open. The report says they were skipped
+and why.
 
 **For PR scope, also find the merge base,** the commit the PR's branch forked from:
 
@@ -1394,27 +1398,28 @@ After presenting findings, if this is a PR and its author is the account `gh api
 returns, ask the user to indicate which changes to make locally or discuss further first and then
 stop and wait for a reply (skip the rest of this skill's instructions). Each time the review resumes
 on the user's reply, such as a request to reassess or an approval to fix, read the PR's `state`,
-`mergedAt` and `headRefOid` again before anything else, and say first if it has merged, closed or
-moved since the last read, as Step 1 says for a PR that is not open. When the Approach verdict is
-conditional on an assumption, ask its `?` question first, because the answer can change everything
-after it. When reviewing the user's own PR, a gap in how the organization works is asked as a plain
-question about how the process works. The question may ask where it is written down, but a missing
-record is not by itself a finding or a prerequisite: whether the process holds decides the finding
-and the verdict, and the user's answer about the process can settle it. When the Approach verdict is
-handled as `rethink`, as What each Approach verdict does says, ask the **rethink choice** instead of
-which changes to make: one numbered question whose options are (a) rework the PR along the winning
-option, (b) keep the approach and fix the findings, or (c) close the PR, with (a) named as
-recommended. Leave out (a) when the winning option is no change, since it then means the same as
-(c), and recommend (c). Offering a list of fixes first would invite polishing code the review says
-should be reworked. An answer of (b) means the review goes on as if the verdict were `sound with
-gaps`: the findings are offered for fixing, and on a bot's PR posted as usual afterwards. The
-approach finding is dropped, because the user chose to keep the approach. After (a) or (c), post
-nothing and stop, because reworking or closing the PR is new work that waits for its own approval.
-Fixes the user approves are pushed only after the local verification in "Working Through to a Draft
-PR" in the global `CLAUDE.md`, `wrap-up-codebase` included. They are pushed with
-`git push origin HEAD:<PR head branch>`, because a review opened in a worktree of its own, as
-`use-orca` opens one, has a branch of its own name, and pushing that branch never reaches the PR.
-Before that push, read each overlapping
+`mergedAt`, `mergedBy`, `closedAt` and `headRefOid` again before anything else, and say first if it
+has merged, closed or moved since the last read, as Step 1 says for a PR that is not open. When the
+Approach verdict is conditional on an assumption, ask its `?` question first, because the answer can
+change everything after it. When reviewing the user's own PR, a gap in how the organization works is
+asked as a plain question about how the process works. The question may ask where it is written
+down, but a missing record is not by itself a finding or a prerequisite: whether the process holds
+decides the finding and the verdict, and the user's answer about the process can settle it. When the
+Approach verdict is handled as `rethink`, as What each Approach verdict does says, ask the **rethink
+choice** instead of which changes to make: one numbered question whose options are (a) rework the PR
+along the winning option, (b) keep the approach and fix the findings, or (c) close the PR, with (a)
+named as recommended. Leave out (a) when the winning option is no change, since it then means the
+same as (c), and recommend (c). Offering a list of fixes first would invite polishing code the
+review says should be reworked. An answer of (b) means the review goes on as if the verdict were
+`sound with gaps`: the findings are offered for fixing, and on a bot's PR posted as usual
+afterwards. The approach finding is dropped, because the user chose to keep the approach. After (a)
+or (c), post nothing and stop, because reworking or closing the PR is new work that waits for its
+own approval. Fixes the user approves are pushed only after the local verification in "Working
+Through to a Draft PR" in the global `CLAUDE.md`, `wrap-up-codebase` included. They go to the PR's
+branch only while the PR is open: read its `state` again just before the push, and when it has
+merged or closed since, push nothing and say so. They are pushed with `git push origin HEAD:<PR head
+branch>`, because a review opened in a worktree of its own, as `use-orca` opens one, has a branch of
+its own name, and pushing that branch never reaches the PR. Before that push, read each overlapping
 PR's head again with `git ls-remote origin refs/pull/<n>/head`. Run Agent 16 again on each PR whose
 head differs from the one its report names, and put what it finds to the user before pushing. A
 merge check describes only the heads it merged, and an overlapping PR can move while the fixes are
@@ -1429,7 +1434,8 @@ callout, which addresses an author.
 - **When the user can push to the repo** (`viewerPermission` is `ADMIN`, `MAINTAIN` or `WRITE`) and
   there are findings, ask which to fix on the PR's branch, or the rethink choice when the Approach
   verdict is handled as `rethink`. The answer naming the fixes also approves committing them and
-  pushing them to the PR's branch with `git push origin HEAD:<PR head branch>`, merging trunk in
+  pushing them to the PR's branch while the PR is open, with `git push origin HEAD:<PR head
+  branch>`, merging trunk in
   first when the branch conflicts, never rebasing.
   A fix that adopts a release the review has not checked, such as a newer version than the PR's,
   checks that release from the registry before anything installs it: its hash, resolved host,
@@ -1478,24 +1484,27 @@ and what it resolves.
 
 On any answer other than "skip":
 
-- **Check what changed since the saved state.** Read the state, head and reviews again with
-  `gh pr view <pr-number> -R <owner>/<repo> --json state,mergedAt,headRefOid,reviews`, and run the
-  fetch helper from Step 1 again. A review can wait hours for its posting answer while the PR moves
-  on. Run
-  `overlapping_prs.py` and `base_moved.py` from Step 1 again too, whatever the head did, passing
-  `--land-on` to `base_moved.py` for a stacked PR as Step 1 does. When `base_moved.py` lists a
-  commit the saved Base moved line did not, or newly reports a conflict, run Agent 15 on the new
-  output
-  and fold its findings in before posting. When `overlapping_prs.py` names a PR, or prints
-  any line under a PR, that the saved Overlapping open PRs line did not, run Agent 16 on that PR
-  and fold its findings in too.
-  Re-check each "covered by #N" finding against its new list, and take "covered by" off any whose
-  PR is no longer open. Check each PR the list newly names as Step 4 does. When it exits 2, the
-  overlaps were not re-checked, and the report to the user says so.
+- **Check what changed since the saved state.** Read the state, head and reviews again, and run the
+  fetch helper from Step 1 again:
+
+  ```bash
+  gh pr view <pr-number> -R <owner>/<repo> --json state,mergedAt,mergedBy,closedAt,headRefOid,reviews
+  ```
+
+  A review can wait hours for its posting answer while the PR moves on. Run `overlapping_prs.py` and
+  `base_moved.py` from Step 1 again too, whatever the head did, passing `--land-on` to
+  `base_moved.py` for a stacked PR as Step 1 does. When `base_moved.py` lists a commit the saved
+  Base moved line did not, or newly reports a conflict, run Agent 15 on the new output and fold its
+  findings in before posting. When `overlapping_prs.py` names a PR, or prints any line under a PR,
+  that the saved Overlapping open PRs line did not, run Agent 16 on that PR and fold its findings in
+  too. Re-check each "covered by #N" finding against its new list, and take "covered by" off any
+  whose PR is no longer open. Check each PR the list newly names as Step 4 does. When it exits 2,
+  the overlaps were not re-checked, and the report to the user says so.
   - **A read fails:** post nothing, and say which one failed, quoting the error. What changed is
     unknown, not empty.
-  - **The PR merged or closed:** post nothing. Tell the user when and by whom, and ask whether
-    the findings should go to a new branch from the PR's base instead.
+  - **The PR merged or closed:** post nothing. Tell the user when it merged and who merged it, or
+    when it closed. For a merged PR, ask whether the findings should go to a new branch from its
+    base instead.
   - **The head moved:** post nothing yet. A review of an older head can be wrong about the code
     now on the PR, and nothing would show it. Compare the PR's own changes at the two heads, and
     show the user the output, which names the new commits:
