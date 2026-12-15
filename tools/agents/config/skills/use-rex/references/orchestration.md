@@ -28,14 +28,16 @@ notice]` says a message was held, tell the user, start no more workers, and don'
 
 ## Where a worker works
 
-One Rex session per ticket, named after the ticket key, holds that ticket's tabs. Each PR branch has
-its own worktree, and the worker for that PR opens there. A ticket with two PRs in one repo gets two
-worktrees and two tabs. Two agents never work in the same worktree at once, and you never edit a
-worktree a worker owns. Your own scratch work, such as test-merging a branch with trunk, goes in a
-worktree under `mktemp -d` that you remove afterwards. Before a worker opens in a new worktree, run
-whatever the repo's `CLAUDE.md` or `CONTRIBUTING.md` says a fresh checkout needs, such as linking
-private modules or a first build. A worktree without it fails the repo's checks for reasons that
-have nothing to do with the change, and the worker stops at its first commit.
+One Rex session per ticket, named after the ticket key, holds that ticket's tabs. Nothing creates it
+for you: the user opens it and starts you in it, and the launcher opens each worker's tab in the
+session you run in (decision 017). Each PR branch has its own worktree, and the worker for that PR
+opens there. A ticket with two PRs in one repo gets two worktrees and two tabs. Two agents never
+work in the same worktree at once, and you never edit a worktree a worker owns. Your own scratch
+work, such as test-merging a branch with trunk, goes in a worktree under `mktemp -d` that you remove
+afterwards. Before a worker opens in a new worktree, run whatever the repo's `CLAUDE.md` or
+`CONTRIBUTING.md` says a fresh checkout needs, such as linking private modules or a first build. A
+worktree without it fails the repo's checks for reasons that have nothing to do with the change, and
+the worker stops at its first commit.
 
 A worker opened in a folder Claude Code has never seen, such as a worktree under `mktemp -d`, stops
 at the "trust this folder" prompt until the user answers it in that tab. The watch below reports it.

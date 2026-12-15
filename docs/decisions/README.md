@@ -64,8 +64,8 @@ no number without its source. One disqualifying reason per rejected option, name
 weak ones; if none would disqualify it alone, it isn't disqualified. Every rejection says what would
 have to change for it to reverse.
 
-Check [../questions/README.md](../questions/README.md) for the question this answers, and confirm
-nothing it names as still-open is actually load-bearing here — a decision resting on an unsettled
+Check the task's issue, and `docs/questions/`, for the open question this answers, and confirm
+nothing they name as still open is actually load-bearing here — a decision resting on an unsettled
 question will read as confident without being so.
 
 ## Size the decision first
@@ -122,7 +122,7 @@ date: YYYY-MM-DD
 <the observable condition that should trigger reconsidering this>
 
 ## Also update
-- [ ] questions/README.md — which question this settles or re-scopes
+- [ ] The open question this settles or re-scopes, in the task's issue or docs/questions/
 - [ ] any CLAUDE.md guidance this decision changes
 ```
 
