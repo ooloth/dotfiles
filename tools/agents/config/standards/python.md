@@ -81,6 +81,14 @@ mirroring the intended layering (e.g. `api → domain`, never `domain → api`).
 `lint-imports` runs in CI. A violation fails the build. A single-file script has nothing to layer,
 so it has no contract.
 
+**An HTTP client's `timeout` setting does not bound the whole call.**
+The `timeout` in httpx and in requests limits each wait separately: for a connection, for the next
+piece of the answer, for a write, and in httpx for a free connection in the pool. A server that
+sends the next piece just inside the read limit each time keeps the call open with no end. So a call
+to a server the code does not control also runs under a deadline measured from the moment the call
+starts, such as a timer that closes the socket when it fires. That deadline is what meets the Must
+in `reliability.md` that a limit bounds the whole call.
+
 ## Should
 
 **`beartype` is enabled in tests.**
