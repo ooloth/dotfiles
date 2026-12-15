@@ -86,3 +86,9 @@ Turning off web fetch also leaves one outbound path in the sending mode: an imag
 markdown, in a PR body or comment the session posts, is a web request when a reader's browser loads
 it. Whether the launcher handles each of these, or treats such runs as draft-only, is open with
 #338.
+
+## Addendum (2026-12-15) — monitor-prs archived
+
+`monitor-prs` was archived in [#352](https://github.com/ooloth/dotfiles/issues/352). The examples
+above that name it describe the repo when this was decided. The factory still runs on public
+repositories, so the reasoning stands without it.

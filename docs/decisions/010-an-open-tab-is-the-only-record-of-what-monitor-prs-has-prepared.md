@@ -1,10 +1,13 @@
 ---
 number: 010
-status: accepted
+status: retired
 date: 2026-11-02
 ---
 
 # 010 — An open tab is the only record of what monitor-prs has prepared
+
+> Status: Retired. `monitor-prs` was archived on 2026-12-15
+> ([#352](https://github.com/ooloth/dotfiles/issues/352)), so this record governs nothing.
 
 ## Forced by
 

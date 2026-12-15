@@ -45,3 +45,8 @@ take one for the other. `monitor-prs` is the only one, and it is being retired
 ## Revisit when
 
 A tool other than `monitor-prs` looks tabs up by label, or I go back to a session sidebar.
+
+## Addendum (2026-12-15) — monitor-prs archived
+
+`monitor-prs` was archived in [#352](https://github.com/ooloth/dotfiles/issues/352), so nothing in
+this repo looks tabs up by label and the Risk above no longer applies.

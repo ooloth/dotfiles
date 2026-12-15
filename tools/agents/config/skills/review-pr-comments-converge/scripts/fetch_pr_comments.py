@@ -30,8 +30,7 @@ a partial picture when a thread has more replies than one request returns, when 
 MAX_PAGES, or when gh fails.
 
 Callers: the review-pr-comments-converge skill (replies and resolves threads) and the review-code
-skill (reconciles earlier reviews). A change to the output format reaches both. The monitor-prs
-skill also reads BOT_NAMES as its list of review bots.
+skill (reconciles earlier reviews). A change to the output format reaches both.
 
 Usage: fetch_pr_comments.py <pr-number> [--repo OWNER/NAME]
 
@@ -123,8 +122,7 @@ class Discussion:
 
 
 # The name each review bot is thanked by. A bot is never @-mentioned: rex-rx starts a new review
-# whenever its handle is mentioned on a PR. monitor-prs also reads these keys as its list of review
-# bots, so a top-level comment from any bot listed here counts there as feedback to prepare.
+# whenever its handle is mentioned on a PR.
 BOT_NAMES = {"rex-rx-agent": "Rex", "copilot-pull-request-reviewer": "Copilot"}
 
 

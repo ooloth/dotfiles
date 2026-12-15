@@ -87,10 +87,10 @@ main() {
   fi
 
   local claude_args=()
-  # A session nobody watches as it starts, such as one monitor-prs opens to draft replies, reads
-  # text other people wrote. It runs in auto mode on every machine, so a classifier checks each
-  # action and blocks one that looks driven by that text. The skill's instructions hold its posts
-  # and pushes for approval, but auto mode itself approves a push to the session's own repo, so
+  # A session nobody watches as it starts, such as a factory stage or a worker `start_worker.py`
+  # opens, reads text other people wrote. It runs in auto mode on every machine, so a classifier
+  # checks each action and blocks one that looks driven by that text. Auto mode itself approves a
+  # push to the session's own repo, whatever the skill's instructions say about approval, so
   # against a session steered by what it read, the classifier is the only guard that runs. Ask
   # rules were tried and dropped: their prompts showed long gh commands cut short, which could not
   # be reviewed.

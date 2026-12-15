@@ -133,6 +133,6 @@ A session starts workers that report back to it through the `use-rex` skill's
 and `SendMessage` name. Its `watch_workers.py` follows `rex events --all` and reports each worker's
 state from the status Claude Code reports to Rex, such as `blocked:question` or `blocked:permission
 trust this folder`, so the session never reads a worker's screen. A first Claude argument of
-`--unattended`, which `monitor-prs` and `start_worker.py` pass for the tabs they open, reaches
+`--unattended`, which `start_worker.py` passes for the tabs it opens, reaches
 `cc.bash`, which then starts the tab in auto mode on every machine. Tests: `uv run --locked pytest
 tools/rex/tests/test_claude_tab.py`.

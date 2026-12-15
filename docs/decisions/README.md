@@ -18,7 +18,8 @@ was believed at the time survives, even once it's wrong. Fixing a wrong figure, 
 an unclear sentence is still just an edit — the test is whether the reasoning would read the same
 to someone who disagreed with it. Note a substantive amendment with an `amended:` date in
 frontmatter, or a status line under the title (e.g. `> Status: Superseded by Decision 004`) and/or
-an `## Addendum (YYYY-MM-DD) — topic` section appended at the end.
+an `## Addendum (YYYY-MM-DD) — topic` section appended at the end. A decision whose subject is
+removed, with nothing replacing it, is marked `retired`, with a status line saying why.
 
 ## Before you decide
 
@@ -97,7 +98,7 @@ An ADR citing nothing was made on vibes.
 ```
 ---
 number: NNN
-status: proposed | accepted | superseded by NNN
+status: proposed | accepted | superseded by NNN | retired
 date: YYYY-MM-DD
 ---
 

@@ -559,9 +559,6 @@ the working root's branch is named differently from the head branch it tracks, a
 is refused under git's default `push.default=simple`, so the push names both:
 `git push <remote> <local>:<head-branch>`.
 
-Once every reply is posted, say that closing this session's tab lets `monitor-prs` prepare the PR's
-next feedback, since it prepares nothing for a PR while that PR's tab is open.
-
 ---
 
 ## Guardrails

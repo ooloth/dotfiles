@@ -111,14 +111,6 @@ announcing it. Once I answer, the first also sends Slack a note, and the second 
 measured effect met its range. Slack messages go only where
 `PRIVATE_SLACK_REPORT_CHANNEL` is set.
 
-[monitor-prs](./tools/agents/config/skills/monitor-prs/SKILL.md) checks every fifteen minutes or so,
-or every five while one of my pull requests has checks running or is undecided, for the pull
-requests where it's my move, and says why, using the same rules
-[hub](https://github.com/ooloth/hub)'s daemon does. Each check reads one snapshot from GitHub and decides from that alone, so two checks of the same state
-agree. A truncated or failed fetch is reported as such rather than as nothing waiting. It never
-writes to GitHub. In Rex, each of my pull requests with new feedback gets a worktree and a tab
-running review-pr-comments-converge, so its draft replies and fixes are waiting when I look.
-
 [wrap-up-codebase](./tools/agents/config/skills/wrap-up-codebase/SKILL.md) finds everything in the
 repo that a change made untrue or that would mislead the next agent, and sorts each finding into a
 fix, a question for me or a dismissal. A cold reader given only the repo path orients itself from

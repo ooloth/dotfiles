@@ -12,9 +12,7 @@ Facts about what this repository may contain, because it is public on GitHub.
   tenant subdomain is a private value, even when it matches the employer's name.
 - A value a tracked file needs lives in the ignored `private.env` at the repo root, as a
   `PRIVATE_*` key, and the tracked file reads it from the environment. `private.env.example` lists
-  each key with a made-up value and a `# read by:` line naming what reads it. The one older ignored
-  file, `tools/agents/config/skills/monitor-prs/team-repos.local`, holds the repos `monitor-prs`
-  watches.
+  each key with a made-up value and a `# read by:` line naming what reads it.
 - Commit messages, issue text and pull request text follow the first point too. Published commits
   are not rewritten, so history may hold values this rule keeps out.
 - Nothing checks these points. A check that held them needed more edge-case rules in bash than a
