@@ -19,7 +19,7 @@ SCRIPT = Path(__file__).with_name("post_review.py")
 REPO = "octo/widgets"
 PATH_ = "deploy/app.yaml"
 
-# Taken from the PR 508 review: backticks, $(...), double quotes, a fenced block, newlines, colons.
+# A body a shell would rewrite: backticks, $(...), double quotes, a fenced block, newlines, colons.
 TRICKY_BODY = (
     "Any objection to also setting `X-Forwarded-Uri` here?\n\n"
     "```nginx\nproxy_set_header X-Forwarded-Uri $request_uri;\n```\n\n"
