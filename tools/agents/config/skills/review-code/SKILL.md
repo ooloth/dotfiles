@@ -296,10 +296,12 @@ Dry-run output: [each planned action and the summary line, verbatim, then the pa
   posted none]
 Overlapping open PRs: [each PR from Step 1's list with its number, title, author, author
   association, base and the files or folders it shares with this one, folder lines verbatim; "none" when the check found none; "not checked" and the reason when it
-  exited 2; "not applicable: not a PR review" outside PR scope. An agent may run `gh pr diff <n> -R <owner>/<repo>` on any PR listed here]
+  exited 2; "skipped: the PR is <MERGED or CLOSED>, <when, and who merged it>" when Step 1 skipped
+  the check for a PR that is not open; "not applicable: not a PR review" outside PR scope. An agent may run `gh pr diff <n> -R <owner>/<repo>` on any PR listed here]
 Base moved: [`base_moved.py`'s output from Step 1, verbatim, on exit 0 or 1; "not checked:
-  <reason from stderr>" and `mergeable` on exit 2; "not applicable: not a PR review" outside PR
-  scope]
+  <reason from stderr>" and `mergeable` on exit 2; "skipped: the PR is <MERGED or CLOSED>, <when,
+  and who merged it>" when Step 1 skipped the check for a PR that is not open; "not applicable: not a
+  PR review" outside PR scope]
 Diff command: [exact command agents should run to read the diff]
 Base ref: [the commit SHA from Step 1 that the change is measured against]
 ```
