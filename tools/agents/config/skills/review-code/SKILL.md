@@ -57,7 +57,7 @@ Substitute the actual base ref (main, master, trunk) where needed. Detect the cu
 **For PR scope — fetch PR context before Step 2:**
 
 ```bash
-gh pr view <n> -R <owner>/<repo> --json title,body,number,headRefName,headRefOid,baseRefOid,author,mergeable
+gh pr view <n> -R <owner>/<repo> --json title,body,number,state,mergedAt,mergedBy,headRefName,headRefOid,baseRefOid,author,mergeable
 gh repo view <owner>/<repo> --json viewerPermission
 ```
 
@@ -67,6 +67,11 @@ commit, so Step 5 checks that the PR has not moved since, compares the PR's own 
 base if it has, and pins its comments to the saved head. Store `author.is_bot` and
 `viewerPermission` for Step 5 too: together they say whether the findings are the user's to fix.
 Store `mergeable` for the base-moved check below.
+
+**A PR that is not open is said first.** When `state` is `MERGED` or `CLOSED`, tell the user that
+before anything else, with when it merged or closed and who did it, and ask whether to go on. A
+review of a merged PR can still find something worth fixing, but the fix goes on a new branch from
+the PR's base, never on the merged PR's branch, which nothing will merge again.
 
 **For PR scope, also find the merge base,** the commit the PR's branch forked from:
 
@@ -1387,7 +1392,10 @@ or appears as an ordinary finding.
 
 After presenting findings, if this is a PR and its author is the account `gh api user -q .login`
 returns, ask the user to indicate which changes to make locally or discuss further first and then
-stop and wait for a reply (skip the rest of this skill's instructions). When the Approach verdict is
+stop and wait for a reply (skip the rest of this skill's instructions). Each time the review resumes
+on the user's reply, such as a request to reassess or an approval to fix, read the PR's `state`,
+`mergedAt` and `headRefOid` again before anything else, and say first if it has merged, closed or
+moved since the last read, as Step 1 says for a PR that is not open. When the Approach verdict is
 conditional on an assumption, ask its `?` question first, because the answer can change everything
 after it. When reviewing the user's own PR, a gap in how the organization works is asked as a plain
 question about how the process works. The question may ask where it is written down, but a missing
@@ -1470,9 +1478,10 @@ and what it resolves.
 
 On any answer other than "skip":
 
-- **Check what changed since the saved state.** Read the head and reviews again with
-  `gh pr view <pr-number> -R <owner>/<repo> --json headRefOid,reviews`, and run the fetch helper
-  from Step 1 again. A review can wait hours for its posting answer while the PR moves on. Run
+- **Check what changed since the saved state.** Read the state, head and reviews again with
+  `gh pr view <pr-number> -R <owner>/<repo> --json state,mergedAt,headRefOid,reviews`, and run the
+  fetch helper from Step 1 again. A review can wait hours for its posting answer while the PR moves
+  on. Run
   `overlapping_prs.py` and `base_moved.py` from Step 1 again too, whatever the head did, passing
   `--land-on` to `base_moved.py` for a stacked PR as Step 1 does. When `base_moved.py` lists a
   commit the saved Base moved line did not, or newly reports a conflict, run Agent 15 on the new
@@ -1485,6 +1494,8 @@ On any answer other than "skip":
   overlaps were not re-checked, and the report to the user says so.
   - **A read fails:** post nothing, and say which one failed, quoting the error. What changed is
     unknown, not empty.
+  - **The PR merged or closed:** post nothing. Tell the user when and by whom, and ask whether
+    the findings should go to a new branch from the PR's base instead.
   - **The head moved:** post nothing yet. A review of an older head can be wrong about the code
     now on the PR, and nothing would show it. Compare the PR's own changes at the two heads, and
     show the user the output, which names the new commits:
