@@ -215,6 +215,14 @@ process with SIGTERM ignored, a setting the process keeps across exec and replac
 it installs, or runs it as PID 1 of a namespace of its own. A process that keeps an ignored setting
 it inherits, rather than installing its handler whatever the setting, needs the second.
 
+**A check that a process stopped on a signal also reads the status it exited with.**
+A process can exit during the wait for another reason, such as a crash while shutting down or an
+exit of its own after ignoring the signal, and a check that counts any exit within the wait as a
+stop passes it. A process the signal stopped exits 0 from its own handler, or with a status that
+reports the signal from the default action, such as `-15` for SIGTERM from Python's `subprocess`.
+So the check passes only on those statuses, and a failure names the status the process exited
+with. A process that exits 0 for another reason still can't be told apart by its status.
+
 ## Consider
 
 **Flakiness risk is minimized.**
