@@ -14,11 +14,16 @@ publisher, install scripts, dependencies, engines, provenance and publish age, a
 lockfile hash against the registry. `npm ls` on the head says whether every parent's range is
 still satisfied, and `npm audit` on both sides says which advisories the bump fixed, introduced or
 left in place. `npm ci --dry-run --ignore-scripts` on the head says whether the lockfile installs
-under the npm the repo declares for CI: the version in package.json's `packageManager`, else the npm bundled
-with the Node version in the nearest `.nvmrc` or `.node-version`, looked up in nodejs.org's release
-index. When none of them names a version the check can resolve, the report flags that and checks
-with the local npm instead. A package.json with `workspaces` is flagged for a check by hand, because
-npm ci needs every member's package.json.
+under the npm the repo declares for CI: the version in package.json's `packageManager`, else
+the npm bundled with the Node version in the nearest `.nvmrc`, `.node-version`, or official `node`
+image a file named `Dockerfile` builds from, looked up in nodejs.org's release index. A version
+file wins over a Dockerfile in the same folder, and a nearer folder wins over a farther one. The
+first of these files found decides, except a Dockerfile that builds from no node image, which is
+passed over. When that file names nothing the check can resolve, such as a Dockerfile that builds
+from two Node versions, from a node image with no version tag or from
+another publisher's node image, or that installs its own npm globally, the report flags that and
+checks with the local npm instead. A package.json with `workspaces` is flagged for a check by hand,
+because npm ci needs every member's package.json.
 
 For uv, it reads each bumped release from PyPI with `curl` and checks every locked file's hash,
 the registry source, the publisher its attestations name, new requirements, `requires_python`,
@@ -665,17 +670,34 @@ def compare_advisories[AdvisoryKey](
 # --- Whether the lockfile installs under CI's npm ------------------------------------------------
 
 NODE_INDEX_URL = "https://nodejs.org/dist/index.json"
-NODE_VERSION_FILES = (".nvmrc", ".node-version")
+DOCKERFILE = "Dockerfile"
+# The order is the precedence within one folder: a version file wins over a Dockerfile beside it.
+NODE_DECLARATION_FILES = (".nvmrc", ".node-version", DOCKERFILE)
 # --dry-run resolves and validates the tree without writing node_modules or running any script, and
 # still refuses a lockfile that is out of sync with package.json, which is what this checks.
 CI_ARGS = ("ci", "--dry-run", "--ignore-scripts", "--no-audit", "--no-fund")
 EXACT_NPM = re.compile(r"npm@(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:\+.*)?")
 NODE_SPEC = re.compile(r"v?(\d+(?:\.\d+){0,2})")
+# An image reference whose repository's last part is `node`, with any tag and digest.
+NODE_IMAGE = re.compile(r"(?P<repo>(?:[^\s/]+/)*node)(?::(?P<tag>[^@\s]+))?(?:@sha256:[0-9a-f]+)?")
+# The official node image: Docker Hub's `node` or `library/node`, on Docker Hub or a registry host
+# that mirrors it, such as docker.io or mirror.gcr.io. Another publisher's node image, such as
+# cimg/node, can bundle a different npm.
+OFFICIAL_NODE = re.compile(r"(?:[^\s/]*[.:][^\s/]*/)?(?:library/)?node")
+ARG_REFERENCE = re.compile(r"\$\{(\w+)\}|\$(\w+)")
+GLOBAL_NPM_INSTALL = (
+    re.compile(r"\bnpm\s+(?:i|install|add)\b"),
+    re.compile(r"(?:^|\s)(?:-g|--global)(?:\s|$)"),
+    re.compile(r"(?:^|\s)npm(?:@\S*)?(?:\s|$)"),
+)
+# A node image tag that names a version, such as 24.23.0-trixie-slim or 22-alpine.
+NODE_TAG = re.compile(r"v?(\d+(?:\.\d+){0,2})(?:-[0-9A-Za-z.-]+)?")
 
 
 @dataclass(frozen=True)
 class NodeSpec:
-    """A Node version a version file names: exact (three parts) or a major[.minor] prefix."""
+    """A Node version a version file or image tag names: exact (three parts) or a major[.minor]
+    prefix."""
 
     parts: tuple[int, ...]
 
@@ -702,14 +724,16 @@ class PackageManagerField:
 
 
 @dataclass(frozen=True)
-class NodeVersionFile:
+class DeclaredNode:
+    """A Node version named in a version file or a Dockerfile's node image."""
+
     path: str
     spec: NodeSpec
 
 
 @dataclass(frozen=True)
 class UnusableVersion:
-    """A declared version this check cannot turn into an npm version, and why."""
+    """A declaration this check cannot turn into one npm version, and why."""
 
     reason: str
 
@@ -719,7 +743,7 @@ class Undeclared:
     pass
 
 
-NpmSource = PackageManagerField | NodeVersionFile | UnusableVersion | Undeclared
+NpmSource = PackageManagerField | DeclaredNode | UnusableVersion | Undeclared
 
 
 @dataclass(frozen=True)
@@ -758,15 +782,100 @@ class Rejected:
 InstallVerdict = Accepted | Rejected
 
 
-def version_file_paths(lock_path: str) -> list[str]:
-    """Where a Node version file can sit: the lockfile's directory, then each one above it."""
+def node_declaration_paths(lock_path: str) -> list[str]:
+    """Where a file declaring CI's Node can sit: the lockfile's directory, then each one above it,
+    in NODE_DECLARATION_FILES order within each."""
     lock_dir = PurePosixPath(lock_path).parent
     dirs = [lock_dir, *lock_dir.parents]
     return [
         name if d == PurePosixPath(".") else str(d / name)
         for d in dirs
-        for name in NODE_VERSION_FILES
+        for name in NODE_DECLARATION_FILES
     ]
+
+
+def dockerfile_instructions(text: str) -> list[list[str]]:
+    """Each instruction's words, with `\\` continuations joined and comment lines dropped."""
+    instructions: list[list[str]] = []
+    pending = ""
+    for line in text.splitlines():
+        if not pending and line.lstrip().startswith("#"):
+            continue
+        if line.rstrip().endswith("\\"):
+            pending += line.rstrip()[:-1] + " "
+            continue
+        words = (pending + line).split()
+        pending = ""
+        if words:
+            instructions.append(words)
+    if pending.split():
+        instructions.append(pending.split())
+    return instructions
+
+
+def built_from(instructions: list[list[str]]) -> list[str]:
+    """The image each FROM line builds on, with `${VAR}` and `$VAR` filled from ARG defaults. A FROM
+    that names an earlier stage builds on no new image, and an ARG no FROM uses names nothing."""
+    defaults: dict[str, str] = {}
+    stages: set[str] = set()
+    images = []
+    for words in instructions:
+        match words[0].upper():
+            case "ARG":
+                for word in words[1:]:
+                    name, sep, value = word.partition("=")
+                    if sep:
+                        defaults[name] = value.strip("\"'")
+            case "FROM":
+                args = [w for w in words[1:] if not w.startswith("--")]
+                if not args:
+                    continue
+                image = ARG_REFERENCE.sub(
+                    lambda m: defaults.get(m.group(1) or m.group(2), m.group(0)), args[0]
+                )
+                if len(args) >= 3 and args[1].upper() == "AS":
+                    stages.add(args[2])
+                if image not in stages:
+                    images.append(image)
+            case _:
+                pass
+    return images
+
+
+def installs_global_npm(instructions: list[list[str]]) -> bool:
+    """Whether a Dockerfile installs npm itself globally, replacing the one bundled with Node."""
+    return any(
+        all(pattern.search(" ".join(words)) for pattern in GLOBAL_NPM_INSTALL)
+        for words in instructions
+    )
+
+
+def dockerfile_source(path: str, text: str) -> NpmSource:
+    """The Node version a Dockerfile builds on, or Undeclared when no FROM line uses node."""
+    instructions = dockerfile_instructions(text)
+    images = [m for m in map(NODE_IMAGE.fullmatch, built_from(instructions)) if m is not None]
+    if not images:
+        return Undeclared()
+    if installs_global_npm(instructions):
+        return UnusableVersion(f"{path} installs its own npm, which this check does not resolve")
+    specs: set[NodeSpec] = set()
+    for image in images:
+        repo, tag = image.group("repo"), image.group("tag")
+        if OFFICIAL_NODE.fullmatch(repo) is None:
+            named = repo if tag is None else f"{repo}:{tag}"
+            return UnusableVersion(f"{path} uses {named}, not the official node image")
+        if tag is None:
+            return UnusableVersion(
+                f"{path} uses node with no tag, which this check does not resolve"
+            )
+        version = NODE_TAG.fullmatch(tag)
+        if version is None:
+            return UnusableVersion(f"{path} uses node:{tag}, which this check does not resolve")
+        specs.add(NodeSpec(tuple(int(n) for n in version.group(1).split("."))))
+    if len(specs) > 1:
+        named = " and ".join(sorted(map(str, specs)))
+        return UnusableVersion(f"{path} names Node {named}, so which one CI uses is unclear")
+    return DeclaredNode(path, specs.pop())
 
 
 def find_npm_source(snapshot: PrSnapshot, lock_path: str, manifest: dict[str, Any]) -> NpmSource:
@@ -778,15 +887,21 @@ def find_npm_source(snapshot: PrSnapshot, lock_path: str, manifest: dict[str, An
                 f"package.json's packageManager is {declared}, not an npm version"
             )
         return PackageManagerField(match.group(1))
-    for path in version_file_paths(lock_path):
+    for path in node_declaration_paths(lock_path):
         text = fetch_file(snapshot.repo, path, snapshot.head)
         if text is None:
             continue
+        if PurePosixPath(path).name == DOCKERFILE:
+            match dockerfile_source(path, text):
+                case Undeclared():
+                    continue
+                case found:
+                    return found
         content = text.strip()
         match = NODE_SPEC.fullmatch(content)
         if match is None:
             return UnusableVersion(f"{path} says {content}, which this check does not resolve")
-        return NodeVersionFile(path, NodeSpec(tuple(int(n) for n in match.group(1).split("."))))
+        return DeclaredNode(path, NodeSpec(tuple(int(n) for n in match.group(1).split("."))))
     return Undeclared()
 
 
@@ -810,7 +925,7 @@ def resolve_npm(source: NpmSource) -> NpmChoice:
     match source:
         case PackageManagerField(npm):
             return PinnedNpm(npm, "from package.json's packageManager")
-        case NodeVersionFile(path, spec):
+        case DeclaredNode(path, spec):
             # nodejs.org lists releases newest first, so the first match is the newest.
             release = next((r for r in fetch_node_index() if spec.matches(r.version)), None)
             if release is None:
@@ -821,7 +936,10 @@ def resolve_npm(source: NpmSource) -> NpmChoice:
         case UnusableVersion(reason):
             return LocalNpm(reason)
         case Undeclared():
-            return LocalNpm("the repo declares no packageManager, .nvmrc or .node-version")
+            return LocalNpm(
+                "the repo declares no packageManager, .nvmrc, .node-version "
+                "or Node image in a Dockerfile"
+            )
 
 
 def install_command(choice: NpmChoice) -> list[str]:

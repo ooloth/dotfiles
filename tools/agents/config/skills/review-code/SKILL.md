@@ -188,7 +188,8 @@ because install scripts run wherever the package is installed.
    host, the publisher, install scripts, new dependencies, `engines`, provenance and publish age;
    `npm ls` checks every parent's range. `npm ci --dry-run --ignore-scripts` checks that the head's
    lockfile installs under the npm the repo declares for CI: `packageManager`, or the npm bundled
-   with the Node in `.nvmrc` or `.node-version`. For each bumped PyPI package it checks every
+   with the Node in `.nvmrc`, `.node-version` or a Dockerfile's `node:` image. For each bumped
+   PyPI package it checks every
    locked file's hash, the registry source, the publisher its attestations name, new requirements,
    `requires_python`, yanked files, whether a wheel is still locked and upload age, and that every
    package depending on it still allows the new version. A package locked from an index other than

@@ -40,7 +40,14 @@ TOOLS = ("gh", "npm", "curl", "uv")
 NODE_INDEX = "https://nodejs.org/dist/index.json"
 CI = "ci --dry-run --ignore-scripts --no-audit --no-fund"
 # Every place the script looks for a Node version, nearest the lockfile first.
-VERSION_FILES = ("frontend/.nvmrc", "frontend/.node-version", ".nvmrc", ".node-version")
+NODE_FILES = (
+    "frontend/.nvmrc",
+    "frontend/.node-version",
+    "frontend/Dockerfile",
+    ".nvmrc",
+    ".node-version",
+    "Dockerfile",
+)
 REJECTED = {
     "stderr": "npm error code EUSAGE\nnpm error\nnpm error `npm ci` can only install packages "
     "when your package.json and package-lock.json are in sync.\n"
@@ -309,8 +316,9 @@ class Scenario:
         self.head_audit = audit()
         self.ls: dict[str, Any] = ok({"name": "frontend"})
         self.head_manifest: dict[str, Any] = {"name": "frontend"}
-        # Version files at the head, by path; every other place in VERSION_FILES is missing.
-        self.version_files: dict[str, str] = {".nvmrc": "v25.1.0\n"}
+        # Node version files and Dockerfiles at the head, by path; every other place in NODE_FILES is
+        # missing.
+        self.node_files: dict[str, str] = {".nvmrc": "v25.1.0\n"}
         # nodejs.org lists releases newest first, prereleases included.
         self.node_index: Any = [
             {"version": "v27.0.0-alpha.0.0.0", "npm": "12.1.0"},
@@ -352,8 +360,8 @@ class Scenario:
             if self.uv_base
             else missing,
         }
-        for path in VERSION_FILES:
-            text = self.version_files.get(path)
+        for path in NODE_FILES:
+            text = self.node_files.get(path)
             table[contents(path, HEAD)] = ok(text) if text is not None else missing
         return {**table, **self.gh_overrides}
 
@@ -1165,31 +1173,123 @@ def test_package_manager_wins_over_nvmrc_and_its_hash_is_dropped(s: Scenario) ->
 
 
 def test_an_nvmrc_beside_the_lockfile_wins_over_one_at_the_root(s: Scenario) -> None:
-    s.version_files = {"frontend/.nvmrc": "25.9.0", ".nvmrc": "v25.1.0"}
+    s.node_files = {"frontend/.nvmrc": "25.9.0", ".nvmrc": "v25.1.0"}
     result = s.run()
     assert "npm 11.12.1, bundled with Node v25.9.0 from frontend/.nvmrc" in install_lines(result)[0]
 
 
 def test_node_version_is_read_when_there_is_no_nvmrc(s: Scenario) -> None:
-    s.version_files = {".node-version": "25.1.0\n"}
+    s.node_files = {".node-version": "25.1.0\n"}
     result = s.run()
     assert "npm 11.6.2, bundled with Node v25.1.0 from .node-version" in install_lines(result)[0]
 
 
 def test_a_major_version_picks_its_newest_release_and_skips_prereleases(s: Scenario) -> None:
-    s.version_files = {".nvmrc": "25"}
+    s.node_files = {".nvmrc": "25"}
     result = s.run()
     assert "npm 11.12.1, bundled with Node v25.9.0 from .nvmrc" in install_lines(result)[0]
-    s.version_files = {".nvmrc": "27"}
+    s.node_files = {".nvmrc": "27"}
     result = s.run()
     assert_flagged(result, "install")
     assert "27" in install_lines(result)[0]
 
 
+def test_a_node_image_in_a_dockerfile_arg_names_cis_npm(s: Scenario) -> None:
+    s.node_files = {
+        "Dockerfile": (
+            "ARG PYTHON_IMAGE=python:3.15-slim\n"
+            "ARG NODE_IMAGE=node:25.1.0-trixie-slim@sha256:83079001d4ca\n"
+            "FROM ${PYTHON_IMAGE} AS base\n"
+            "FROM ${NODE_IMAGE} AS page\n"
+            "RUN npm ci --no-audit --no-fund\n"
+        )
+    }
+    result = s.run()
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert install_lines(result) == [
+        "- install: npm ci --dry-run accepts the lockfile under npm 11.6.2, bundled with Node v25.1.0 from Dockerfile"
+    ]
+
+
+def test_a_dockerfile_from_line_with_a_major_tag_and_registry_picks_its_newest_release(
+    s: Scenario,
+) -> None:
+    s.node_files = {
+        "Dockerfile": "FROM --platform=linux/amd64 docker.io/library/node:25-alpine AS page\n"
+    }
+    result = s.run()
+    assert "npm 11.12.1, bundled with Node v25.9.0 from Dockerfile" in install_lines(result)[0]
+
+
+def test_a_version_file_wins_over_a_dockerfile_in_the_same_folder(s: Scenario) -> None:
+    s.node_files = {"frontend/.nvmrc": "25.1.0", "frontend/Dockerfile": "FROM node:25.9.0\n"}
+    result = s.run()
+    assert "bundled with Node v25.1.0 from frontend/.nvmrc" in install_lines(result)[0]
+
+
+def test_a_dockerfile_nearer_the_lockfile_wins_over_a_root_nvmrc(s: Scenario) -> None:
+    s.node_files = {"frontend/Dockerfile": "FROM node:25.9.0\n", ".nvmrc": "v25.1.0"}
+    result = s.run()
+    assert "bundled with Node v25.9.0 from frontend/Dockerfile" in install_lines(result)[0]
+
+
+def test_a_dockerfile_with_no_node_image_is_passed_over(s: Scenario) -> None:
+    s.node_files = {
+        "frontend/Dockerfile": "FROM python:3.15-slim AS node\nCOPY --from=node /app /app\n",
+        ".nvmrc": "v25.1.0",
+    }
+    result = s.run()
+    assert "bundled with Node v25.1.0 from .nvmrc" in install_lines(result)[0]
+
+
+def test_an_arg_default_fills_a_variable_in_a_from_lines_node_tag(s: Scenario) -> None:
+    s.node_files = {"Dockerfile": "ARG NODE_VERSION=25.1.0\nFROM node:${NODE_VERSION}-alpine\n"}
+    result = s.run()
+    assert "bundled with Node v25.1.0 from Dockerfile" in install_lines(result)[0]
+
+
+@pytest.mark.parametrize(
+    "dockerfile",
+    [
+        "ARG BASE=node\nFROM python:3.15-slim\n",
+        "FROM python:3.15-slim\nRUN npm install -g npm@11.12.1\n",
+        "FROM python:3.15-slim\n# FROM node:25.9.0\n",
+        "FROM python:3.15-slim AS node\nFROM node\nRUN npm ci\n",
+    ],
+)
+def test_a_dockerfile_whose_build_uses_no_node_image_is_passed_over(
+    s: Scenario, dockerfile: str
+) -> None:
+    s.node_files = {"frontend/Dockerfile": dockerfile, ".nvmrc": "v25.1.0"}
+    result = s.run()
+    assert "bundled with Node v25.1.0 from .nvmrc" in install_lines(result)[0]
+
+
+def test_a_commented_out_global_npm_install_is_not_flagged(s: Scenario) -> None:
+    s.node_files = {"Dockerfile": "FROM node:25.1.0\n# RUN npm i -g npm@11.12.1\n"}
+    result = s.run()
+    assert "bundled with Node v25.1.0 from Dockerfile" in install_lines(result)[0]
+
+
 @pytest.mark.parametrize(
     ("files", "reason"),
     [
-        ({}, "no packageManager, .nvmrc or .node-version"),
+        ({}, "no packageManager, .nvmrc, .node-version or Node image in a Dockerfile"),
+        (
+            {"Dockerfile": "FROM node:25.1.0 AS a\nFROM node:25.9.0 AS b\n"},
+            "Dockerfile names Node 25.1.0 and 25.9.0",
+        ),
+        ({"Dockerfile": "FROM node:lts-slim\n"}, "Dockerfile uses node:lts-slim"),
+        ({"Dockerfile": "FROM node\n"}, "Dockerfile uses node with no tag"),
+        (
+            {"Dockerfile": "FROM node:25.1.0\nRUN npm install --global npm@11.12.1\n"},
+            "Dockerfile installs its own npm",
+        ),
+        (
+            {"Dockerfile": "FROM node:25.1.0\nRUN npm install \\\n    -g npm\n"},
+            "Dockerfile installs its own npm",
+        ),
+        ({"Dockerfile": "FROM cimg/node:25.9.0\n"}, "Dockerfile uses cimg/node:25.9.0"),
         ({".nvmrc": "lts/*"}, ".nvmrc says lts/*"),
         ({".nvmrc": "v19.0.0"}, "v19.0.0"),
         ({".nvmrc": "v0.6.2"}, "v0.6.2"),
@@ -1198,7 +1298,7 @@ def test_a_major_version_picks_its_newest_release_and_skips_prereleases(s: Scena
 def test_an_unknown_ci_npm_is_flagged_and_the_lockfile_is_still_checked_with_local_npm(
     s: Scenario, files: dict[str, str], reason: str
 ) -> None:
-    s.version_files = files
+    s.node_files = files
     result = s.run()
     assert_flagged(result, "install")
     lines = install_lines(result)
@@ -1208,7 +1308,7 @@ def test_an_unknown_ci_npm_is_flagged_and_the_lockfile_is_still_checked_with_loc
 
 
 def test_a_local_npm_rejection_is_still_flagged(s: Scenario) -> None:
-    s.version_files = {}
+    s.node_files = {}
     s.npm_overrides[f"head: {CI}"] = REJECTED
     result = s.run()
     assert any(
@@ -1239,7 +1339,7 @@ def test_every_npm_ci_call_is_a_dry_run_with_scripts_off_in_the_head_copy(s: Sce
     # The fake answers ci only under a `head:` key, so a call from any other directory exits 97 and
     # the script exits 2.
     assert s.run().returncode == 0
-    s.version_files = {}
+    s.node_files = {}
     assert s.run().returncode == 1
     calls = ci_calls(s)
     assert len(calls) == 2
