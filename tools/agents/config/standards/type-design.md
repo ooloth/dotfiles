@@ -24,6 +24,21 @@ Mutually exclusive flags become enums or union types. Optional fields are
 expressed in types, not checked at runtime. A value that has been validated
 has a different type than one that hasn't.
 
+**A domain type's equality is the domain's equality.**
+Two values the domain treats as the same thing compare equal, and two it
+treats as different do not. Examples include a login the provider matches
+without regard to case, an email address whose domain part ignores case, and a
+hostname with or without its trailing dot. A type gets there in one of two
+ways. It can normalize the value when it parses it, keeping the original
+spelling beside the normalized form where that spelling is still shown, so the
+equality the language derives is right. Or it can define equality, hashing and
+any ordering together by the domain's rule, so a map or a set agrees with
+`==`. A wrapper that derives byte equality over a login matched without case
+reads one account as two, and the wrapper makes the wrong comparison look
+checked. Normalizing a value the domain matches exactly, such as a token or a
+case-sensitive path, reads two things as one. Where the code does not show the
+domain's rule, the type states it beside its definition, with its source.
+
 ## Should
 
 **Functions transform types rather than return what they received.**
