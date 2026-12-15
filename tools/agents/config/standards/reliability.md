@@ -250,6 +250,21 @@ loop, and the bound depends on that pick, the code pins it. A test checks the bo
 package that would change the pick installed. Where the test environment can't hold that package, a
 test checks the pin at the library's boundary instead, and the change says why.
 
+**Each workload declares the CPU and memory it may use.**
+Declared amounts, such as a container's CPU and memory requests and limits,
+let the scheduler place the workload by what it reserves and keep it from
+starving its neighbours. Without them, a
+memory leak takes down whatever shares its machine, and the failure shows up in
+a component that did nothing wrong.
+
+**Each workload's declared memory is set from its measured use, and the setting records that
+measurement.**
+A request or limit chosen without a figure either reserves memory no process uses or stops the
+workload once its use outgrows the guess. Beside the value, or in a doc it points to, sit the peak
+measured for that workload, where and over what window it was read, the headroom chosen and why,
+and the reading that would call for a new value. A workload whose use grows with the data it holds
+also names the figure that grows, because that figure decides when the value stops fitting.
+
 ## Consider
 
 **A needed dependency that is down is replaced by a stale or default value where one would serve.**
@@ -279,13 +294,6 @@ deadlines, keeps the work the service does accept within its deadlines. The
 Must in `correctness.md` rules out an unbounded queue inside one process, and
 the Should in `async-coordination.md` bounds each pool's concurrency; this
 claim covers how much a service accepts from outside.
-
-**Each workload declares the CPU and memory it may use.**
-Declared amounts, such as a container's CPU and memory requests and limits,
-let the scheduler place the workload by what it reserves and keep it from
-starving its neighbours. Without them, a
-memory leak takes down whatever shares its machine, and the failure shows up in
-a component that did nothing wrong.
 
 **A message that cannot be processed is set aside where it can be replayed.**
 Where work arrives through a queue, a message that fails every retry, or that is
