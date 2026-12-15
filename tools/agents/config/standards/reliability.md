@@ -257,13 +257,13 @@ starving its neighbours. Without them, a
 memory leak takes down whatever shares its machine, and the failure shows up in
 a component that did nothing wrong.
 
-**Each workload's declared memory is set from its measured use, and the setting records that
-measurement.**
-A request or limit chosen without a figure either reserves memory no process uses or stops the
-workload once its use outgrows the guess. Beside the value, or in a doc it points to, sit the peak
-measured for that workload, where and over what window it was read, the headroom chosen and why,
-and the reading that would call for a new value. A workload whose use grows with the data it holds
-also names the figure that grows, because that figure decides when the value stops fitting.
+**Each workload's memory use is compared with its declared amounts while it runs, and a person
+hears before use reaches the limit.**
+A limit set once goes stale as the workload's data and traffic change, and a workload that outgrows
+it is killed and restarted, often on every start once its data no longer fits. An alert on use
+nearing the limit, and on each kill for exceeding it, reaches a person while there is still room to
+act. A new value comes from the workload's measured use at the time it is set, from a query or a
+recommender reading that use, rather than from a guess or a figure recorded once.
 
 ## Consider
 
