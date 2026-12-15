@@ -87,13 +87,15 @@ main() {
   fi
 
   local claude_args=()
-  # A session nobody watches as it starts, such as a factory stage or a worker `start_worker.py`
-  # opens, reads text other people wrote. It runs in auto mode on every machine, so a classifier
-  # checks each action and blocks one that looks driven by that text. Auto mode itself approves a
-  # push to the session's own repo, whatever the skill's instructions say about approval, so
-  # against a session steered by what it read, the classifier is the only guard that runs. Ask
-  # rules were tried and dropped: their prompts showed long gh commands cut short, which could not
-  # be reviewed.
+  # A session nobody watches as it starts, such as the factory's build stage or a worker
+  # `start_worker.py` opens, reads text other people wrote. It runs in auto mode on every machine,
+  # so a classifier checks each action no permission rule decides, and blocks one that looks driven
+  # by that text. An action an allow rule in the user's settings.json matches, such as `git push` or
+  # `gh pr comment`, is approved without the classifier seeing it, and the classifier allows a push
+  # to the session's own repo by default (https://code.claude.com/docs/en/permission-modes, read
+  # 2026-12-15). So against a session steered by what it read, nothing checks a push or a PR
+  # comment that an allow rule matches. Ask rules on those were tried and dropped: their prompts
+  # showed long gh commands cut short, which could not be reviewed.
   local unattended=false
   # A leading --vertex, which cc-vertex passes, starts the session on Vertex AI wherever it is
   local vertex=false vertex_reason="--vertex was passed"

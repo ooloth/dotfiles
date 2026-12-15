@@ -1,6 +1,6 @@
 ---
-updated: 2026-09-05
-update_when: never — this describes the format, not the decisions
+updated: 2026-12-15
+update_when: the record format or its list of statuses changes
 decays: never
 ---
 
@@ -23,8 +23,9 @@ removed, with nothing replacing it, is marked `retired`, with a status line sayi
 
 ## Before you decide
 
-Start with a listing of this folder — every title states what's now true, so the listing is the
-checklist of settled constraints.
+Start with a listing of this folder. Every accepted record's title states what's now true, so the
+listing is the checklist of settled constraints. A superseded or retired record keeps its title,
+and its status line says why the title no longer holds.
 
 Invoke `uphold-standards` (and `uphold-project-invariants`) before deciding, even if already read
 this session — a remembered summary produces a decision that fits the format and breaks a rule.

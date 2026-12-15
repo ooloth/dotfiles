@@ -16,12 +16,13 @@ description: Load this repo's own invariants, standards and accepted decisions (
    - **Standards** are graded Must/Should/Consider. A Must has no exception; a Should has
      sanctioned ones, so name the exception if you take it; a Consider is a judgment call with no
      default.
-4. List `docs/decisions/`. Each title states what is now true, so the listing shows which choices
-   are settled. Read every accepted record that names a file, folder or tool the task changes or
-   that a design for it would choose between, including its **Rejected** section and every
-   addendum. An option a record rejects stays rejected until the record is amended: when the task
-   seems to need it, stop and raise the conflict, naming the record and the reason it gave, rather
-   than proceeding.
+4. List `docs/decisions/`. Each accepted record's title states what is now true, so the listing
+   shows which choices are settled. A superseded or retired record keeps its title, and its status
+   line says why the title no longer holds. Read every accepted record that names a file, folder
+   or tool the task changes or that a design for it would choose between, including its
+   **Rejected** section and every addendum. An option a record rejects stays rejected until the
+   record is amended: when the task seems to need it, stop and raise the conflict, naming the record
+   and the reason it gave, rather than proceeding.
 5. If any of these directories is missing or empty, say nothing about it and carry on.
 6. If you notice a gap — something this repo clearly depends on that none of them records —
    mention what should be added. If no gap, say nothing.
