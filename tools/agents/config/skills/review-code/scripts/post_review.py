@@ -31,9 +31,11 @@ point can be split off before posting, an approval of a dependency update whose 
 checks, and an approval that asks for a fix ("must", "required", and in the body also "I'd" or
 "before you merge"). The notes never block.
 
-Both modes read the PR once with `gh pr view` first. On a PR a bot opened, such as Dependabot's,
-they refuse a change request and inline comments, because a bot can neither read a review nor
-push a fix. The refusal reads your access with `gh repo view`: findings are fixed on the PR's
+Both modes read the PR once with `gh pr view` first, and refuse a PR that has merged or closed,
+since nobody can act on a review of it. The refusal says when it merged and who merged it, or when
+it closed. A PR state the script does not know is refused too. On a PR a bot opened, such as
+Dependabot's, both modes refuse a change request and inline comments, because a bot can neither
+read a review nor push a fix. The refusal reads your access with `gh repo view`: findings are fixed on the PR's
 branch when you can push to it, and go in a Comment's body when you cannot.
 """
 
@@ -43,8 +45,9 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal, get_args
+from typing import Any, Literal, assert_never, get_args
 
 Event = Literal["APPROVE", "REQUEST_CHANGES", "COMMENT"]
 Side = Literal["LEFT", "RIGHT"]
@@ -190,9 +193,57 @@ def approval_asks(review: Review) -> tuple[tuple[str, str], ...]:
 
 
 @dataclass(frozen=True)
+class Open:
+    pass
+
+
+@dataclass(frozen=True)
+class Merged:
+    at: datetime
+    by: str
+
+
+@dataclass(frozen=True)
+class Closed:
+    at: datetime
+
+
+PullRequestState = Open | Merged | Closed
+
+
+@dataclass(frozen=True)
 class PullRequest:
     opened_by_bot: bool
     files: tuple[str, ...]
+    state: PullRequestState
+
+
+def parse_github_time(raw: Any, field: str, pr: int) -> datetime:
+    if not isinstance(raw, str):
+        raise SystemExit(f"GitHub gave PR {pr} no {field}; nothing was posted.")
+    try:
+        return datetime.fromisoformat(raw).astimezone(UTC)
+    except ValueError:
+        raise SystemExit(
+            f"GitHub gave PR {pr} an unreadable {field}: {raw!r}; nothing was posted."
+        ) from None
+
+
+def parse_state(raw: dict[str, Any], pr: int) -> PullRequestState:
+    match raw.get("state"):
+        case "OPEN":
+            return Open()
+        case "MERGED":
+            by = raw.get("mergedBy")
+            if not isinstance(by, str):
+                raise SystemExit(f"GitHub gave merged PR {pr} no mergedBy; nothing was posted.")
+            return Merged(at=parse_github_time(raw.get("mergedAt"), "mergedAt", pr), by=by)
+        case "CLOSED":
+            return Closed(at=parse_github_time(raw.get("closedAt"), "closedAt", pr))
+        case other:
+            raise SystemExit(
+                f"PR {pr} is in a state this script does not know: {other!r}; nothing was posted."
+            )
 
 
 def read_pull_request(repo: str, pr: int) -> PullRequest:
@@ -205,9 +256,10 @@ def read_pull_request(repo: str, pr: int) -> PullRequest:
             "-R",
             repo,
             "--json",
-            "author,files",
+            "author,files,state,mergedAt,closedAt,mergedBy",
             "--jq",
-            "{bot: .author.is_bot, files: [.files[].path]}",
+            "{bot: .author.is_bot, files: [.files[].path], state, mergedAt, closedAt,"
+            " mergedBy: .mergedBy.login}",
         ],
         stdin=subprocess.DEVNULL,
         check=False,
@@ -217,7 +269,32 @@ def read_pull_request(repo: str, pr: int) -> PullRequest:
     if result.returncode != 0:
         raise SystemExit(f"Could not read PR {pr} in {repo}; nothing was posted.\n{result.stderr}")
     raw = json.loads(result.stdout)
-    return PullRequest(opened_by_bot=raw["bot"] is True, files=tuple(raw["files"]))
+    return PullRequest(
+        opened_by_bot=raw["bot"] is True, files=tuple(raw["files"]), state=parse_state(raw, pr)
+    )
+
+
+def utc_minute(at: datetime) -> str:
+    return at.strftime("%Y-%m-%d %H:%M UTC")
+
+
+def not_open_refusal(state: PullRequestState) -> str | None:
+    """Why nothing should be posted to this PR, or None while it is open."""
+    match state:
+        case Open():
+            return None
+        case Merged(at=at, by=by):
+            return (
+                f"This PR was merged by {by} at {utc_minute(at)}, so nobody can act on a review "
+                "of it. A fix belongs on a new branch from the PR's base. Nothing was posted."
+            )
+        case Closed(at=at):
+            return (
+                f"This PR was closed without merging at {utc_minute(at)}, so nobody can act on a "
+                "review of it, and its changes never reached the base. Nothing was posted."
+            )
+        case _:
+            assert_never(state)
 
 
 PUSH_PERMISSIONS = frozenset({"ADMIN", "MAINTAIN", "WRITE"})
@@ -360,6 +437,9 @@ def main() -> None:
     review = parse_review(read_review_file(args.review_file))
     payload = to_api_payload(review)
     pull_request = read_pull_request(args.repo, args.pr)
+    closed = not_open_refusal(pull_request.state)
+    if closed is not None:
+        raise SystemExit(closed)
     reason = bot_refusal_reason(review, pull_request)
     if reason is not None:
         raise SystemExit(bot_refusal(reason, can_push(args.repo)))

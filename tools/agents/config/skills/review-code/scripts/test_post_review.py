@@ -38,10 +38,25 @@ if [ -n "$GH_FAIL" ]; then echo "$GH_FAIL" >&2; exit 1; fi
 echo '{"html_url": "https://github.com/octo/widgets/pull/7#pullrequestreview-1"}'
 """
 
-# What the script's `gh pr view --jq` reduces a PR to: whether a bot opened it, and its files.
-HUMAN_PR: dict[str, Any] = {"bot": False, "files": ["src/app.py"]}
-BOT_BUMP: dict[str, Any] = {"bot": True, "files": ["Cargo.lock", "ui/tui/Cargo.toml"]}
-HUMAN_BUMP: dict[str, Any] = {"bot": False, "files": ["package.json", "package-lock.json"]}
+# What the script's `gh pr view --jq` reduces a PR to: whether a bot opened it, its files, and
+# whether it is still open. The fake `gh` returns these as they are, so the `--jq` expression itself
+# is exercised only by a dry run against a real PR.
+OPEN: dict[str, Any] = {"state": "OPEN", "mergedAt": None, "closedAt": None, "mergedBy": None}
+MERGED: dict[str, Any] = {
+    "state": "MERGED",
+    "mergedAt": "2026-12-14T16:55:19Z",
+    "closedAt": "2026-12-14T16:55:19Z",
+    "mergedBy": "octocat",
+}
+CLOSED: dict[str, Any] = {
+    "state": "CLOSED",
+    "mergedAt": None,
+    "closedAt": "2026-12-14T17:13:10Z",
+    "mergedBy": None,
+}
+HUMAN_PR: dict[str, Any] = {"bot": False, "files": ["src/app.py"], **OPEN}
+BOT_BUMP: dict[str, Any] = {"bot": True, "files": ["Cargo.lock", "ui/tui/Cargo.toml"], **OPEN}
+HUMAN_BUMP: dict[str, Any] = {"bot": False, "files": ["package.json", "package-lock.json"], **OPEN}
 
 
 class Harness:
@@ -452,4 +467,71 @@ def test_a_refusal_on_a_bot_pr_the_user_cannot_push_to_says_to_comment(
     assert "cannot push" in result.stderr
     assert "body" in result.stderr
     assert "PR's branch" not in result.stderr
+    assert not h.review_was_posted()
+
+
+# A review of a PR that has merged or closed reaches nobody who can act on it, so nothing is posted.
+
+
+@pytest.mark.parametrize("dry", [True, False], ids=["dry-run", "post"])
+def test_a_merged_pr_is_refused_with_who_merged_it_and_when(h: Harness, dry: bool) -> None:
+    h.pr_is({**HUMAN_PR, **MERGED})
+    result = h.run(
+        "7", str(h.write_review(review())), "--repo", REPO, *(["--dry-run"] if dry else [])
+    )
+    assert result.returncode != 0
+    assert "merged" in result.stderr
+    assert "octocat" in result.stderr
+    assert "2026-12-14 16:55 UTC" in result.stderr
+    assert "Nothing was posted" in result.stderr
+    assert not h.review_was_posted()
+
+
+@pytest.mark.parametrize("dry", [True, False], ids=["dry-run", "post"])
+def test_a_closed_pr_is_refused_with_when_it_closed(h: Harness, dry: bool) -> None:
+    h.pr_is({**HUMAN_PR, **CLOSED})
+    result = h.run(
+        "7", str(h.write_review(review())), "--repo", REPO, *(["--dry-run"] if dry else [])
+    )
+    assert result.returncode != 0
+    assert "closed" in result.stderr
+    assert "2026-12-14 17:13 UTC" in result.stderr
+    assert "Nothing was posted" in result.stderr
+    assert not h.review_was_posted()
+
+
+def test_a_pr_state_the_script_does_not_know_is_refused_and_named(h: Harness) -> None:
+    h.pr_is({**HUMAN_PR, "state": "SOMETHING_NEW"})
+    result = h.run("7", str(h.write_review(review())), "--repo", REPO)
+    assert result.returncode != 0
+    assert "SOMETHING_NEW" in result.stderr
+    assert not h.review_was_posted()
+
+
+def test_a_merged_pr_a_bot_opened_is_refused_for_being_merged(h: Harness) -> None:
+    h.pr_is({**BOT_BUMP, **MERGED})
+    result = h.run("7", str(h.write_review(review(event="REQUEST_CHANGES"))), "--repo", REPO)
+    assert result.returncode != 0
+    assert "merged" in result.stderr
+    assert "bot" not in result.stderr
+    assert not h.review_was_posted()
+
+
+@pytest.mark.parametrize(
+    ("pr", "field"),
+    [
+        ({**MERGED, "mergedBy": None}, "mergedBy"),
+        ({**MERGED, "mergedAt": None}, "mergedAt"),
+        ({**CLOSED, "closedAt": None}, "closedAt"),
+        ({**MERGED, "mergedAt": "yesterday"}, "mergedAt"),
+    ],
+    ids=["merged-without-merger", "merged-without-time", "closed-without-time", "unreadable-time"],
+)
+def test_a_not_open_pr_missing_what_its_refusal_needs_is_refused_naming_the_field(
+    h: Harness, pr: dict[str, Any], field: str
+) -> None:
+    h.pr_is({**HUMAN_PR, **pr})
+    result = h.run("7", str(h.write_review(review())), "--repo", REPO)
+    assert result.returncode != 0
+    assert field in result.stderr
     assert not h.review_was_posted()
