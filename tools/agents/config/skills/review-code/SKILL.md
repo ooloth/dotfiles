@@ -1661,7 +1661,7 @@ On any answer other than "skip":
       repo's own instructions require before such an update merges. A check run before a fix commit
       is run again on the new head first. Before the list, one sentence names each fix commit pushed
       to the PR and what it resolves. A reader deciding whether to trust the approval needs these,
-      and `post_review.py --dry-run` notes an approval of a dependency update that lists none.
+      and a dry run of `post_review.py` notes an approval of a dependency update that lists none.
     - **Other code affected by these changes:** one bold `**Other code affected by these changes**`
       line, then one bullet per finding outside the diff: a bold lead naming the problem, then where
       it is, what to do and where you saw it, in one or two sentences. The bullets carry no labels;
@@ -1721,15 +1721,16 @@ On any answer other than "skip":
   the text genuinely needs every word:
 
 ```bash
-uv run <skill-base-dir>/scripts/post_review.py <pr-number> <review.json> --repo <owner>/<repo> --dry-run
+uv run <skill-base-dir>/scripts/post_review.py <pr-number> <review.json> --repo <owner>/<repo>
 ```
 
 - Only once each dry-run note is fixed or knowingly kept, show the user the drafts to approve, taken
   from its payload: each body exactly as it will be posted, line breaks included (one blockquote per
   comment works), so approving the words also approves the shape. Their approval is the last change
   to the wording. A fix after it is a new draft that needs approving again.
-- Post it by running the same command without `--dry-run`. `--repo` is required, so the review
-  cannot land on a same-numbered PR in whatever repo the shell is in.
+- Post it by running the same command with `--post` added. Without `--post` the script posts
+  nothing. `--repo` is required, so the review cannot land on a same-numbered PR in whatever repo
+  the shell is in.
 - **After posting, offer tickets only for gaps the author cannot fix in this PR:** one that needs
   another repository, another team's code, or a decision the author cannot make. Left to the
   author, such a gap has no owner, and the review comment is buried once the PR merges. The winning

@@ -129,7 +129,7 @@ def review(**overrides: Any) -> dict[str, Any]:
 
 
 def dry_run(h: Harness, rev: Any) -> dict[str, Any]:
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert not h.review_was_posted()
     return json.loads(result.stdout)
@@ -166,7 +166,7 @@ def test_posts_the_payload_to_the_named_repo_and_prints_the_review_url(
     h: Harness,
 ) -> None:
     rev = review(body=TRICKY_BODY)
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--post")
     assert result.returncode == 0, result.stderr
     assert f"repos/{REPO}/pulls/7/reviews" in h.calls.read_text()
     assert json.loads(h.stdin.read_text())["body"] == TRICKY_BODY
@@ -178,7 +178,7 @@ REFUSED = "gh: Unprocessable Entity (HTTP 422)"
 
 
 def test_a_refused_review_exits_non_zero_and_says_nothing_was_posted(h: Harness) -> None:
-    result = h.run("7", str(h.write_review(review())), "--repo", REPO, fail_gh=REFUSED)
+    result = h.run("7", str(h.write_review(review())), "--repo", REPO, "--post", fail_gh=REFUSED)
     assert result.returncode != 0
     assert "HTTP 422" in result.stderr
     assert "nothing was posted" in result.stderr
@@ -194,7 +194,7 @@ def test_a_refused_review_exits_non_zero_and_says_nothing_was_posted(h: Harness)
 def test_a_failure_that_is_not_a_refusal_says_the_review_may_have_been_posted(
     h: Harness, error: str
 ) -> None:
-    result = h.run("7", str(h.write_review(review())), "--repo", REPO, fail_gh=error)
+    result = h.run("7", str(h.write_review(review())), "--repo", REPO, "--post", fail_gh=error)
     assert result.returncode != 0
     assert "may have been posted" in result.stderr
     assert f"gh pr view 7 -R {REPO} --json reviews" in result.stderr
@@ -203,7 +203,7 @@ def test_a_failure_that_is_not_a_refusal_says_the_review_may_have_been_posted(
 
 
 def test_missing_repo_is_a_usage_error(h: Harness) -> None:
-    result = h.run("7", str(h.write_review(review())))
+    result = h.run("7", str(h.write_review(review())), "--post")
     assert result.returncode != 0
     assert "--repo" in result.stderr
     assert not h.gh_was_called()
@@ -240,7 +240,7 @@ def test_missing_repo_is_a_usage_error(h: Harness) -> None:
 def test_invalid_review_is_rejected_before_posting(
     h: Harness, rev: Any, expected_in_message: str
 ) -> None:
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--post")
     assert result.returncode != 0
     assert expected_in_message in result.stderr
     assert "Traceback" not in result.stderr
@@ -268,7 +268,7 @@ LONG_UNBROKEN = f"Can you add a bootstrap test for this line? {words(60)}."
 
 def test_dry_run_notes_a_long_comment_written_as_one_multi_sentence_paragraph(h: Harness) -> None:
     rev = review(comments=[comment(body=BROKEN), comment(body=LONG_UNBROKEN, line=81)])
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert f"comments[1] {PATH_}:81 {SENTENCES_NOTE}" in result.stderr
     assert "comments[0]" not in result.stderr
@@ -278,14 +278,14 @@ def test_dry_run_notes_a_long_comment_written_as_one_multi_sentence_paragraph(h:
 def test_dry_run_lets_a_short_comment_keep_two_sentences_in_one_paragraph(h: Harness) -> None:
     # Splitting a two-sentence comment only adds lines for the author to read.
     rev = review(comments=[comment(body=UNBROKEN)])
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert SENTENCES_NOTE not in result.stderr
 
 
 @pytest.mark.parametrize(("n", "noted"), [(60, False), (61, True)])
 def test_dry_run_notes_a_review_body_over_60_words(h: Harness, n: int, noted: bool) -> None:
-    result = h.run("7", str(h.write_review(review(body=words(n)))), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(review(body=words(n)))), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert (f"body runs to {n} {LENGTH_NOTE}" in result.stderr) is noted
 
@@ -294,7 +294,7 @@ def test_dry_run_lets_a_bot_prs_body_run_long(h: Harness) -> None:
     # A bot's PR takes no inline comments, so its body carries every finding's evidence.
     h.pr_is(BOT_BUMP)
     rev = review(body=words(200), comments=[])
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert "body runs to" not in result.stderr
 
@@ -302,7 +302,7 @@ def test_dry_run_lets_a_bot_prs_body_run_long(h: Harness) -> None:
 @pytest.mark.parametrize(("n", "noted"), [(60, False), (61, True)])
 def test_dry_run_notes_a_comment_over_60_words(h: Harness, n: int, noted: bool) -> None:
     rev = review(comments=[comment(body=words(n), line=81)])
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert (f"comments[0] {PATH_}:81 runs to {n} {LENGTH_NOTE}" in result.stderr) is noted
 
@@ -312,7 +312,7 @@ def test_dry_run_leaves_a_code_example_out_of_a_comments_length(h: Harness) -> N
     code = "\n".join(f"line_{i} = {i}  # {words(5)}" for i in range(10))
     body = f"{words(40)}\n\n```python\n{code}\n```"
     rev = review(comments=[comment(body=body, line=81)])
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert "runs to" not in result.stderr
 
@@ -321,13 +321,13 @@ def test_dry_run_leaves_a_bulleted_check_list_out_of_the_body_length(h: Harness)
     # A dependency update's approval lists one bullet per check, which the reader scans, not reads.
     checks = "\n".join(f"{marker} {words(10)}" for marker in ("-", "*", "+", "1.", "2."))
     body = f"{words(50)}\n\n{checks}"
-    result = h.run("7", str(h.write_review(review(body=body))), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(review(body=body))), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert "body runs to" not in result.stderr
 
 
 def test_dry_run_notes_a_review_body_written_as_one_multi_sentence_paragraph(h: Harness) -> None:
-    result = h.run("7", str(h.write_review(review(body=UNBROKEN))), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(review(body=UNBROKEN))), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert "body" in result.stderr
 
@@ -344,7 +344,7 @@ def test_dry_run_notes_a_review_body_written_as_one_multi_sentence_paragraph(h: 
 )
 def test_dry_run_says_nothing_about_bodies_that_already_read_well(h: Harness, body: str) -> None:
     rev = review(body=body, comments=[comment(body=body)])
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert result.stderr == ""
 
@@ -368,7 +368,7 @@ APPROVAL_NOTE = "an approval leaves every finding to the author"
 )
 def test_dry_run_notes_an_approval_body_that_asks_for_something(h: Harness, body: str) -> None:
     rev = review(event="APPROVE", body=body, comments=[])
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert "note: body " in result.stderr
     assert APPROVAL_NOTE in result.stderr
@@ -377,7 +377,7 @@ def test_dry_run_notes_an_approval_body_that_asks_for_something(h: Harness, body
 
 def test_dry_run_notes_an_approval_comment_that_says_must(h: Harness) -> None:
     rev = review(event="APPROVE", body="", comments=[comment(body="This must be locked.", line=81)])
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert f"comments[0] {PATH_}:81" in result.stderr
     assert APPROVAL_NOTE in result.stderr
@@ -402,20 +402,20 @@ def test_dry_run_notes_an_approval_comment_that_says_must(h: Harness) -> None:
 def test_dry_run_says_nothing_about_reviews_that_ask_only_where_they_may(
     h: Harness, rev: dict[str, Any]
 ) -> None:
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert result.stderr == ""
 
 
 def test_posting_prints_no_note(h: Harness) -> None:
     rev = review(body=UNBROKEN, comments=[comment(body=UNBROKEN)])
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--post")
     assert result.returncode == 0, result.stderr
     assert result.stderr == ""
 
 
 def test_missing_review_file_is_rejected_before_posting(h: Harness) -> None:
-    result = h.run("7", str(h.tmp_path / "nope.json"), "--repo", REPO)
+    result = h.run("7", str(h.tmp_path / "nope.json"), "--repo", REPO, "--post")
     assert result.returncode != 0
     assert "nope.json" in result.stderr
     assert "Traceback" not in result.stderr
@@ -440,7 +440,7 @@ def test_a_bot_authored_pr_refuses_a_change_request_or_inline_comments(
     h: Harness, rev: dict[str, Any], dry: bool
 ) -> None:
     h.pr_is(BOT_BUMP)
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, *(["--dry-run"] if dry else []))
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, *([] if dry else ["--post"]))
     assert result.returncode != 0
     assert "bot" in result.stderr
     assert "fix" in result.stderr
@@ -450,14 +450,14 @@ def test_a_bot_authored_pr_refuses_a_change_request_or_inline_comments(
 def test_a_bot_authored_pr_accepts_an_approval_without_inline_comments(h: Harness) -> None:
     h.pr_is(BOT_BUMP)
     rev = {"event": "APPROVE", "body": "Approving.\n\n- **Tests:** pass.", "comments": []}
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--post")
     assert result.returncode == 0, result.stderr
     assert h.review_was_posted()
 
 
 def test_a_pr_that_cannot_be_read_posts_nothing(h: Harness) -> None:
     h.env["GH_VIEW_FAIL"] = "1"
-    result = h.run("7", str(h.write_review(review())), "--repo", REPO)
+    result = h.run("7", str(h.write_review(review())), "--repo", REPO, "--post")
     assert result.returncode != 0
     assert "HTTP 404" in result.stderr
     assert not h.review_was_posted()
@@ -476,7 +476,7 @@ def test_dry_run_notes_a_dependency_approval_that_lists_no_checks(
 ) -> None:
     h.pr_is(pr)
     rev = {"event": "APPROVE", "body": UNLISTED, "comments": []}
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert "dependency" in result.stderr
     assert "what the approval rests on" in result.stderr
@@ -496,7 +496,7 @@ def test_dry_run_says_nothing_when_no_check_list_is_owed(
 ) -> None:
     h.pr_is(pr)
     rev = {"event": event, "body": body, "comments": []}
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert "dependency" not in result.stderr
 
@@ -504,7 +504,7 @@ def test_dry_run_says_nothing_when_no_check_list_is_owed(
 def test_a_bot_authored_pr_accepts_a_comment_without_inline_comments(h: Harness) -> None:
     h.pr_is(BOT_BUMP)
     rev = {"event": "COMMENT", "body": "The unused import still fails CI.", "comments": []}
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--post")
     assert result.returncode == 0, result.stderr
     assert h.review_was_posted()
 
@@ -512,7 +512,7 @@ def test_a_bot_authored_pr_accepts_a_comment_without_inline_comments(h: Harness)
 def test_a_refusal_on_a_bot_pr_allows_for_a_finding_left_unfixed(h: Harness) -> None:
     h.pr_is(BOT_BUMP)
     rev = review(event="REQUEST_CHANGES", comments=[])
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode != 0
     assert "branch" in result.stderr
     assert "body" in result.stderr
@@ -526,7 +526,7 @@ def test_a_refusal_on_a_bot_pr_the_user_cannot_push_to_says_to_comment(
     h.pr_is(BOT_BUMP)
     h.env["GH_PERMISSION"] = permission
     rev = review(event="REQUEST_CHANGES", comments=[])
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode != 0
     assert "cannot push" in result.stderr
     assert "body" in result.stderr
@@ -540,9 +540,7 @@ def test_a_refusal_on_a_bot_pr_the_user_cannot_push_to_says_to_comment(
 @pytest.mark.parametrize("dry", [True, False], ids=["dry-run", "post"])
 def test_a_merged_pr_is_refused_with_who_merged_it_and_when(h: Harness, dry: bool) -> None:
     h.pr_is({**HUMAN_PR, **MERGED})
-    result = h.run(
-        "7", str(h.write_review(review())), "--repo", REPO, *(["--dry-run"] if dry else [])
-    )
+    result = h.run("7", str(h.write_review(review())), "--repo", REPO, *([] if dry else ["--post"]))
     assert result.returncode != 0
     assert "merged" in result.stderr
     assert "octocat" in result.stderr
@@ -554,9 +552,7 @@ def test_a_merged_pr_is_refused_with_who_merged_it_and_when(h: Harness, dry: boo
 @pytest.mark.parametrize("dry", [True, False], ids=["dry-run", "post"])
 def test_a_closed_pr_is_refused_with_when_it_closed(h: Harness, dry: bool) -> None:
     h.pr_is({**HUMAN_PR, **CLOSED})
-    result = h.run(
-        "7", str(h.write_review(review())), "--repo", REPO, *(["--dry-run"] if dry else [])
-    )
+    result = h.run("7", str(h.write_review(review())), "--repo", REPO, *([] if dry else ["--post"]))
     assert result.returncode != 0
     assert "closed" in result.stderr
     assert "2026-12-14 17:13 UTC" in result.stderr
@@ -566,7 +562,7 @@ def test_a_closed_pr_is_refused_with_when_it_closed(h: Harness, dry: bool) -> No
 
 def test_a_pr_state_the_script_does_not_know_is_refused_and_named(h: Harness) -> None:
     h.pr_is({**HUMAN_PR, "state": "SOMETHING_NEW"})
-    result = h.run("7", str(h.write_review(review())), "--repo", REPO)
+    result = h.run("7", str(h.write_review(review())), "--repo", REPO, "--post")
     assert result.returncode != 0
     assert "SOMETHING_NEW" in result.stderr
     assert not h.review_was_posted()
@@ -574,7 +570,9 @@ def test_a_pr_state_the_script_does_not_know_is_refused_and_named(h: Harness) ->
 
 def test_a_merged_pr_a_bot_opened_is_refused_for_being_merged(h: Harness) -> None:
     h.pr_is({**BOT_BUMP, **MERGED})
-    result = h.run("7", str(h.write_review(review(event="REQUEST_CHANGES"))), "--repo", REPO)
+    result = h.run(
+        "7", str(h.write_review(review(event="REQUEST_CHANGES"))), "--repo", REPO, "--post"
+    )
     assert result.returncode != 0
     assert "merged" in result.stderr
     assert "bot" not in result.stderr
@@ -595,7 +593,34 @@ def test_a_not_open_pr_missing_what_its_refusal_needs_is_refused_naming_the_fiel
     h: Harness, pr: dict[str, Any], field: str
 ) -> None:
     h.pr_is({**HUMAN_PR, **pr})
-    result = h.run("7", str(h.write_review(review())), "--repo", REPO)
+    result = h.run("7", str(h.write_review(review())), "--repo", REPO, "--post")
     assert result.returncode != 0
     assert field in result.stderr
     assert not h.review_was_posted()
+
+
+# A post is the one run hub's ask rule holds, so it is the one that names a mode. Everything else
+# is a dry run.
+
+
+def test_a_run_that_names_no_mode_prints_the_payload_and_posts_nothing(h: Harness) -> None:
+    result = h.run("7", str(h.write_review(review())), "--repo", REPO)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["body"] == "Summary."
+    assert not h.review_was_posted()
+
+
+def test_a_post_sends_exactly_the_payload_the_dry_run_printed(h: Harness) -> None:
+    path = str(h.write_review(review(body=TRICKY_BODY, comments=[comment(body=TRICKY_BODY)])))
+    printed = json.loads(h.run("7", path, "--repo", REPO).stdout)
+    result = h.run("7", path, "--repo", REPO, "--post")
+    assert result.returncode == 0, result.stderr
+    assert json.loads(h.stdin.read_text()) == printed
+
+
+@pytest.mark.parametrize("flag", ["--pos", "--dry-run"])
+def test_an_abbreviated_or_retired_mode_flag_is_a_usage_error(h: Harness, flag: str) -> None:
+    result = h.run("7", str(h.write_review(review())), "--repo", REPO, flag)
+    assert result.returncode == 2
+    assert flag in result.stderr
+    assert not h.gh_was_called()

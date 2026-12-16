@@ -10,7 +10,7 @@ quotes in the text reach GitHub exactly as written. Write the file with an edito
 tool, never a shell heredoc.
 
 Usage:
-  post_review.py <pr-number> <review.json> --repo OWNER/NAME [--dry-run]
+  post_review.py <pr-number> <review.json> --repo OWNER/NAME [--post]
 
 Review file:
   {
@@ -25,8 +25,10 @@ Review file:
   line is the line number in the file (not a diff position). side is RIGHT (the PR's version,
   the default) or LEFT (the base version, for deleted lines).
 
---dry-run validates the file and prints the exact payload that would be sent, without posting.
-It also notes on stderr any body that runs several sentences together in one paragraph, so its point
+Without --post it is a dry run: it validates the file and prints the exact payload that would be
+sent, without posting. Only --post sends the review, so a permission rule that matches --post
+holds the post and lets the dry run through; the flag cannot be abbreviated. The dry run also
+notes on stderr any body that runs several sentences together in one paragraph, so its point
 can be split off before posting (a comment within its length limit is exempt), a body or comment
 over its word limit (list items and code blocks are not counted), an approval of a dependency update
 whose body lists no checks, and an approval that asks for a fix ("must", "required", and in the body
@@ -448,8 +450,11 @@ def posting_failure(repo: str, pr: int, stderr: str) -> str:
 
 
 def main() -> None:
+    # allow_abbrev=False: a post always spells out --post, which is what a permission rule matches.
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        allow_abbrev=False,
     )
     parser.add_argument("pr", type=int, help="PR number")
     parser.add_argument("review_file", type=Path, help="path to the review JSON file")
@@ -460,9 +465,9 @@ def main() -> None:
         "with the same number in whatever repo the shell happens to be in",
     )
     parser.add_argument(
-        "--dry-run",
+        "--post",
         action="store_true",
-        help="print the payload that would be sent; post nothing",
+        help="post the review; without it, print the payload that would be sent and post nothing",
     )
     args = parser.parse_args()
 
@@ -476,7 +481,7 @@ def main() -> None:
     if reason is not None:
         raise SystemExit(bot_refusal(reason, can_push(args.repo)))
 
-    if args.dry_run:
+    if not args.post:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
         for where in unbroken_bodies(review):
             print(
