@@ -58,12 +58,40 @@ and what confused you, contradicted itself, looked stale, or would have led you 
 trusted it, with a file and line for each." Orienting from the entry points is what sends it past
 the README, the agent instructions and CONTRIBUTING, where stale claims about a change show up.
 
+**A prose audit,** part of your own list and the fresh subagent's. List every comment, docstring
+and doc sentence the change adds or edits, one per line, as `location | what it is for | what
+could carry it instead`, and keep a sentence only when nothing in the last column could. Prose is
+the last resort: nothing checks it, so each sentence is a claim someone keeps true by hand, and a
+reader reads all of it to find the part that matters. A reason or tradeoff, a rejected option, or a
+fact about a system outside the repo stays even when a test is added beside it, because a test pins
+what the code does, never why another option lost or what an outside system does.
+
 Your own list and the fresh subagent both look for:
 
 - Comments, docstrings, READMEs and agent instruction files that are no longer true
 - Comments and docs that restate what the code is free to change, such as a value, a structure or
   who calls what, instead of what must hold and why. The fix deletes the restatement or rewrites it
   as the property it serves, as the `documentation.md` Must on stating what must hold asks
+- Prose doing a job something a machine checks could do. A rule the code must keep, such as a
+  range, an order, a set of allowed values or a name that must match another file, becomes a type,
+  an assertion, a validation at startup, a test, a lint rule or a schema or policy check. A warning
+  not to change something becomes a test that fails when it changes. Steps a reader must run in
+  order become a script or a task-runner target that runs them in that order. The fix names the
+  mechanism, where it goes and what it checks, and deletes the prose
+- Prose that explains what the code does or what a name means. The fix renames or restructures
+  until the code says it, and deletes the prose
+- A fact the change writes that is also stated elsewhere, in another file or in the code or config
+  itself, whether or not the copies agree yet. The fix keeps it in the one place a reader acting on
+  it looks first, usually the file that enforces it, and deletes the other copies or points them
+  there
+- An explanation of how a platform, library or tool behaves in general, which its own documentation
+  already gives. The fix keeps only what is particular to this repo, with a link where a reader
+  needs the rest
+- Evidence or verification output written into a comment or doc, such as what a log line shows
+  when a step worked. It belongs in the PR description
+- Prose longer than its job. What survives the checks above is a reason or tradeoff, a rejected
+  option, or a fact about a system outside the repo that a reader could not guess, with where to
+  check it, and each is as short as it can be, usually one line
 - TODOs, stubs, skipped tests, dead code and commented-out code
 - Two coexisting ways of doing the same thing, where the next agent could copy the wrong one
 - Names of files, functions, types or docs that no longer describe what they hold
@@ -78,7 +106,6 @@ Your own list and the fresh subagent both look for:
 - Learnings that exist only in the conversation and belong in a project doc
 - A false claim kept with a correction further down, instead of replaced. The fix states the true
   thing where the topic is first raised, then searches the repo for the same claim elsewhere.
-- A figure that appears in several files, where the copies disagree
 - A question file whose answer now exists elsewhere, still marked open
 - A doc that contradicts a recorded decision
 - A README or doc describing a check its script does not implement
