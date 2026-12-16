@@ -61,25 +61,6 @@ def review(state: str = "APPROVED", commit: str = HEAD, login: str = "ooloth") -
     }
 
 
-def files(*paths: str, renamed: bool = False) -> list[dict[str, Any]]:
-    """Changed files shaped like the `files` field `gh pr view` and `gh pr list` answer with.
-
-    With `renamed`, the first file is a rename, which GitHub shows by its new path alone.
-    """
-    return [
-        {
-            "path": path,
-            "additions": 1,
-            "deletions": 0,
-            "changeType": "RENAMED" if renamed and i == 0 else "MODIFIED",
-        }
-        for i, path in enumerate(paths)
-    ]
-
-
-DEPLOY_FILES = files("deploy/prod/values.yaml", "deploy/dev/values.yaml", "deploy/README.md")
-
-
 def pull_request(**overrides: Any) -> dict[str, Any]:
     """A PR shaped like `gh pr view --json` answered for example-app#305."""
     return {
@@ -89,7 +70,6 @@ def pull_request(**overrides: Any) -> dict[str, Any]:
         "headRefOid": HEAD,
         "mergeStateStatus": "CLEAN",
         "changedFiles": 3,
-        "files": DEPLOY_FILES,
         "reviews": [review()],
         "statusCheckRollup": [
             check_run("Analyze (javascript-typescript)"),
@@ -102,35 +82,17 @@ def pull_request(**overrides: Any) -> dict[str, Any]:
 SQUASH_ONLY = {"squashMergeAllowed": True, "mergeCommitAllowed": False, "rebaseMergeAllowed": False}
 
 
-def merged_pr(
-    number: int, *paths: str, checks: bool = False, unlisted: int = 0, renamed: bool = False
-) -> dict[str, Any]:
-    """One merged PR shaped like `gh pr list --json number,changedFiles,files,statusCheckRollup`.
-
-    `unlisted` files are changed but left out of `files`, as GitHub leaves out files past its limit.
-    """
-    return {
-        "number": number,
-        "changedFiles": len(paths) + unlisted,
-        "files": files(*paths, renamed=renamed),
-        "statusCheckRollup": [check_run("ci")] if checks else [],
-    }
-
-
 def merged_history(*check_counts: int) -> list[dict[str, Any]]:
-    """Recent merged PRs, newest first, each changing only `deploy/`, with this many checks each."""
+    """Recent merged PRs, newest first, with this many checks each."""
     return [
         {
-            "number": 300 - i,
-            "changedFiles": 1,
-            "files": files("deploy/values.yaml"),
             "statusCheckRollup": [check_run(f"ci-{j}") for j in range(n)],
         }
-        for i, n in enumerate(check_counts)
+        for n in check_counts
     ]
 
 
-# A repo whose merged PRs ran CI, so a head with no checks is a head CI skipped.
+# A repo whose merged PRs ran CI, so a head with no checks needs the caller's reason.
 RUNS_CI = merged_history(2, 2, 0, 2)
 # A repo none of whose recent merged PRs ran any check: a repo with no CI at all.
 RUNS_NO_CI = merged_history(0, 0, 0, 0, 0)
@@ -342,304 +304,79 @@ def test_a_failed_read_of_merged_prs_exits_2_and_merges_nothing(h: Harness) -> N
     assert h.merge_calls() == []
 
 
-def test_a_head_with_no_checks_reads_the_fifty_most_recent_merged_prs_with_their_files(
+def test_a_head_with_no_checks_reads_only_the_checks_of_the_five_most_recent_merged_prs(
     h: Harness,
 ) -> None:
-    # Fifty, so a busy repo still shows three PRs that changed only each folder; their files say
-    # which folders each one changed.
     h.run(pull_request(statusCheckRollup=[]), history=RUNS_NO_CI)
 
     assert len(h.history_calls()) == 1
-    assert "--state merged --limit 50 " in h.history_calls()[0]
-    assert "--json number,changedFiles,files,statusCheckRollup" in h.history_calls()[0]
+    assert "--state merged --limit 5 " in h.history_calls()[0]
+    assert "--json statusCheckRollup" in h.history_calls()[0]
 
 
-NEW_FOLDER_FILES = files("brand-new/a.txt", "brand-new/b.txt", "brand-new/c.txt")
+SPACELIFT_REASON = (
+    "infrastructure/spacelift.tf: every stack watches infrastructure/, which this PR doesn't change"
+)
 
 
-def test_a_check_on_the_sixth_most_recent_merged_pr_does_not_stop_the_repo_wide_pass(
-    h: Harness,
-) -> None:
-    # The repo-wide rule looks only at the last five, so a repo that drops its CI can merge through
-    # the gate again after five merges by hand. The head changes a folder no merged PR changed, so
-    # only the repo-wide rule can let it through.
-    history = [merged_pr(300 - i, "docs/notes.md") for i in range(5)]
-    history.append(merged_pr(295, "docs/notes.md", checks=True))
-
-    result = h.run(pull_request(statusCheckRollup=[], files=NEW_FOLDER_FILES), history=history)
-
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "none of the repo's last 5 merged PRs ran a check" in result.stdout
-
-
-def test_a_head_with_no_checks_merges_on_the_repo_wide_rule_whatever_its_folders_history(
-    h: Harness,
-) -> None:
-    # No merged PR ever changed only `brand-new/`, so the folder rule could not pass it.
-    result = h.run(pull_request(statusCheckRollup=[], files=NEW_FOLDER_FILES), history=RUNS_NO_CI)
-
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert h.merge_calls() == [f"pr merge {PR} -R {REPO} --squash --match-head-commit {HEAD}"]
-    assert "none of the repo's last 5 merged PRs ran a check" in result.stdout
-
-
-def deploy_history(
-    checked: tuple[int, ...] = (), deploy_only: tuple[int, ...] = (129, 127, 126, 125)
-) -> list[dict[str, Any]]:
-    """Merged PRs, newest first: checked `infrastructure/` PRs and the given `deploy/`-only PRs.
-
-    The `infrastructure/` PRs that ran checks sit among the last five, so the repo-wide rule never
-    passes and only the folder rule can.
-    """
-    numbers = sorted({130, 128, *deploy_only}, reverse=True)
-    return [
-        merged_pr(n, "deploy/values.yaml", checks=n in checked)
-        if n in deploy_only
-        else merged_pr(n, "infrastructure/main.tf", checks=True)
-        for n in numbers
-    ]
-
-
-def test_a_head_with_no_checks_merges_when_its_folders_last_three_single_folder_prs_ran_none(
-    h: Harness,
-) -> None:
-    # #125 ran checks, but it is the fourth most recent `deploy/`-only PR, so it is not counted.
-    result = h.run(pull_request(statusCheckRollup=[]), history=deploy_history(checked=(125,)))
-
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert h.merge_calls() == [f"pr merge {PR} -R {REPO} --squash --match-head-commit {HEAD}"]
-    assert "deploy (#129, #127, #126)" in result.stdout
-
-
-def test_a_head_with_no_checks_is_refused_when_one_of_its_folders_last_three_prs_ran_checks(
-    h: Harness,
-) -> None:
-    result = h.run(pull_request(statusCheckRollup=[]), history=deploy_history(checked=(127,)))
+def test_a_head_with_no_checks_is_refused_naming_the_flag_and_what_to_read(h: Harness) -> None:
+    result = h.run(pull_request(statusCheckRollup=[]), history=RUNS_CI)
 
     assert result.returncode == 1
     assert h.merge_calls() == []
-    assert "#127" in result.stdout
+    assert "--no-ci-expected" in result.stdout
+    assert "what starts the repo's CI" in result.stdout
 
 
-def test_a_head_with_no_checks_is_refused_when_its_folder_has_fewer_than_three_single_folder_prs(
+def test_a_head_with_no_checks_merges_when_the_caller_says_why_no_ci_runs_and_quotes_it(
     h: Harness,
 ) -> None:
     result = h.run(
-        pull_request(statusCheckRollup=[]), history=deploy_history(deploy_only=(129, 127))
+        pull_request(statusCheckRollup=[]), "--no-ci-expected", SPACELIFT_REASON, history=RUNS_CI
     )
-
-    assert result.returncode == 1
-    assert h.merge_calls() == []
-    assert "found 2" in result.stdout
-
-
-def test_a_thin_folder_history_names_how_many_merged_prs_github_returned(h: Harness) -> None:
-    # GitHub returned 6 merged PRs, fewer than the 50 asked for, so the search covered only 6.
-    history = deploy_history()
-
-    result = h.run(pull_request(statusCheckRollup=[], files=NEW_FOLDER_FILES), history=history)
-
-    assert len(history) == 6
-    assert "among the repo's last 6 merged PRs" in result.stdout
-
-
-@pytest.mark.parametrize(
-    "unknown",
-    [{"unlisted": 1}, {"renamed": True}],
-    ids=["files-not-all-listed", "renamed-a-file"],
-)
-def test_a_merged_pr_whose_folders_are_not_all_known_does_not_count_as_a_single_folder_pr(
-    h: Harness, unknown: dict[str, Any]
-) -> None:
-    # #126's listed files are all in `deploy/`, but a file GitHub didn't list, or the folder a
-    # renamed file left, may be elsewhere. Without it, `deploy/` has only two single-folder PRs.
-    history = [
-        merged_pr(130, "infrastructure/main.tf", checks=True),
-        merged_pr(129, "deploy/values.yaml"),
-        merged_pr(127, "deploy/values.yaml"),
-        merged_pr(126, "deploy/values.yaml", **unknown),
-    ]
-
-    result = h.run(pull_request(statusCheckRollup=[]), history=history)
-
-    assert result.returncode == 1
-    assert h.merge_calls() == []
-    assert "found 2" in result.stdout
-
-
-@pytest.mark.parametrize(
-    ("build_checked", "exit_code"),
-    [(False, 0), (True, 1)],
-    ids=["both-folders-unchecked", "one-folder-checked"],
-)
-def test_a_head_changing_two_folders_merges_only_when_both_folders_went_unchecked(
-    h: Harness, build_checked: bool, exit_code: int
-) -> None:
-    history = deploy_history()
-    history.extend(
-        merged_pr(n, "build/pipeline.yaml", checks=build_checked and n == 120)
-        for n in (122, 121, 120)
-    )
-    pr = pull_request(
-        statusCheckRollup=[],
-        files=files("deploy/values.yaml", "build/pipeline.yaml"),
-        changedFiles=2,
-    )
-
-    result = h.run(pr, history=history)
-
-    assert result.returncode == exit_code, result.stdout + result.stderr
-    assert len(h.merge_calls()) == 1 - exit_code
-
-
-def readme_history() -> list[dict[str, Any]]:
-    """Unchecked merged PRs that changed only root files, after a checked `infrastructure/` PR."""
-    return [
-        merged_pr(130, "infrastructure/main.tf", checks=True),
-        merged_pr(129, "README.md"),
-        merged_pr(128, "README.md", "LICENSE"),
-        merged_pr(127, "README.md"),
-    ]
-
-
-def test_files_at_the_root_form_a_folder_of_their_own(h: Harness) -> None:
-    # The head changes a root file none of those PRs changed, so it passes only if every file at
-    # the root shares one folder.
-    pr = pull_request(statusCheckRollup=[], files=files("CONTRIBUTING.md"), changedFiles=1)
-
-    result = h.run(pr, history=readme_history())
-
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "(#129, #128, #127)" in result.stdout
-
-
-def test_prs_that_changed_only_root_files_do_not_vouch_for_a_folder(h: Harness) -> None:
-    result = h.run(pull_request(statusCheckRollup=[]), history=readme_history())
-
-    assert result.returncode == 1
-    assert h.merge_calls() == []
-    assert "found 0" in result.stdout
-
-
-def test_a_head_with_no_checks_whose_files_github_did_not_all_list_is_refused(h: Harness) -> None:
-    # A file that isn't listed can't be sorted into a folder, so the folder rule can't judge the
-    # PR, even though every folder that is listed went unchecked.
-    result = h.run(pull_request(statusCheckRollup=[], changedFiles=4), history=deploy_history())
-
-    assert result.returncode == 1
-    assert h.merge_calls() == []
-    assert "lists 3 of the 4 files" in result.stdout
-
-
-def test_a_folder_that_ran_checks_is_the_refusal_even_when_github_did_not_list_every_file(
-    h: Harness,
-) -> None:
-    # #127 ran checks on `deploy/`, so the head is refused whatever the unlisted file is, and that
-    # is the reason a person can act on.
-    pr = pull_request(statusCheckRollup=[], changedFiles=4)
-
-    result = h.run(pr, history=deploy_history(checked=(127,)))
-
-    assert result.returncode == 1
-    assert "#127" in result.stdout
-    assert "lists 3 of the 4 files" not in result.stdout
-
-
-def test_a_head_with_no_checks_that_renames_a_file_is_refused(h: Harness) -> None:
-    # GitHub shows a renamed file by its new path alone, so the folder it left can't be judged.
-    pr = pull_request(
-        statusCheckRollup=[], files=files(*(f["path"] for f in DEPLOY_FILES), renamed=True)
-    )
-
-    result = h.run(pr, history=deploy_history())
-
-    assert result.returncode == 1
-    assert h.merge_calls() == []
-    assert "renames 1 file" in result.stdout
-
-
-def test_the_refusal_for_unknown_folders_never_points_around_the_gate(h: Harness) -> None:
-    # Agents merge only through this gate, so the way forward is CI on the head or a smaller PR.
-    pr = pull_request(
-        statusCheckRollup=[],
-        changedFiles=4,
-        files=files(*(f["path"] for f in DEPLOY_FILES), renamed=True),
-    )
-
-    result = h.run(pr, history=deploy_history())
-
-    assert "get CI to run on the head" in result.stdout
-    assert "by hand" not in result.stdout
-
-
-@pytest.mark.parametrize(
-    "unknown",
-    [
-        {"changedFiles": 4},
-        {"files": files("deploy/a.yaml", "deploy/b.yaml", "deploy/c.yaml", renamed=True)},
-    ],
-    ids=["files-not-all-listed", "renamed-a-file"],
-)
-def test_a_head_with_passing_checks_merges_whether_or_not_github_lists_every_file(
-    h: Harness, unknown: dict[str, Any]
-) -> None:
-    # Only the folder rule reads the file list, so a head CI checked never needs it.
-    result = h.run(pull_request(**unknown))
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert h.merge_calls() == [f"pr merge {PR} -R {REPO} --squash --match-head-commit {HEAD}"]
+    assert f"The caller expects none: {SPACELIFT_REASON}" in result.stdout
 
 
-def test_a_head_with_no_checks_in_a_repo_without_ci_merges_whether_or_not_github_lists_every_file(
+def test_a_reason_given_for_a_head_whose_checks_passed_is_refused(h: Harness) -> None:
+    # Checks ran, so whatever the caller read about the repo's CI was wrong.
+    result = h.run(pull_request(), "--no-ci-expected", SPACELIFT_REASON)
+
+    assert result.returncode == 1
+    assert h.merge_calls() == []
+    assert "--no-ci-expected" in result.stdout
+
+
+def test_a_reason_given_while_a_check_is_still_running_is_a_refusal_not_a_wait(
     h: Harness,
 ) -> None:
-    # The repo-wide rule passes it before the folder rule, the only reader of the file list, runs.
-    result = h.run(pull_request(statusCheckRollup=[], changedFiles=4), history=RUNS_NO_CI)
+    pr = pull_request(statusCheckRollup=[check_run("tests", conclusion="", status="IN_PROGRESS")])
+
+    result = h.run(pr, "--no-ci-expected", SPACELIFT_REASON)
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert h.merge_calls() == []
+
+
+def test_a_reason_is_quoted_even_in_a_repo_without_ci(h: Harness) -> None:
+    result = h.run(
+        pull_request(statusCheckRollup=[]), "--no-ci-expected", SPACELIFT_REASON, history=RUNS_NO_CI
+    )
 
     assert result.returncode == 0, result.stdout + result.stderr
-    assert h.merge_calls() == [f"pr merge {PR} -R {REPO} --squash --match-head-commit {HEAD}"]
+    assert f"The caller expects none: {SPACELIFT_REASON}" in result.stdout
 
 
-# A file in each folder the property draws from, the repo's root among them.
-FILE_IN = {"deploy": "deploy/values.yaml", "build": "build/pipeline.yaml", "root": "README.md"}
-# How GitHub can show a merged PR: every file listed, some left out, or a file renamed.
-LISTINGS = ["complete", "complete", "not-all-listed", "renamed"]
+@pytest.mark.parametrize(
+    "reason", ["", "   ", "first line\nsecond line"], ids=["empty", "blank", "two-lines"]
+)
+def test_a_missing_or_malformed_reason_exits_2_before_any_call(h: Harness, reason: str) -> None:
+    result = h.run(pull_request(statusCheckRollup=[]), "--no-ci-expected", reason)
 
-
-def _history_entry() -> st.SearchStrategy[tuple[frozenset[str], bool, str]]:
-    # Half the PRs change one folder and half their listings are complete, so each folder often has
-    # three single-folder PRs whose folders are all known.
-    single = st.sampled_from(sorted(FILE_IN)).map(lambda folder: frozenset({folder}))
-    several = st.sets(st.sampled_from(sorted(FILE_IN)), min_size=2).map(frozenset)
-    return st.tuples(st.one_of(single, several), st.booleans(), st.sampled_from(LISTINGS))
-
-
-def _merged_pr_answer(number: int, folders: frozenset[str], ran: bool, listing: str) -> Any:
-    return merged_pr(
-        number,
-        *sorted(FILE_IN[folder] for folder in folders),
-        checks=ran,
-        unlisted=1 if listing == "not-all-listed" else 0,
-        renamed=listing == "renamed",
-    )
-
-
-@given(entries=st.lists(_history_entry(), max_size=50), folder=st.sampled_from(sorted(FILE_IN)))
-def test_a_folder_went_unchecked_exactly_when_its_last_three_single_folder_prs_ran_no_checks(
-    entries: list[tuple[frozenset[str], bool, str]], folder: str
-) -> None:
-    # Merged PRs whose folders aren't all known never count as having changed only one folder.
-    history = mg.parse_ci_history(
-        [_merged_pr_answer(1000 - i, *entry) for i, entry in enumerate(entries)]
-    )
-    single_folder_checks = [
-        ran for folders, ran, listing in entries if folders == {folder} and listing == "complete"
-    ]
-    expected_unchecked = len(single_folder_checks) >= 3 and True not in single_folder_checks[:3]
-
-    (verdict,) = mg.judge_folders(frozenset({mg.folder_of(FILE_IN[folder])}), history)
-
-    assert isinstance(verdict, mg.UncheckedFolder) == expected_unchecked
+    assert result.returncode == 2
+    assert not h.calls.exists()
 
 
 def test_a_head_with_checks_never_reads_merged_prs(h: Harness) -> None:
@@ -724,7 +461,7 @@ def test_a_pr_that_changes_no_files_is_refused_and_merges_nothing(h: Harness) ->
 
 
 def test_the_ready_line_names_how_many_files_the_pr_changes(h: Harness) -> None:
-    pr = pull_request(changedFiles=14, files=files(*(f"deploy/{n}.yaml" for n in range(14))))
+    pr = pull_request(changedFiles=14)
 
     result = h.run(pr, "--check-only")
 
@@ -780,7 +517,6 @@ def broken_pull_request(broken: set[str], running: bool = False) -> dict[str, An
         statusCheckRollup=checks,
         mergeStateStatus="DIRTY" if "unmergeable" in broken else "CLEAN",
         changedFiles=0 if "empty" in broken else 3,
-        files=[] if "empty" in broken else DEPLOY_FILES,
     )
 
 
@@ -788,13 +524,17 @@ def broken_pull_request(broken: set[str], running: bool = False) -> dict[str, An
     broken=st.sets(st.sampled_from(CONDITIONS), min_size=1),
     moved=st.booleans(),
     running=st.booleans(),
+    reason=st.booleans(),
 )
 def test_no_combination_of_failing_conditions_is_judged_ready_or_a_wait(
-    broken: set[str], moved: bool, running: bool
+    broken: set[str], moved: bool, running: bool, reason: bool
 ) -> None:
     state = mg.parse_pull_request(broken_pull_request(broken, running), SQUASH_ONLY, REPO)
+    expected = mg.NoCiExpected(SPACELIFT_REASON) if reason else None
 
-    verdict = mg.judge(state, mg.CommitSha(OLD if moved else HEAD), mg.GitHubLogin(VIEWER))
+    verdict = mg.judge(
+        state, mg.CommitSha(OLD if moved else HEAD), mg.GitHubLogin(VIEWER), no_ci_expected=expected
+    )
 
     assert isinstance(verdict, mg.NotReady)
     assert len(verdict.refusals) >= len(broken) + (1 if moved else 0)

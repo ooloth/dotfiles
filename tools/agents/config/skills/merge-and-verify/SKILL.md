@@ -38,6 +38,13 @@ the trunk merge's commit (made by `git merge`) and a mechanical fix's commit (ma
 - **Wait for checks that are still running.** While the gate reports only waiting conditions
   (exit 3), schedule the next `--check-only` about 5 minutes out, as the rollout watch does, and
   report what each run found.
+- **Tell the gate when no CI was meant to run.** When the gate refuses only because no checks ran
+  on the head, read what starts the repo's CI: its workflow files and their path filters, and the
+  config of any outside CI its docs name, such as a Spacelift stack's project root or a Codefresh
+  trigger. When none of them starts on the files the PR changes, run the gate again with
+  `--no-ci-expected '<reason>'`, the reason in single quotes and with no apostrophe in it, naming
+  the file you read and why its trigger skips this PR. When any of them starts, or you can't find
+  what starts CI, stop and discuss.
 - **Rerun a check once** when it failed for a reason outside the code, such as a lost runner or a
   registry timeout, and say so.
 - **Merge through the gate** once it reports ready.
@@ -160,7 +167,7 @@ once you know the merge commit, or under the PR's head commit until then.
 Then merge through the gate, passing the full head commit you checked:
 
 ```sh
-uv run ~/.claude/skills/merge-and-verify/scripts/merge.py <pr> --repo <owner>/<repo> --head <sha> [--check-only]
+uv run ~/.claude/skills/merge-and-verify/scripts/merge.py <pr> --repo <owner>/<repo> --head <sha> [--no-ci-expected '<reason>'] [--check-only]
 ```
 
 It refuses unless every condition the docstring at the top of `scripts/merge.py` lists holds
@@ -228,7 +235,8 @@ take its made-up answers for real ones.
 
 Once the change is serving, or nothing deploys, run `prove-it-works` with the claim, using the same
 evidence folder. Write the report: the PR, merge commit and ticket, the claim and where
-each part came from, the rollout from merge to its ending, and the `prove-it-works` report
+each part came from, the reason given with `--no-ci-expected`, quoted, when the merge used it,
+the rollout from merge to its ending, and the `prove-it-works` report
 unchanged except for any reference to the local evidence folder, which teammates cannot open: drop
 the line naming the folder, and each file name cited from it. Change nothing in any deployed
 environment.
