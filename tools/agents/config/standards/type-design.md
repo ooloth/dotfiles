@@ -39,6 +39,14 @@ checked. Normalizing a value the domain matches exactly, such as a token or a
 case-sensitive path, reads two things as one. Where the code does not show the
 domain's rule, the type states it beside its definition, with its source.
 
+**A decision made from several conditions is made by one pure function, from a snapshot of those
+conditions to an outcome type that names every case.**
+The code that acts on the outcome decides nothing of its own. A mode, a lifecycle or a reason a
+thing did not happen is a variant of that outcome, not a combination of booleans, `Option`s read as
+state and early returns spread across handlers. Scattered guards let combinations nobody listed
+reach the code that acts, and leave each one to be found in production; one function over an
+explicit type names every case where a test, a property test or the compiler can check it.
+
 ## Should
 
 **Functions transform types rather than return what they received.**

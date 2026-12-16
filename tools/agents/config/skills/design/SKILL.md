@@ -95,6 +95,11 @@ and score the options without it. A property whose content is that this change i
 being undone later, such as "a test fails if someone removes the flag", is never added, because
 every change could claim one and the checks that already run are what notice a later edit.
 
+A Must in a standards file this design loads is a carried property whether or not the approach
+listed it, so the smallest change cannot win by breaking one. Score each alternative against every
+such Must the smallest change would break, such as `type-design.md`'s Must on a decision made from
+several conditions.
+
 The type story is required when that smallest change adds or changes a type or a function
 signature. Where it does neither, such as a change to configuration or data, there is no
 progression to design: the alternatives below compare the concrete changes instead, Phase 3 is
@@ -128,6 +133,11 @@ Input: <RawType>
   ↓ <transformName>()
 <FinalType> | <ErrorVariant> | <AlternativeOutcome>
 ```
+
+The story covers decisions as well as data. List every boolean, every `Option` read as state, and
+every guard clause or early return the slice's handlers will check. Each group of them that decides
+one thing is an implicit state machine: name it as an outcome enum in the progression, with the one
+pure function that produces it, so the handlers only act on its variants.
 
 For each step:
 - **Name the type in domain language** — not implementation language (`Map<String, Any>`,
