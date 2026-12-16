@@ -25,10 +25,10 @@ Every interface a caller uses, such as an API or a CLI command, has documentatio
 describing what it does, what it accepts, and what it returns. A caller
 can use it without reading the implementation.
 
-**Non-obvious code has a comment explaining why.**
-Anything in the code that would surprise a reader, such as a hidden constraint or a workaround for
-a specific bug, has a comment. What the code does is
-not explained — well-named identifiers do that.
+**Non-obvious code is made obvious, and a comment carries only what code cannot.**
+Where a reader would be surprised, a clearer name, type, structure or check removes the surprise
+first. A comment remains only for what none of these can say, such as a reason, a rejected option or
+a workaround for a specific bug, and it says why, not what.
 
 **A doc or comment holds only what its source of truth cannot say.**
 What only a person can say, such as a reason, a rejected option or a trap, belongs in prose. A

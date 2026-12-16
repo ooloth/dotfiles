@@ -1138,7 +1138,7 @@ Changed files:
 [insert file list: every changed file]
 
 Instructions:
-1. Read `~/.agents/standards/README.md`, then from `~/.agents/standards/documentation.md` the Musts "Non-obvious code has a comment explaining why", "A doc or comment holds only what its source of truth cannot say" and "A doc or comment states what must hold, not how the code holds it today", and the Should "An invariant a machine could check is checked by a machine, not asserted in prose"; and `~/.agents/standards/type-design.md`. Prose is the last resort: nothing checks it, so each sentence is a claim someone keeps true by hand, and a reader reads all of it to find the part that matters.
+1. Read `~/.agents/standards/README.md`, then from `~/.agents/standards/documentation.md` the Musts "Non-obvious code is made obvious, and a comment carries only what code cannot", "A doc or comment holds only what its source of truth cannot say" and "A doc or comment states what must hold, not how the code holds it today", and the Should "An invariant a machine could check is checked by a machine, not asserted in prose"; and `~/.agents/standards/type-design.md`. Prose is the last resort: nothing checks it, so each sentence is a claim someone keeps true by hand, and a reader reads all of it to find the part that matters.
 2. Run the diff command from Context. List every comment, docstring and doc sentence the change adds or edits, in every changed file, as `location | what it is for`.
 3. For each, find what could do its job instead:
    - A rule the code must keep (a range, an order, a set of allowed values, a name that must match another file): a type, an assertion, a startup validation, a test, a lint rule, or a schema or policy check in CI.
