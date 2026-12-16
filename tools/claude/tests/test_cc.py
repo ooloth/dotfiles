@@ -12,6 +12,7 @@ so no test reaches the real Claude Code.
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import tempfile
@@ -559,14 +560,78 @@ class VertexOnlyRepos(unittest.TestCase):
 
         self.assert_refused(run, "PRIVATE_VERTEX_PROJECT is empty")
 
-    def test_a_listed_repo_refuses_a_callers_own_settings(self) -> None:
+    def listed_folder(self) -> Path:
         folder = self.machine.repos / "example-app"
         self.machine.make_repo_with_origin(folder, LISTED_URL)
-        for args in (["--settings", "{}"], ["--settings={}"]):
+        return folder
+
+    def settings_given(self, run: Run) -> dict:
+        """The one `--settings` the last run's `claude` received, read as JSON."""
+        assert run.claude is not None, run.output
+        given = [arg for arg in run.claude if arg.startswith("--settings")]
+        self.assertEqual(len(given), 1, run.claude)
+        self.assertNotIn("--settings", run.claude, "the caller's own flag is gone")
+        return json.loads(given[0].removeprefix("--settings="))
+
+    def test_a_listed_repo_merges_a_callers_settings_with_its_own(self) -> None:
+        folder = self.listed_folder()
+        callers = '{"permissions":{"ask":["Bash(git push:*)"]}}'
+        for args in (["--settings", callers], [f"--settings={callers}"]):
+            with self.subTest(args):
+                run = self.machine.run(*args, "--model", "opus", computer="work", cwd=folder)
+
+                self.assertEqual(run.status, 0, run.output)
+                self.assertEqual(
+                    self.settings_given(run),
+                    {
+                        "permissions": {"ask": ["Bash(git push:*)"]},
+                        "env": {"CLAUDE_CODE_USE_VERTEX": "1"},
+                    },
+                )
+                assert run.claude is not None, run.output
+                self.assertEqual(run.claude[-2:], ["--model", "opus"], run.claude)
+
+    def test_a_callers_settings_cannot_move_a_listed_repo_off_vertex(self) -> None:
+        folder = self.listed_folder()
+        run = self.machine.run(
+            "--settings",
+            '{"env":{"CLAUDE_CODE_USE_VERTEX":"0","OTHER":"kept"}}',
+            computer="work",
+            cwd=folder,
+        )
+
+        self.assertEqual(
+            self.settings_given(run)["env"],
+            {"CLAUDE_CODE_USE_VERTEX": "1", "OTHER": "kept"},
+        )
+
+    def test_a_callers_settings_file_is_read_and_merged(self) -> None:
+        folder = self.listed_folder()
+        settings_file = Path(self._tmp.name) / "callers-settings.json"
+        settings_file.write_text('{"permissions":{"ask":["Bash(gh pr comment:*)"]}}')
+
+        run = self.machine.run("--settings", str(settings_file), computer="work", cwd=folder)
+
+        self.assertEqual(
+            self.settings_given(run),
+            {
+                "permissions": {"ask": ["Bash(gh pr comment:*)"]},
+                "env": {"CLAUDE_CODE_USE_VERTEX": "1"},
+            },
+        )
+
+    def test_settings_that_cannot_be_merged_refuse_to_start(self) -> None:
+        folder = self.listed_folder()
+        missing = str(Path(self._tmp.name) / "no-such-settings.json")
+        for args, says in (
+            (["--settings", "{not json"], "--settings"),
+            (["--settings", missing], "--settings"),
+            (["--settings", "{}", "--settings", "{}"], "--settings"),
+        ):
             with self.subTest(args):
                 run = self.machine.run(*args, computer="work", cwd=folder)
 
-                self.assert_refused(run, "--settings")
+                self.assert_refused(run, says)
 
     def test_settings_after_a_double_dash_is_the_prompt(self) -> None:
         folder = self.machine.repos / "example-app"
