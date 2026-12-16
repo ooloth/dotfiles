@@ -27,8 +27,9 @@ Review file:
 
 --dry-run validates the file and prints the exact payload that would be sent, without posting.
 It also notes on stderr any body that runs several sentences together in one paragraph, so its
-point can be split off before posting, an approval of a dependency update whose body lists no
-checks, and an approval that asks for a fix ("must", "required", and in the body also "I'd" or
+point can be split off before posting (a comment within its length limit is exempt), a body or
+comment over its word limit (list items are not counted), an approval of a dependency update
+whose body lists no checks, and an approval that asks for a fix ("must", "required", and in the body also "I'd" or
 "before you merge"). The notes never block.
 
 Both modes read the PR once with `gh pr view` first, and refuse a PR that has merged or closed,
@@ -156,14 +157,40 @@ def is_unbroken(body: str) -> bool:
     return BLANK_LINE.search(body) is None and SENTENCE_BREAK.search(body) is not None
 
 
+# Limits the user set so an author reads a review in one pass rather than skimming it.
+MAX_BODY_WORDS = 80
+MAX_COMMENT_WORDS = 60
+LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+\S", re.MULTILINE)
+
+
+def word_count(body: str) -> int:
+    """Words outside list items, since a list, such as a dependency check list, is scanned."""
+    return sum(len(line.split()) for line in body.splitlines() if not LIST_ITEM.match(line))
+
+
 def unbroken_bodies(review: Review) -> tuple[str, ...]:
-    """Where a reader skimming the review cannot pick out the point. Advice, never a refusal."""
+    """Where a reader skimming the review cannot pick out the point. Advice, never a refusal.
+
+    A comment within the length limit may keep its sentences in one paragraph: splitting it only
+    adds lines for the author to read.
+    """
     found = ["body"] if is_unbroken(review.body) else []
     found += [
         f"comments[{i}] {c.path}:{c.line}"
         for i, c in enumerate(review.comments)
-        if is_unbroken(c.body)
+        if is_unbroken(c.body) and word_count(c.body) > MAX_COMMENT_WORDS
     ]
+    return tuple(found)
+
+
+def long_bodies(review: Review) -> tuple[tuple[str, int, int], ...]:
+    """Each body over its length limit, with its word count and the limit. Advice only."""
+    found = []
+    if (n := word_count(review.body)) > MAX_BODY_WORDS:
+        found.append(("body", n, MAX_BODY_WORDS))
+    for i, c in enumerate(review.comments):
+        if (n := word_count(c.body)) > MAX_COMMENT_WORDS:
+            found.append((f"comments[{i}] {c.path}:{c.line}", n, MAX_COMMENT_WORDS))
     return tuple(found)
 
 
@@ -361,7 +388,6 @@ DEPENDENCY_FILES = frozenset(
     }
 )
 REQUIREMENTS_FILE = re.compile(r"requirements.*\.txt")
-LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+\S", re.MULTILINE)
 
 
 def changes_dependencies(pull_request: PullRequest) -> bool:
@@ -450,6 +476,12 @@ def main() -> None:
             print(
                 f"note: {where} runs several sentences together in one paragraph. "
                 "Reread it, and split off its point unless it reads better whole.",
+                file=sys.stderr,
+            )
+        for where, n, limit in long_bodies(review):
+            print(
+                f"note: {where} runs to {n} words, over the {limit}-word limit. "
+                "Cut what the author can see in the diff, unless every word is needed.",
                 file=sys.stderr,
             )
         for where, words in approval_asks(review):

@@ -247,19 +247,64 @@ def test_invalid_review_is_rejected_before_posting(
     assert not h.gh_was_called()
 
 
-# Shaped like every comment first posted on PR 257: the point and its reasoning run together in
-# one paragraph, so a skimming reader cannot pick the point out.
+# The point and its reasoning run together in one paragraph. Short enough to read in one pass as a
+# comment, but a review body this shape still hides its point.
 UNBROKEN = "Can you add a bootstrap test for this line? Every frontend test mocks `useAuth`."
 BROKEN = "Can you add a bootstrap test for this line?\n\nEvery frontend test mocks `useAuth`."
 
 
-def test_dry_run_notes_a_comment_written_as_one_multi_sentence_paragraph(h: Harness) -> None:
-    rev = review(comments=[comment(body=BROKEN), comment(body=UNBROKEN, line=81)])
+SENTENCES_NOTE = "runs several sentences together"
+LENGTH_NOTE = "words, over the"
+
+
+def words(n: int) -> str:
+    """A body of exactly n words in one sentence, so only its length can draw a note."""
+    return " ".join(["word"] * n)
+
+
+# Over the comment limit, so splitting off the point still helps a skimming reader.
+LONG_UNBROKEN = f"Can you add a bootstrap test for this line? {words(60)}."
+
+
+def test_dry_run_notes_a_long_comment_written_as_one_multi_sentence_paragraph(h: Harness) -> None:
+    rev = review(comments=[comment(body=BROKEN), comment(body=LONG_UNBROKEN, line=81)])
     result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
     assert result.returncode == 0, result.stderr
-    assert f"comments[1] {PATH_}:81" in result.stderr
+    assert f"comments[1] {PATH_}:81 {SENTENCES_NOTE}" in result.stderr
     assert "comments[0]" not in result.stderr
-    assert json.loads(result.stdout)["comments"][1]["body"] == UNBROKEN
+    assert json.loads(result.stdout)["comments"][1]["body"] == LONG_UNBROKEN
+
+
+def test_dry_run_lets_a_short_comment_keep_two_sentences_in_one_paragraph(h: Harness) -> None:
+    # Splitting a two-sentence comment only adds lines for the author to read.
+    rev = review(comments=[comment(body=UNBROKEN)])
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    assert result.returncode == 0, result.stderr
+    assert SENTENCES_NOTE not in result.stderr
+
+
+@pytest.mark.parametrize(("n", "noted"), [(80, False), (81, True)])
+def test_dry_run_notes_a_review_body_over_80_words(h: Harness, n: int, noted: bool) -> None:
+    result = h.run("7", str(h.write_review(review(body=words(n)))), "--repo", REPO, "--dry-run")
+    assert result.returncode == 0, result.stderr
+    assert (f"body runs to {n} {LENGTH_NOTE}" in result.stderr) is noted
+
+
+@pytest.mark.parametrize(("n", "noted"), [(60, False), (61, True)])
+def test_dry_run_notes_a_comment_over_60_words(h: Harness, n: int, noted: bool) -> None:
+    rev = review(comments=[comment(body=words(n), line=81)])
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    assert result.returncode == 0, result.stderr
+    assert (f"comments[0] {PATH_}:81 runs to {n} {LENGTH_NOTE}" in result.stderr) is noted
+
+
+def test_dry_run_leaves_a_bulleted_check_list_out_of_the_body_length(h: Harness) -> None:
+    # A dependency update's approval lists one bullet per check, which the reader scans, not reads.
+    checks = "\n".join(f"{marker} {words(10)}" for marker in ("-", "*", "+", "1.", "2."))
+    body = f"{words(70)}\n\n{checks}"
+    result = h.run("7", str(h.write_review(review(body=body))), "--repo", REPO, "--dry-run")
+    assert result.returncode == 0, result.stderr
+    assert "body runs to" not in result.stderr
 
 
 def test_dry_run_notes_a_review_body_written_as_one_multi_sentence_paragraph(h: Harness) -> None:

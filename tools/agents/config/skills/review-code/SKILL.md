@@ -1625,22 +1625,21 @@ On any answer other than "skip":
   audience and tone guidance below):
   - **Verdict and credit:** the verdict as a teammate would say it out loud, in terms of what the
     author needs to do next ("Nothing here needs to change", "One thing needs fixing before this
-    merges"), never the review's event name ("approve", "request changes", "comment"), and in the
-    same sentence what you checked. Then one sentence crediting a specific choice the author made,
-    drawn from Looks Good, by its effect on a person (a reader, a user, the next developer) rather
-    than by a quality word such as "honest", "clean" or "solid". When the Approach verdict is
-    `sound` and Decided by names an option the author's beat, the credit names why: the
-    property it meets that an alternative a reader might reach for does not ("Doing the check in
-    `run()` rather than at import keeps tests free of the variable"). When the verdict is handled
-    as `rethink`, it asks for the rework and nothing else, in place of the sentences below about
-    the other findings, which this body does not carry. Otherwise, under Request Changes, the
-    verdict asks for the `must` findings directly and says in a clause that the others are
-    optional. Under Approve or Comment with findings, it says the findings are the author's to
-    pick from, the way a person says it out loud: "Up to you which of these you pick up", "Take
-    or leave any of these", "None of these need to hold this up". Use one of these or something
-    as short and plain; never "at your discretion", "non-blocking", "entirely your call" or
-    "optional suggestions". A bot made no
-    choice to credit, so its PR gets the verdict alone.
+    merges"), never the review's event name ("approve", "request changes", "comment"). Then one
+    sentence crediting a specific choice the author made, drawn from Looks Good, by its effect on a
+    person (a reader, a user, the next developer) rather than by a quality word such as "honest",
+    "clean" or "solid". When the Approach verdict is `sound` and Decided by names an option the
+    author's beat, the credit names why: the property it meets that an alternative a reader might
+    reach for does not ("Doing the check in `run()` rather than at import keeps tests free of the
+    variable"). When the verdict is handled as `rethink`, it asks for the rework and nothing else,
+    in place of the sentences below about the other findings, which this body does not carry.
+    Otherwise, under Request Changes, the verdict asks for the `must` findings directly and says in
+    a clause that the others are optional. Under Approve or Comment with findings, it says the
+    findings are the author's to pick from, the way a person says it out loud: "Up to you which of
+    these you pick up", "Take or leave any of these", "None of these need to hold this up". Use one
+    of these or something as short and plain; never "at your discretion", "non-blocking", "entirely
+    your call" or "optional suggestions". A bot made no choice to credit, so its PR gets the verdict
+    alone.
   - **The approach:** when Step 4 judged the approach and its verdict is not `sound`, the
     properties that decided it and the option that wins, in plain sentences for the author as the
     tone guidance below says. Under `better option exists` it is an option for later, not a
@@ -1660,19 +1659,23 @@ On any answer other than "skip":
     list, one sentence names each fix commit pushed to the PR and what it resolves. A reader
     deciding whether to trust the approval needs these, and `post_review.py --dry-run` notes an
     approval of a dependency update that lists none.
-  - **Consequences to know about, inside an Approve:** an approval leaves every finding to
-    the author, so this part asks for nothing. It points out the findings whose harm would
-    be easy to miss: data that ends up wrong without anyone noticing, a security exposure,
-    a test that fails intermittently, or a failure in production that the change's own
-    description says won't happen, such as errors users or alerts will hit once it merges.
-    A finding's label does not decide it: an open question can be the one with the biggest
-    consequences. Include it whenever at least one finding is like
+  - **Consequences to know about, under every verdict but `rethink`:** it points out the
+    findings whose harm would be easy to miss: data that ends up wrong without anyone noticing,
+    a security exposure, a test that fails intermittently, or a failure in production that the
+    change's own description says won't happen, such as errors users or alerts will hit once it
+    merges. A finding's label does not decide it: an open question can be the one with the
+    biggest consequences, and a `?` row whose answer would make it a `must` counts when its harm
+    reaches users or their data. Include it whenever at least one finding is like
     that, even when it is the review's only finding, since an inline comment alone is easy
     to read as one more nit. A review whose findings are all ordinary has no callout,
     however many findings it has, and the most severe of them is not promoted into one.
-    Open with "Two have bigger consequences than the others:" (or "One has…", or for a
-    review's only finding "The one finding has bigger consequences than it might look:"),
-    then give each finding as its consequence in plain terms. It carries no
+    Under Request Changes or Comment it opens the body, ahead of the verdict's list of `must`
+    findings, because a body ordered by label reads a missing log line as more urgent than a
+    bug users will hit. There it opens with the consequence itself ("The biggest one: …") and
+    may ask for the fix. Inside an Approve, which leaves every finding to the author, it asks
+    for nothing. It opens with "Two have bigger consequences than the others:" (or "One has…",
+    or for a review's only finding "The one finding has bigger consequences than it might
+    look:"), then gives each finding as its consequence in plain terms. It carries no
     preference ("I'd", "strongly consider", "recommend") and no timing ("before you
     merge"), because either one tells the author what to do when an approval leaves the
     choice to them.
@@ -1729,8 +1732,9 @@ On any answer other than "skip":
 - Dry-run it and read the output. It prints the exact payload that would be sent. Check that every
   body reads as intended and every `path`/`line` points where you meant; fix the file and dry-run
   again until it does. The dry run also notes any body that runs several sentences together in
-  one paragraph. Reread those and split off the point, unless the comment genuinely reads better
-  whole:
+  one paragraph, except a comment of 60 words or fewer, and any body over 80 words or comment over
+  60. Reread those and split off the point or cut what the author can see in the diff, unless the
+  text genuinely needs every word:
 
 ```bash
 uv run <skill-base-dir>/scripts/post_review.py <pr-number> <review.json> --repo <owner>/<repo> --dry-run
@@ -1792,6 +1796,14 @@ the author to take away: the question you're asking, or what you found. Then a b
 the reasoning and evidence. Someone skimming the review should get each comment's point from its
 first line alone. A comment that's a single sentence anyway needs no break. The review body works
 the same way: verdict and overall point first, detail after.
+
+**Keep each part short.** The body runs to about five sentences at most: the biggest consequence
+when there is one, the verdict, one credit sentence and one prior-reviews sentence, with any other
+part in one sentence. An
+inline comment is its point in one sentence, then at most two sentences of why, naming the file or
+function that shows it. Leave out what the author can see in the diff beside the comment. A comment
+is short enough when the author knows what to change and why after reading it once; cut words until
+it stops meeting that, then put the last one back.
 
 Asking something you already have a strong idea about is fine, as long as the question genuinely
 invites them into the reasoning: their intent, an edge case, a judgment call. What's not fine is
