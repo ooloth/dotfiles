@@ -282,6 +282,9 @@ guide the user to do the same whenever they leap to unsound conclusions or appea
 received wisdom and dogma rather than confirming the truth via principled deduction guided by
 new hands-on measurement and research.
 
+Prefer explicit state machines and pure decision functions over conditional guards spread across
+handlers, as `type-design.md` says, so the combinations nobody listed cannot happen.
+
 For example, if optimizing performance, think about the characteristics of the exact hardware
 the software runs on (e.g. the CPU), what the assembly output looks like given the current
 language, etc, then determine the theoretical maximum performance available given those facts.
