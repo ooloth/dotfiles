@@ -1,6 +1,6 @@
 ---
 name: review-code
-description: Standalone code review for any scope — PR number, branch, file paths, or current changes. Synthesizes intent, runs up to 13 parallel specialized agents (fewer for a Markdown-only diff), plus one that checks rule consistency when instruction files change, one that checks, when the base branch has moved since the fork, whether the PR still relies on what it changed and where the PR's edits land, one that checks whether merging another open PR that shares its files, or adds or deletes files beside its own in ways that could collide, would undo its edits or break the merged tree, one that checks that every assertion the change removes from the tests is still made or dropped for a stated reason, one that checks every claim the change's prose makes against the system it describes, one that checks that removed prose took nothing a reader needs, and one that runs a PR's own verification steps and the checks the PR's author would run, base against head, and presents a summary of what the change does, its approach scored against the other options, and actionable findings with a verdict. A dependency update (Dependabot, Renovate, any lockfile change) gets a check of each release it adopts instead. For PR scope, optionally posts the review to GitHub with inline comments.
+description: Standalone code review for any scope — PR number, branch, file paths, or current changes. Synthesizes intent, runs up to 13 parallel specialized agents (fewer for a Markdown-only diff), plus one that checks rule consistency when instruction files change, one that checks, when the base branch has moved since the fork, whether the PR still relies on what it changed and where the PR's edits land, one that checks whether merging another open PR that shares its files, or adds or deletes files beside its own in ways that could collide, would undo its edits or break the merged tree, one that checks that every assertion the change removes from the tests is still made or dropped for a stated reason, one that checks every claim the change's prose makes against the system it describes, one that asks whether each piece of prose the change writes could be a type, a name, a check or nothing instead, one that checks that removed prose took nothing a reader needs, and one that runs a PR's own verification steps and the checks the PR's author would run, base against head, and presents a summary of what the change does, its approach scored against the other options, and actionable findings with a verdict. A dependency update (Dependabot, Renovate, any lockfile change) gets a check of each release it adopts instead. For PR scope, optionally posts the review to GitHub with inline comments.
 argument-hint: '[pr number, branch name, file paths, or nothing for current branch]'
 allowed-tools: Bash Read Grep Glob Agent Write
 effort: high
@@ -324,8 +324,8 @@ prose-only diff has none of. Agent 14 runs when the diff touches an agent instru
 runs for PR scope when Step 1's `base_moved.py` exits 1, or exits 2 for a PR whose stored
 `mergeable` is `CONFLICTING`,
 Agent 16 runs when Step 1's `overlapping_prs.py` exits 1, Agent 17 runs when the diff removes
-a test or an assertion, Agent 18 runs when the diff adds or changes prose, Agent 19 runs when
-the diff removes prose, and Agent 20 runs for every PR scope that reaches this step.
+a test or an assertion, Agents 18 and 21 run when the diff adds or changes prose, Agent 19 runs
+when the diff removes prose, and Agent 20 runs for every PR scope that reaches this step.
 Together these are the standing agents. You may add more in the same fan-out when this particular
 change raises a question none of these prompts ask.
 
@@ -1012,8 +1012,8 @@ against the code beside them. When the diff changes prose in more than 5 files, 
 Agent 18s in the same fan-out, each with its own list of at most 5 of those files: on a replay with
 10 runbooks per agent, each run missed false claims the other found. Shares beyond the harness's
 limit on concurrent subagents wait and are resent as Step 3 describes, so a large docs PR takes
-longer rather than checking less. Agent 4 asks whether docs follow the code; this agent asks
-whether what the prose says is true.
+longer rather than checking less. Agent 4 asks whether docs follow the code, and Agent 21 whether
+the prose should exist at all; this agent asks whether what the prose says is true.
 
 ```
 Question: Is every factual claim the change's prose makes true at the head, against the code, config, deployment files, other repositories and tools it describes, and does every command, query and step it gives work as written?
@@ -1117,6 +1117,45 @@ For each issue: the step or claim as written | what you ran | what it printed, q
 
 ---
 
+### Agent 21: Prose to Code
+
+**Model:** Opus, because its usual answer is that the prose is fine, and prose that should have been
+a check, a name or nothing leaves no trace a later reader notices.
+
+Runs when the diff adds or changes prose, beside Agent 18. Agent 18 asks whether the prose is true;
+this agent asks whether it should exist. It runs as one agent over every changed file, never in
+shares, because a fact repeated in several files shows only to a reader who sees them all.
+
+```
+Question: For each comment, docstring and doc sentence the change writes, what is it for, and could a type, a name, an assertion, a test, a lint rule, a script, or the one file that already states it do that job instead?
+
+**Answer sentence by sentence first, then report every issue you would act on, most severe first, one or two lines each. List the sentences you judged worth keeping in one line each with why no check could carry them. If the change writes no prose, say so in one sentence and stop.**
+
+Context:
+[insert synthesized intent block]
+
+Changed files:
+[insert file list: every changed file]
+
+Instructions:
+1. Read `~/.agents/standards/README.md`, then from `~/.agents/standards/documentation.md` the Musts "Non-obvious code has a comment explaining why", "A doc or comment holds only what its source of truth cannot say" and "A doc or comment states what must hold, not how the code holds it today", and the Should "An invariant a machine could check is checked by a machine, not asserted in prose"; and `~/.agents/standards/type-design.md`. Prose is the last resort: nothing checks it, so each sentence is a claim someone keeps true by hand, and a reader reads all of it to find the part that matters.
+2. Run the diff command from Context. List every comment, docstring and doc sentence the change adds or edits, in every changed file, as `location | what it is for`.
+3. For each, find what could do its job instead:
+   - A rule the code must keep (a range, an order, a set of allowed values, a name that must match another file): a type, an assertion, a startup validation, a test, a lint rule, or a schema or policy check in CI.
+   - A warning not to change something: a test that fails when it changes.
+   - An explanation of what the code does or what a name means: a better name, a smaller function or a clearer structure, and then nothing.
+   - A fact stated elsewhere, in another changed or unchanged file, in the code or config itself, or in a tool's own documentation such as how a platform behaves in general: nothing here, or at most a pointer to the one place a reader acting on it looks first, usually the file that enforces it. Search the whole diff and the head for each fact. Copies count whether or not they agree yet.
+   - Evidence or verification output, such as what a log line shows when a step worked: the PR description.
+   - Steps a reader must run in order: a script or a task-runner target that runs them in that order.
+   - A plan, a ticket number or what a later change will do: the ticket, and the sentence says only what is true now or goes.
+4. A sentence stays only when none of these can carry it: a reason or tradeoff behind a choice, a rejected option, or a fact about a system outside the repo that a reader could not guess, with where to check it. What stays is as short as it can be, usually one line. Such a sentence stays even when a test is added beside it: a test pins what the code does, never why another option lost or what an outside system does.
+5. A fix names the mechanism, the file it goes in and what it checks or asserts, and deletes the prose. Never propose a fix that adds prose where a check could carry the point. Where the repository has no place to run a check, such as no CI, say so and propose the smallest one.
+
+For each issue: file:line | the sentence | what it is for | what carries it instead (mechanism, file, what it checks), or "shorten" with the shorter text. Then each kept sentence in one line with why no check could carry it.
+```
+
+---
+
 ## Step 3.5: Verify before presenting
 
 Before writing a single line of output, audit the agent findings for claims that assert specific
@@ -1156,6 +1195,14 @@ author is the user.
 - Merge duplicate findings — when multiple agents flag the same issue, keep the most precise version
   with the highest tier any of them reported, and note the convergence. When their provenance
   labels differ, run the provenance check yourself and keep the label it gives.
+- When the merged findings propose different fixes, keep the one that deletes text, points at one
+  place or adds a check over one that writes the same text in several places, unless only the
+  added text closes the finding. A statement that a rule requires to be complete, such as who can
+  reach a resource, is made complete once, in the file that enforces it, and every other place
+  points there.
+- A finding whose fix adds prose is checked the same way: when a type, a name, an assertion, a
+  test, a lint rule, a script or a pointer to the one place that already says it could carry the
+  point, the fix becomes that.
 - Drop findings you cannot verify and that are speculative rather than grounded in the diff, and
   list each one under **Dropped** in Step 4. A claim you could not run is not speculative: it is a
   `?` row, as the paragraph above says.
@@ -1286,7 +1333,7 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
   Agent 15 not launched because the Base moved line lists no commit and no conflict, an Agent 16
   not launched because the Overlapping open PRs line says "none", an Agent 15 or 16 not launched
   because the scope is not a PR, and an Agent 17 not launched because the diff
-  removes no test or assertion, an Agent 18 not launched because the diff adds or changes no prose,
+  removes no test or assertion, an Agent 18 or 21 not launched because the diff adds or changes no prose,
   an Agent 19 not launched because it removes none, and an Agent 20 not launched because the scope
   is not a PR, or because Step 1a replaced Steps 2 to 3.5.
 
@@ -1522,8 +1569,8 @@ On any answer other than "skip":
       every file in the full PR diff is Markdown, Agent 14 applies when the full PR
       diff touches an agent instruction file, Agent 15 when Step 3 says it runs, Agent 16
       when `overlapping_prs.py` exits 1, Agent 17 when the full PR diff removes a test or an
-      assertion, Agent 18 when it adds or changes prose, Agent 19 when it removes prose, Agent 20
-      for every PR) and any
+      assertion, Agents 18 and 21 when it adds or changes prose, Agent 19 when it removes prose,
+      Agent 20 for every PR) and any
       added ones over the whole PR diff, as Step 3
       always does.
     - **Exit 1 (the PR's own changes differ):** run Steps 2 to 4 again on the new head with every
@@ -1531,8 +1578,8 @@ On any answer other than "skip":
       diff is Markdown, Agent 14 applies when the full PR diff touches an agent
       instruction file, Agent 15 when Step 3 says it runs, Agent 16 when
       `overlapping_prs.py` exits 1, Agent 17 when the full PR diff removes a test or an assertion,
-      Agent 18 when it adds or changes prose, Agent 19 when it removes prose, Agent 20 for every
-      PR)
+      Agents 18 and 21 when it adds or changes prose, Agent 19 when it removes prose, Agent 20 for
+      every PR)
       and any added ones. Give them the
       lines the script printed as
       the change to review, and the full PR diff for context. As Step 3 says, they get nothing
