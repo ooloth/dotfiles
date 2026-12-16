@@ -152,6 +152,15 @@ reasoning. A decision recorded only as a record binds only the people who
 think to open it, and one restated in full in several places drifts into
 versions that disagree.
 
+**A project's domain terms are defined in one glossary its agent context file points to.**
+A term a reader would misread, misname or confuse with a neighbour is defined once, with what it
+means, the code that decides it and the words not to use, so code, docs, tickets and reviews name
+each concept one way. The agent context file points to the glossary, because a page no session is
+sent to is read only by people who already know the term. Each entry names the code that decides
+the details rather than restating its rules, so a change to those rules needs no edit to the
+glossary, and a check fails when the glossary cites a file or name that no longer exists, so a
+rename cannot leave it pointing at nothing.
+
 **A procedure that changes data gives the statement to run.**
 A step that asks the reader to update or delete rows names the exact
 statement, the count it should report, and a guard count that uses the same
