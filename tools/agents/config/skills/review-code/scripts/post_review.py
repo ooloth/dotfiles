@@ -158,7 +158,7 @@ def is_unbroken(body: str) -> bool:
 
 
 # Limits the user set so an author reads a review in one pass rather than skimming it.
-MAX_BODY_WORDS = 80
+MAX_BODY_WORDS = 60
 MAX_COMMENT_WORDS = 60
 LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+\S", re.MULTILINE)
 

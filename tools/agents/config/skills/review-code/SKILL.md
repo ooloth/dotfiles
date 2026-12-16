@@ -1621,8 +1621,10 @@ On any answer other than "skip":
   the bot paragraph above says, and under `rethink`, where the event follows the approach finding
   alone, as What each Approach verdict does says; approve → APPROVE; request-changes →
   REQUEST_CHANGES; comment → COMMENT
-- Write the review body in this shape, each part only when it has something to say (see the
-  audience and tone guidance below):
+- Write the review body as one short paragraph, usually two or three sentences. A person's review
+  body is often a single line; this one adds only what the inline comments cannot carry, so it
+  never reads as a surprisingly long block. Each part below is a clause or a sentence in it, only
+  when it has something to say (see the audience and tone guidance below):
   - **What matters most:** when one finding's harm stands out, by what a person would notice going
     wrong (data that ends up wrong without anyone noticing, a security exposure, a test that fails
     intermittently, errors users or alerts will hit), the body opens with it, whatever its label. A
@@ -1635,11 +1637,12 @@ On any answer other than "skip":
       the one whose answer matters most first, rather than telling the author what to change.
     - **Request Changes:** what has to change before it merges.
     - **Handled as `rethink`:** the rework, and nothing else from the findings.
-  - **Credit:** one sentence crediting a specific choice the author made, drawn from Looks Good, by
-    its effect on a person (a reader, a user, the next developer) rather than by a quality word
-    such as "honest", "clean" or "solid". When the Approach verdict is `sound` and Decided by names
-    an option the author's beat, the credit names why: the property it meets that an alternative a
-    reader might reach for does not. A bot made no choice to credit, so its PR gets none.
+  - **Credit:** when a choice earns it, a clause or a sentence crediting a specific choice the
+    author made, drawn from Looks Good, by its effect on a person (a reader, a user, the next
+    developer) rather than by a quality word such as "honest", "clean" or "solid". When the Approach
+    verdict is `sound` and Decided by names an option the author's beat, the credit names why: the
+    property it meets that an alternative a reader might reach for does not. A bot made no choice to
+    credit, so its PR gets none.
   - **The approach:** when Step 4 judged the approach and its verdict is not `sound`, the
     properties that decided it and the option that wins, in plain sentences for the author as the
     tone guidance below says. Under `better option exists` it is an option for later, not a
@@ -1664,12 +1667,11 @@ On any answer other than "skip":
     it is, what to do and where you saw it, in one or two sentences. The bullets carry no labels;
     whether the gap was already there is not the author's concern. A finding earns a bullet only
     when it meets the severity bar in Step 4, fits the PR and is worth the author's time.
-  - **Prior reviews:** one full sentence with a subject ("I agree with Rex on…"), never a fragment
-    that starts with a verb ("Agree with…"), naming each earlier reviewer by the `refer_as` value
-    the fetch helper printed for it, saying which of its points you agree with, dispute or
-    answered, each named in a few words. Never restate their points, and leave out the ones you
-    did not check. When a `refer_as` value reads `UNKNOWN`, ask the user what to call that
-    reviewer before drafting.
+  - **Prior reviews:** a clause or a sentence with a subject, never a fragment that starts with a
+    verb, naming each earlier reviewer by the `refer_as` value the fetch helper printed for it,
+    saying which of its points you agree with, dispute or answered, each named in a few words. Never
+    restate their points, and leave out the ones you did not check. When a `refer_as` value reads
+    `UNKNOWN`, ask the user what to call that reviewer before drafting.
 
   Evidence for a finding in the diff goes in its inline comment, not the body, except on a bot's
   PR. When the verdict is handled as `rethink`, the body holds only the verdict and credit (the
@@ -1757,13 +1759,11 @@ review.
 
 **Credit what's good.** Naming a choice the author got right is part of the review, not padding: it
 tells them what to keep doing, and it shows the findings come from someone who read the work
-closely. Credit the choice as something they did, addressed to them ("Nice call having both
-transports share one MIME builder. It's why the recipient gate is easy to trust."), rather than
-grading the result ("The shape is right.", "This was the right call."). The example shows the
-register, not an opener to reuse: "Nice call" in every review is as much a tell as "Want to..." in
-every comment. Credit the work, never the person's traits. The default is the one sentence in the
-review body. An inline comment that only credits a line is fine at most once per review, when that
-line is itself the thing worth crediting.
+closely. Credit the choice as something they did, addressed to them, and say what it makes possible,
+rather than grading the result ("The shape is right.", "This was the right call."). Credit the work,
+never the person's traits. The credit in the body is a clause or a sentence at most. An inline
+comment that only credits a line is fine at most once per review, when that line is itself the thing
+worth crediting.
 
 Before posting a batch, also look for the one or two findings where the author got part of it
 right, such as a guard that is the right idea but untested, or a fix aimed at the right place but
@@ -1782,12 +1782,12 @@ first line alone. A comment that's a single sentence anyway, or within the dry r
 needs no break. The review body works the same way: what matters most first, then the verdict,
 then detail.
 
-**Keep each part short.** Each part of the body is as short as it can be, usually one or two
-sentences, and the dry run notes a body or comment over its word limit. An inline comment is its
-point in one sentence, then at most two sentences of why, naming the file or function that shows
-it. Leave out what the author can see in the diff beside the comment. A body or comment is short
-enough when the author knows what to change and why after reading it once; cut words until it stops
-meeting that, then put the last one back.
+**Keep each part short.** The body is the short paragraph the shape above describes, and the dry run
+notes a body or comment over its word limit. An inline comment is its point in one sentence, then at
+most two sentences of why, naming the file or function that shows it. Leave out what the author can
+see in the diff beside the comment. A body or comment is short enough when the author knows what to
+change and why after reading it once; cut words until it stops meeting that, then put the last one
+back.
 
 Asking something you already have a strong idea about is fine, as long as the question genuinely
 invites them into the reasoning: their intent, an edge case, a judgment call. What's not fine is

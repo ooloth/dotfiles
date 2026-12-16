@@ -283,8 +283,8 @@ def test_dry_run_lets_a_short_comment_keep_two_sentences_in_one_paragraph(h: Har
     assert SENTENCES_NOTE not in result.stderr
 
 
-@pytest.mark.parametrize(("n", "noted"), [(80, False), (81, True)])
-def test_dry_run_notes_a_review_body_over_80_words(h: Harness, n: int, noted: bool) -> None:
+@pytest.mark.parametrize(("n", "noted"), [(60, False), (61, True)])
+def test_dry_run_notes_a_review_body_over_60_words(h: Harness, n: int, noted: bool) -> None:
     result = h.run("7", str(h.write_review(review(body=words(n)))), "--repo", REPO, "--dry-run")
     assert result.returncode == 0, result.stderr
     assert (f"body runs to {n} {LENGTH_NOTE}" in result.stderr) is noted
@@ -310,7 +310,7 @@ def test_dry_run_notes_a_comment_over_60_words(h: Harness, n: int, noted: bool) 
 def test_dry_run_leaves_a_bulleted_check_list_out_of_the_body_length(h: Harness) -> None:
     # A dependency update's approval lists one bullet per check, which the reader scans, not reads.
     checks = "\n".join(f"{marker} {words(10)}" for marker in ("-", "*", "+", "1.", "2."))
-    body = f"{words(70)}\n\n{checks}"
+    body = f"{words(50)}\n\n{checks}"
     result = h.run("7", str(h.write_review(review(body=body))), "--repo", REPO, "--dry-run")
     assert result.returncode == 0, result.stderr
     assert "body runs to" not in result.stderr
