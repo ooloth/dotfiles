@@ -553,6 +553,27 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
 - If end-to-end execution is truly impossible, tell the user why and describe what they can do and
   what they should look for. Don't just silently skip validation.
 
+## Work in a Worktree of Your Own
+
+Before the first edit of a change to a repo, put the session in a worktree that only it uses,
+whether the repo ships through PRs or commits straight to its default branch. Several sessions
+often work in one repo at once, and a session in the shared checkout can switch its branch, or
+commit, under the others, so a commit lands on the wrong branch or picks up another session's files.
+A session that something else already put in a worktree of its own, such as one hub or Orca opened
+outside `.claude/worktrees/`, stays there. Otherwise, from the repo, run
+`git check-ignore -q .claude/worktrees/x`, and when it fails, add `/.claude/worktrees/` to the file
+`git rev-parse --git-path info/exclude` prints. Then run
+`git worktree add .claude/worktrees/<ticket> -b <branch> origin/<default>`, and move the session
+into that worktree with `EnterWorktree`, passing its path, so the session works from the worktree
+and never from the shared checkout. Claude Code enters a path under `.claude/worktrees/` without
+asking and asks before entering any other. A repo whose own instructions say how to prepare a new
+checkout, such as linking private modules, is prepared that way before its first build. A worktree
+that only runs a check against some commit, such as a review's base and head, stays in a
+`mktemp -d` folder and is never entered, because none of the session's work is in it.
+
+In a repo that commits straight to its default branch, the branch reaches it by the merge "What a
+Commit Signal Covers" describes.
+
 ## What a Commit Signal Covers
 
 This section governs every commit in a repo that commits straight to its default branch, such as
@@ -593,16 +614,8 @@ moved. Never rebase the branch onto the default branch to land it, for the reaso
 
 In a repo that ships through PRs, I review code at the draft PR, not at each commit. A repo ships
 through PRs unless its own instructions say work is committed straight to the default branch. Start
-the work on a feature branch, in a worktree of its own under the repo's `.claude/worktrees/`. From
-the repo, run `git check-ignore -q .claude/worktrees/x`, and when it fails, add
-`/.claude/worktrees/` to the file `git rev-parse --git-path info/exclude` prints. Then run
-`git worktree add .claude/worktrees/<ticket> -b <branch> origin/<default>`. Another session can
-switch a shared checkout's branch at any time, and your next commit then lands on its branch. Then
-move the session into that worktree with `EnterWorktree`, passing its path, so the session works
-from the worktree and never from the shared checkout. Claude Code enters a path under
-`.claude/worktrees/` without asking and asks before entering any other. A worktree that only runs a
-check against some commit, such as a review's base and head, stays in a `mktemp -d` folder and is
-never entered, because none of the session's work is in it. A review that goes on to fix what it
+the work on a feature branch, in a worktree as "Work in a Worktree of Your Own" says. A review that
+goes on to fix what it
 found makes those fixes, while the PR is open, in a worktree of the PR's branch under
 `.claude/worktrees/`, entered like any other work, unless it was opened in a worktree of its own, as
 `use-orca` opens one, where it makes them there. Once I approve a task's approach and design, carry
