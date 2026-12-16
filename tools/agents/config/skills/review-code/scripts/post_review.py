@@ -183,10 +183,14 @@ def unbroken_bodies(review: Review) -> tuple[str, ...]:
     return tuple(found)
 
 
-def long_bodies(review: Review) -> tuple[tuple[str, int, int], ...]:
-    """Each body over its length limit, with its word count and the limit. Advice only."""
+def long_bodies(review: Review, pull_request: PullRequest) -> tuple[tuple[str, int, int], ...]:
+    """Each body over its length limit, with its word count and the limit. Advice only.
+
+    A bot's PR takes no inline comments, so its body carries every finding's evidence and has no
+    limit.
+    """
     found = []
-    if (n := word_count(review.body)) > MAX_BODY_WORDS:
+    if not pull_request.opened_by_bot and (n := word_count(review.body)) > MAX_BODY_WORDS:
         found.append(("body", n, MAX_BODY_WORDS))
     for i, c in enumerate(review.comments):
         if (n := word_count(c.body)) > MAX_COMMENT_WORDS:
@@ -478,7 +482,7 @@ def main() -> None:
                 "Reread it, and split off its point unless it reads better whole.",
                 file=sys.stderr,
             )
-        for where, n, limit in long_bodies(review):
+        for where, n, limit in long_bodies(review, pull_request):
             print(
                 f"note: {where} runs to {n} words, over the {limit}-word limit. "
                 "Cut what the author can see in the diff, unless every word is needed.",

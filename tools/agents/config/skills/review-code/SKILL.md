@@ -1441,8 +1441,8 @@ change missing counts, because it is this change's own incompleteness. A `[prove
 the verdict a `should` would.
 
 When the user chooses Approve while findings are labelled `must`, the posted review calls
-none of them required. Each one either meets the bar for the consequences callout in Step 5
-or appears as an ordinary finding.
+none of them required. Each one either is the finding that opens the body in Step 5 or appears
+as an ordinary finding.
 
 ## Step 5: Post review (PR scope only)
 
@@ -1480,8 +1480,8 @@ made.
 Otherwise, if a bot opened the PR (`author.is_bot`, such as Dependabot or Renovate), nobody will
 act on posted findings: a bot cannot read a review or push a fix. A bot's PR never gets Request
 Changes or inline comments, and `post_review.py` refuses both. Its body gives the verdict without
-a credit sentence, carries each finding's evidence itself, and leaves out the consequences
-callout, which addresses an author.
+a credit sentence, carries each finding's evidence itself, and opens with no consequence, which
+addresses an author.
 
 - **When the user can push to the repo** (`viewerPermission` is `ADMIN`, `MAINTAIN` or `WRITE`) and
   there are findings, ask which to fix on the PR's branch, or the rethink choice when the Approach
@@ -1623,23 +1623,23 @@ On any answer other than "skip":
   REQUEST_CHANGES; comment → COMMENT
 - Write the review body in this shape, each part only when it has something to say (see the
   audience and tone guidance below):
-  - **Verdict and credit:** the verdict as a teammate would say it out loud, in terms of what the
-    author needs to do next ("Nothing here needs to change", "One thing needs fixing before this
-    merges"), never the review's event name ("approve", "request changes", "comment"). Then one
-    sentence crediting a specific choice the author made, drawn from Looks Good, by its effect on a
-    person (a reader, a user, the next developer) rather than by a quality word such as "honest",
-    "clean" or "solid". When the Approach verdict is `sound` and Decided by names an option the
-    author's beat, the credit names why: the property it meets that an alternative a reader might
-    reach for does not ("Doing the check in `run()` rather than at import keeps tests free of the
-    variable"). When the verdict is handled as `rethink`, it asks for the rework and nothing else,
-    in place of the sentences below about the other findings, which this body does not carry.
-    Otherwise, under Request Changes, the verdict asks for the `must` findings directly and says in
-    a clause that the others are optional. Under Approve or Comment with findings, it says the
-    findings are the author's to pick from, the way a person says it out loud: "Up to you which of
-    these you pick up", "Take or leave any of these", "None of these need to hold this up". Use one
-    of these or something as short and plain; never "at your discretion", "non-blocking", "entirely
-    your call" or "optional suggestions". A bot made no choice to credit, so its PR gets the verdict
-    alone.
+  - **What matters most:** when one finding's harm stands out, by what a person would notice going
+    wrong (data that ends up wrong without anyone noticing, a security exposure, a test that fails
+    intermittently, errors users or alerts will hit), the body opens with it, whatever its label. A
+    question can be that finding. Ordering by label instead reads a missing log line as more urgent
+    than a bug users will hit. On an Approve it is said as a consequence and asks for nothing.
+  - **Verdict:** what the review means for the author, said the way a teammate would say it out
+    loud, in words that fit this review, never the event's name:
+    - **Approve:** it can merge as it is, and every comment is theirs to take or leave.
+    - **Comment:** you are not approving yet because you have questions. Ask them with curiosity,
+      the one whose answer matters most first, rather than telling the author what to change.
+    - **Request Changes:** what has to change before it merges.
+    - **Handled as `rethink`:** the rework, and nothing else from the findings.
+  - **Credit:** one sentence crediting a specific choice the author made, drawn from Looks Good, by
+    its effect on a person (a reader, a user, the next developer) rather than by a quality word
+    such as "honest", "clean" or "solid". When the Approach verdict is `sound` and Decided by names
+    an option the author's beat, the credit names why: the property it meets that an alternative a
+    reader might reach for does not. A bot made no choice to credit, so its PR gets none.
   - **The approach:** when Step 4 judged the approach and its verdict is not `sound`, the
     properties that decided it and the option that wins, in plain sentences for the author as the
     tone guidance below says. Under `better option exists` it is an option for later, not a
@@ -1659,26 +1659,6 @@ On any answer other than "skip":
     list, one sentence names each fix commit pushed to the PR and what it resolves. A reader
     deciding whether to trust the approval needs these, and `post_review.py --dry-run` notes an
     approval of a dependency update that lists none.
-  - **Consequences to know about, under every verdict but `rethink`:** it points out the
-    findings whose harm would be easy to miss: data that ends up wrong without anyone noticing,
-    a security exposure, a test that fails intermittently, or a failure in production that the
-    change's own description says won't happen, such as errors users or alerts will hit once it
-    merges. A finding's label does not decide it: an open question can be the one with the
-    biggest consequences, and a `?` row whose answer would make it a `must` counts when its harm
-    reaches users or their data. Include it whenever at least one finding is like
-    that, even when it is the review's only finding, since an inline comment alone is easy
-    to read as one more nit. A review whose findings are all ordinary has no callout,
-    however many findings it has, and the most severe of them is not promoted into one.
-    Under Request Changes or Comment it opens the body, ahead of the verdict's list of `must`
-    findings, because a body ordered by label reads a missing log line as more urgent than a
-    bug users will hit. There it opens with the consequence itself ("The biggest one: …") and
-    may ask for the fix. Inside an Approve, which leaves every finding to the author, it asks
-    for nothing. It opens with "Two have bigger consequences than the others:" (or "One has…",
-    or for a review's only finding "The one finding has bigger consequences than it might
-    look:"), then gives each finding as its consequence in plain terms. It carries no
-    preference ("I'd", "strongly consider", "recommend") and no timing ("before you
-    merge"), because either one tells the author what to do when an approval leaves the
-    choice to them.
   - **Other code affected by these changes:** one bold `**Other code affected by these changes**`
     line, then one bullet per finding outside the diff: a bold lead naming the problem, then where
     it is, what to do and where you saw it, in one or two sentences. The bullets carry no labels;
@@ -1731,19 +1711,21 @@ On any answer other than "skip":
 
 - Dry-run it and read the output. It prints the exact payload that would be sent. Check that every
   body reads as intended and every `path`/`line` points where you meant; fix the file and dry-run
-  again until it does. The dry run also notes any body that runs several sentences together in
-  one paragraph, except a comment of 60 words or fewer, and any body over 80 words or comment over
-  60. Reread those and split off the point or cut what the author can see in the diff, unless the
-  text genuinely needs every word:
+  again until it does. The dry run also notes the review body or a comment over its word limit,
+  which the note names, and any text that runs several sentences together in one paragraph, except
+  a comment within its limit. A bot's PR has no body limit, because its body carries every
+  finding's evidence, and a body handled as `rethink` may run over, because it carries the reasons
+  alone. Reread those and split off the point or cut what the author can see in the diff, unless
+  the text genuinely needs every word:
 
 ```bash
 uv run <skill-base-dir>/scripts/post_review.py <pr-number> <review.json> --repo <owner>/<repo> --dry-run
 ```
 
-- Only once the dry run is clean, show the user the drafts to approve, taken from its payload:
-  each body exactly as it will be posted, line breaks included (one blockquote per comment works),
-  so approving the words also approves the shape. Their approval is the last change to the
-  wording. A fix after it is a new draft that needs approving again.
+- Only once each dry-run note is fixed or knowingly kept, show the user the drafts to approve, taken
+  from its payload: each body exactly as it will be posted, line breaks included (one blockquote per
+  comment works), so approving the words also approves the shape. Their approval is the last change
+  to the wording. A fix after it is a new draft that needs approving again.
 - Post it by running the same command without `--dry-run`. `--repo` is required, so the review
   cannot land on a same-numbered PR in whatever repo the shell is in.
 - **After posting, offer tickets only for gaps the author cannot fix in this PR:** one that needs
@@ -1767,9 +1749,11 @@ was generated rather than typed by a person.
 **Write like the user talks.** Where the user has given their own wording for part of a review, use
 it as written rather than improvising a variant. Elsewhere, aim for the way they phrase things in
 conversation: plain, direct, and in full sentences. Speak to the author as "you", and leave out
-their name and handle. The body and the comments are obviously replies to the PR's author, so a
-name reads as formal. Use a handle only when a notification or telling people apart is wanted,
-such as for another reviewer.
+their name and handle. The body and the comments are obviously replies to the PR's author, so a name
+reads as formal. Use a handle only when a notification or telling people apart is wanted, such as
+for another reviewer. No part of the body or a comment has a fixed opener or a stock clause. A
+phrase that appears in every review reads as a template, so each part is said in words that fit this
+review.
 
 **Credit what's good.** Naming a choice the author got right is part of the review, not padding: it
 tells them what to keep doing, and it shows the findings come from someone who read the work
@@ -1794,16 +1778,16 @@ large.
 Structure: make the point of the comment stand out. Its first paragraph is the one thing you want
 the author to take away: the question you're asking, or what you found. Then a blank line, then
 the reasoning and evidence. Someone skimming the review should get each comment's point from its
-first line alone. A comment that's a single sentence anyway needs no break. The review body works
-the same way: verdict and overall point first, detail after.
+first line alone. A comment that's a single sentence anyway, or within the dry run's length limit,
+needs no break. The review body works the same way: what matters most first, then the verdict,
+then detail.
 
-**Keep each part short.** The body runs to about five sentences at most: the biggest consequence
-when there is one, the verdict, one credit sentence and one prior-reviews sentence, with any other
-part in one sentence. An
-inline comment is its point in one sentence, then at most two sentences of why, naming the file or
-function that shows it. Leave out what the author can see in the diff beside the comment. A comment
-is short enough when the author knows what to change and why after reading it once; cut words until
-it stops meeting that, then put the last one back.
+**Keep each part short.** Each part of the body is as short as it can be, usually one or two
+sentences, and the dry run notes a body or comment over its word limit. An inline comment is its
+point in one sentence, then at most two sentences of why, naming the file or function that shows
+it. Leave out what the author can see in the diff beside the comment. A body or comment is short
+enough when the author knows what to change and why after reading it once; cut words until it stops
+meeting that, then put the last one back.
 
 Asking something you already have a strong idea about is fine, as long as the question genuinely
 invites them into the reasoning: their intent, an edge case, a judgment call. What's not fine is
@@ -1852,11 +1836,6 @@ some rotation still reads as generated). Use your own words each time, the way y
 it out loud to the person sitting next to you. The goal is a batch that reads like one attentive
 person moved down the file making distinct, differently-voiced observations, not like a template
 applied four times or a fixed phrasebook applied on rotation.
-
-The verdict and credit sentences are worded for this review, so an author on their tenth review
-doesn't read the same sentence ten times. The clause saying the findings are the author's to pick
-from may repeat one of the examples above word for word: plain and repeated reads better than
-varied and stilted.
 
 Use a quick example when it makes the impact click. When
 a code snippet or a suggested fix would make the ask concrete, include it directly in the

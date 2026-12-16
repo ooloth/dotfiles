@@ -290,6 +290,15 @@ def test_dry_run_notes_a_review_body_over_80_words(h: Harness, n: int, noted: bo
     assert (f"body runs to {n} {LENGTH_NOTE}" in result.stderr) is noted
 
 
+def test_dry_run_lets_a_bot_prs_body_run_long(h: Harness) -> None:
+    # A bot's PR takes no inline comments, so its body carries every finding's evidence.
+    h.pr_is(BOT_BUMP)
+    rev = review(body=words(200), comments=[])
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    assert result.returncode == 0, result.stderr
+    assert "body runs to" not in result.stderr
+
+
 @pytest.mark.parametrize(("n", "noted"), [(60, False), (61, True)])
 def test_dry_run_notes_a_comment_over_60_words(h: Harness, n: int, noted: bool) -> None:
     rev = review(comments=[comment(body=words(n), line=81)])
@@ -369,7 +378,7 @@ def test_dry_run_notes_an_approval_comment_that_says_must(h: Harness) -> None:
     [
         # An inline comment may say what the reviewer would pick.
         review(event="APPROVE", body="", comments=[comment(body="I'd go with the lock here.")]),
-        # The consequences callout, and "non-blocking", ask for nothing.
+        # An approval's opening consequence, and "non-blocking", ask for nothing.
         review(
             event="APPROVE",
             body="Two have bigger consequences than the others: one non-blocking race.",
