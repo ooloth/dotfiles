@@ -1,6 +1,6 @@
 ---
 name: next
-description: Recommend what to work on next in the current repo, ranked by cost of delay against size. TRIGGER at the start of a session, or when the user asks what to work on next and you are not already partway through something. When the user names a goal to reach, use `prioritize` instead.
+description: Recommend what to work on next in the current repo, ranked by cost of delay against size. TRIGGER at the start of a session, or when the user asks what to work on next and you are not already partway through something. When the user names a goal, an epic or a backlog to rank, use `prioritize` instead.
 ---
 
 Recommend one to three things to work on next, say why, and stop. The user decides. Recommending
@@ -9,11 +9,14 @@ decision records, is skipped, and the report says so.
 
 ## Cost of delay against size decides
 
-Every item is ranked by the rule in `~/.agents/standards/prioritization.md`: cost of delay judged
-against size, with harm that is happening now outranking size. Read it before ranking.
+Every item is ranked by the rule in `~/.agents/standards/prioritization.md`, the same rule
+`prioritize` applies: cost of delay judged against size, with harm that is happening now ranked by
+what its delay costs rather than by its kind. Read it before ranking. This skill differs from
+`prioritize` only in focus: it looks at the current repo, recommends one to three items, and uses
+kind as a first guess at the order.
 
-Each kind of work has a cost of delay that behaves predictably, which is why kind sets the default
-order below:
+Each kind of work has a cost of delay that often behaves predictably, which is why kind gives the
+first guess below:
 
 - **Work in flight** costs developers every day it waits: context is lost, branches go stale, and
   conflicts accumulate, while nothing it was meant to deliver reaches anyone.
@@ -25,10 +28,9 @@ order below:
 - **New features** cost users the workaround they use each day without them.
 - **Questions** cost nothing on their own. They carry the cost of delay of the work they block.
 
-Kind is the default, and cost of delay against size is the rule it stands in for. An item moves
-across a kind boundary only when you can say in one sentence why its cost of delay breaks the
-default, or why it is much smaller than an item of comparable cost of delay in the kind above, and
-that sentence goes in the report.
+Kind is only a first guess, and cost of delay against size is the rule. Each recommended item's
+rank rests on its own cost of delay against size, and where that moves it away from its kind's
+place, the report gives the sentence that moved it.
 
 ## The repo's docs come first
 
@@ -52,8 +54,8 @@ Find each source; none is assumed.
 - **Open questions:** a folder such as `docs/questions/`, one file per question.
 - **TODO and FIXME comments**, only when the repo has no tracker.
 
-When the sources are unclear, such as two trackers that both look current, name them and ask which
-to use before ranking.
+When the sources are unclear, such as two trackers that both look current, rank from the one that
+looks current, name both in the report, and ask which to use.
 
 Kind comes from labels. Where a repo's labels are not `bug`, `feature` and `maintenance`, map them
 to those kinds and state the mapping in the report.
@@ -65,15 +67,18 @@ priority.
 
 ## Default order
 
-Anything causing serious harm now, as the standard defines it, ranks first whatever its kind. The
-rest follows this order:
+Harm happening now ranks first where what its delay costs is greater than what the other work would
+deliver, as the standard's Must on harm describes. The first guess for the rest is this order:
 
 1. **Work in flight:** uncommitted changes, unpushed commits, a branch other than the default, or
-   an open PR.
+   an open PR. It leads work of comparable cost of delay, as the standard's Should on work in
+   flight says, not all work.
 2. **Bugs**, by how often each one hits and how bad it is when it does, wherever they sit.
 3. **Started features:** a milestone, epic or parent issue with some of its issues closed. Read its
    plan of record, which usually lives in the parent's comments rather than its body, then judge
-   which item comes next from that plan, its `blockedBy` links and the current state of the code.
+   which item comes next from that plan, its `blockedBy` links and the current state of the code,
+   ranking its remaining steps as the standard ranks a path toward a goal: by when each can start
+   on the path to the feature's first milestone.
    That item need not be an issue yet: where the repo's docs plan work that has no issue, such as
    a milestone slice, the planned step ranks here too. Between started features, cost of delay
    against size decides.

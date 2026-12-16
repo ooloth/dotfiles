@@ -13,7 +13,8 @@ The sources of tracked work are the ones `next` lists under "Where work lives" i
 when the project has a tracker, because this skill covers the whole backlog.
 
 The ranking rule is the one the `next` skill uses, in [../next/SKILL.md](../next/SKILL.md): cost of
-delay against size decides, kind sets the default order, and the repo's own docs come first. Read
+delay against size decides, kind gives a first guess at the order, and the repo's own docs come
+first. Read
 that file before Phase 1, and follow its notes on each tracker, such as invoking the matching
 `use-*` skill and passing `--limit` to every list. This skill applies the rule to every item
 instead of the top few, so the checks `next` runs only on its candidates run here on every item.
@@ -21,14 +22,14 @@ instead of the top few, so the checks `next` runs only on its candidates run her
 
 ## Your task
 
-### Phase 1: Confirm what work items to consider
+### Phase 1: Find what work items to consider
 
 1. If the user specified what issue source they want you to focus on, this phase is done
 2. If the user did not specify where potential work items can be found, search for each of the
    potential sources mentioned above, giving any subagent one named source to search
-3. Confirm with the user which sources you found and whether they should all be included in your
-   analysis
-4. Wait for the user's response
+3. Include every source that looks current, and name each one in the report, so the user can
+   drop any that should not count. Where two sources look equally current, include both and say
+   so
 
 ### Phase 2: Understand all work items
 

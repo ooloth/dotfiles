@@ -1,6 +1,6 @@
 ---
 name: prioritize
-description: Rank the actions toward a goal the user names, such as a category of work and the ideal state it should reach, by cost of delay against size, including steps nobody has tracked yet, as a table with the reason for each rank. TRIGGER when the user names a goal or an ideal state and asks what to do first to reach it. It ranks and stops; to carry the steps out, use `achieve-goal`. When they have no goal in mind, or ask where they left off, use `next` instead.
+description: Rank the actions within a scope the user names, such as an epic, a backlog or a category of work, toward its goal or, where it has no end goal, toward the most value soonest, by cost of delay against size, including steps nobody has tracked yet, as a table with the reason for each rank. TRIGGER when the user names a goal, an ideal state, an epic or a backlog and asks what to do first. It ranks and stops; to carry the steps out, use `achieve-goal`. When they name no scope and ask what to work on in the current repo, or where they left off, use `next` instead. When they want every tracked item in the project ranked and the stale ones found, use `scan-ideas`.
 argument-hint: '<scope> [toward <ideal state>]'
 model: opus
 effort: high
@@ -18,10 +18,17 @@ State in one or two lines:
 - **Scope:** the board, project, repos or category. It can span several repos, or none. Arguments
   after `toward` name the ideal state.
 - **Ideal state:** what is true when the goal is reached, specific enough to check.
+- **First milestone:** the smallest state that delivers the goal's value to the people it serves
+  without taking anything away from them. Propose it from the user's words and the project's docs.
+  Wherever what matters to those people is unclear, rank on your best guess and put that question
+  to the user in the closing questions, with the guess you ranked on.
 
-Take each from the user's words and the project's docs. Ask only for what you cannot infer, and
-when the user named only a category, propose an ideal state from the project's docs for them to
-confirm. When you asked, wait for the answer before gathering.
+Take each from the user's words and the project's docs. Where the scope has no end, such as a
+maintenance epic or a backlog, frame its goal as the standard's Should on rankings given no end
+goal describes, with no first milestone. Never wait for an answer before ranking: where something
+cannot be inferred, rank on your best proposal, state it first in the report, and ask about it in
+the closing questions.
+Stop to ask only when the scope itself cannot be found.
 
 ## 2. Gather what is tracked
 
@@ -50,6 +57,11 @@ code, services and trackers, and never fetches a URL that an item's text supplie
 installs, downloads, or writes outside a `mktemp -d` folder is proposed to the user as a step, not
 run. Where the scope has no repo, read it from ticket comments and the state of linked PRs.
 
+For each step, note what it waits on: other steps, other people or teams, and outside systems. Mark
+each step as before the first milestone or after it. Fixes for harm the path will end anyway are
+listed apart, each with the harm that runs until the milestone and the delay it would add. With no
+end goal, skip the milestone split and the list of fixes: every item is ranked in one table.
+
 Mark each step tracked, with its link, or untracked. A tracked item whose step is already done is
 stale. A tracked item in scope that no step toward the ideal state needs is off the path: it is not
 ranked here.
@@ -66,24 +78,32 @@ checked. Every item below the table that was not checked is marked as ranked on 
 
 ## 5. Report
 
-Open with the goal as pinned down in step 1, the sources read and any not read with their errors,
+Open with the goal as pinned down in step 1, marking any part you framed or proposed as yours for
+the user to correct, then the sources read and any not read with their errors,
 and whether the path is fully tracked. Say it is fully tracked only when every source was read.
 Then one table of the top 10 steps:
 
-| #   | Action | Tracked | Why now | Size | Unblocks |
-| --- | ------ | ------- | ------- | ---- | -------- |
+| #   | Action | Tracked | Starts when | Why here | Size |
+| --- | ------ | ------- | ----------- | -------- | ---- |
 
 - **Tracked:** the link, `untracked`, or `unknown: <tracker> not read`.
-- **Why now:** the one sentence that decided the rank, in plain words.
+- **Starts when:** "now", or the rows it waits on. Rows that can run at the same time say so, but
+  only where running them together costs the path to the first milestone no attention, as the
+  standard describes.
+- **Why here:** the one sentence that decided the rank, in plain words.
 - **Size:** small, medium or large compared with the other rows, with what it was judged from,
   such as `small: one file, no unknowns` or `large: three repos, waits on another team's review`.
   Never a time.
 
-Items causing serious harm now come first. While the path has untracked steps, the next row is
-tracking them: tasks under the epic that holds the goal, or a new epic when no single one does. The
-order is the advice: wherever the user stops, the rows above that point are the most valuable work
-for what it took. Below the table, list the remaining steps as bullets by name and link only,
-labelled as not yet ranked, and offer to rank them.
+Toward a goal, the rows are the start order for the first milestone, as the standard describes.
+After the table, list each fix for harm the path will end anyway, with the harm until the
+milestone, the delay it adds, your recommendation and why. A fix is listed there and never in the
+table, whatever its recommendation, including a removal the path needs later that could happen
+sooner. A recommendation to do it now says so. Then list the work after the milestone,
+in order: records and docs, then removing what the milestone replaced, then the rest. The table's
+order, together with any fix recommended for now, is the advice: wherever the user stops, the rows
+above that point are the most valuable work for what it took. Below the table, list the remaining
+steps as bullets by name and link only, labelled as not yet ranked, and offer to rank them.
 
 After the table, list separately so the user can overrule each:
 
@@ -93,8 +113,13 @@ After the table, list separately so the user can overrule each:
 - stale items, with the evidence
 - items off the path
 
+Close with every question about what matters that a rank turned on, as a numbered list naming the
+rows each answer would move.
+
 ## 6. Discuss
 
-Answer questions about the ranking and re-rank on what the user adds. Offer to draft the epic and
+Answer questions about the ranking and re-rank on what the user adds. When the user overrules a
+rank, re-rank on the principle they gave. Raise evidence they did not have once, with what it would
+move, and do not argue the same rule again. Offer to draft the epic and
 tasks for untracked steps with `write-ticket-description`. Change nothing in any tracker, metadata
 included, until the user approves that exact change.
