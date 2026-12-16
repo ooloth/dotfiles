@@ -26,11 +26,11 @@ Review file:
   the default) or LEFT (the base version, for deleted lines).
 
 --dry-run validates the file and prints the exact payload that would be sent, without posting.
-It also notes on stderr any body that runs several sentences together in one paragraph, so its
-point can be split off before posting (a comment within its length limit is exempt), a body or
-comment over its word limit (list items are not counted), an approval of a dependency update
-whose body lists no checks, and an approval that asks for a fix ("must", "required", and in the body also "I'd" or
-"before you merge"). The notes never block.
+It also notes on stderr any body that runs several sentences together in one paragraph, so its point
+can be split off before posting (a comment within its length limit is exempt), a body or comment
+over its word limit (list items and code blocks are not counted), an approval of a dependency update
+whose body lists no checks, and an approval that asks for a fix ("must", "required", and in the body
+also "I'd" or "before you merge"). The notes never block.
 
 Both modes read the PR once with `gh pr view` first, and refuse a PR that has merged or closed,
 since nobody can act on a review of it. The refusal says when it merged and who merged it, or when
@@ -161,11 +161,13 @@ def is_unbroken(body: str) -> bool:
 MAX_BODY_WORDS = 60
 MAX_COMMENT_WORDS = 60
 LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+\S", re.MULTILINE)
+CODE_BLOCK = re.compile(r"^\s*```.*?^\s*```", re.MULTILINE | re.DOTALL)
 
 
 def word_count(body: str) -> int:
-    """Words outside list items, since a list, such as a dependency check list, is scanned."""
-    return sum(len(line.split()) for line in body.splitlines() if not LIST_ITEM.match(line))
+    """Words of prose. A list, such as a dependency check list, and a code example are scanned."""
+    prose = CODE_BLOCK.sub("", body)
+    return sum(len(line.split()) for line in prose.splitlines() if not LIST_ITEM.match(line))
 
 
 def unbroken_bodies(review: Review) -> tuple[str, ...]:

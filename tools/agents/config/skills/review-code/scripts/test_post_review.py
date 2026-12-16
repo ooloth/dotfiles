@@ -307,6 +307,16 @@ def test_dry_run_notes_a_comment_over_60_words(h: Harness, n: int, noted: bool) 
     assert (f"comments[0] {PATH_}:81 runs to {n} {LENGTH_NOTE}" in result.stderr) is noted
 
 
+def test_dry_run_leaves_a_code_example_out_of_a_comments_length(h: Harness) -> None:
+    # A suggested fix is read at a glance, so it should not push a comment over its limit.
+    code = "\n".join(f"line_{i} = {i}  # {words(5)}" for i in range(10))
+    body = f"{words(40)}\n\n```python\n{code}\n```"
+    rev = review(comments=[comment(body=body, line=81)])
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO, "--dry-run")
+    assert result.returncode == 0, result.stderr
+    assert "runs to" not in result.stderr
+
+
 def test_dry_run_leaves_a_bulleted_check_list_out_of_the_body_length(h: Harness) -> None:
     # A dependency update's approval lists one bullet per check, which the reader scans, not reads.
     checks = "\n".join(f"{marker} {words(10)}" for marker in ("-", "*", "+", "1.", "2."))
