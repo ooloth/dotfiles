@@ -18,14 +18,11 @@ The script reads the PR from GitHub and refuses unless all of these hold:
   review from that reviewer, so it removes their approval or change request and refuses nothing by
   itself. The repo owner's own PR, merged by the owner, needs no approval, because GitHub never lets
   an author approve their own PR and on a personal repo nobody else can
-- every check on the head passed. A head with no checks at all passes only where CI was not going
-  to run on it: either none of the repo's last 5 merged PRs ran a check, so the repo runs no CI, or
-  every top-level folder the PR changes went unchecked in its 3 most recent PRs, among the repo's
-  last 50 merged PRs, that changed only that folder, so CI that runs only on some folders is
-  respected where it runs. Files at the repo's root count as one folder of their own. GitHub shows a
-  renamed file by its new path alone and doesn't list every file of a large PR, so a PR that renames
-  a file or whose files GitHub doesn't all list can't pass on the folder rule, and a merged PR like
-  that never counts as one that changed only one folder
+- every check on the head passed. A head with no checks at all passes only when the caller passes
+  `--no-ci-expected` with a reason naming the CI config it read and why that config skips this
+  PR, or when none of the repo's last 5 merged PRs ran a check, so the repo runs no CI. A reason
+  given is printed with the result. Given for a head whose checks ran or are running, it is a
+  refusal, because the reading it rests on was wrong
 - GitHub says it can merge
 - the repo allows at least one merge method
 
@@ -38,7 +35,8 @@ the only path agents merge through, so `settings.json` can permit this one comma
 permitting `gh pr merge`.
 
 Usage:
-  merge.py <pr-number> --repo OWNER/NAME --head <40-hex SHA> [--check-only]
+  merge.py <pr-number> --repo OWNER/NAME --head <40-hex SHA> [--no-ci-expected REASON]
+           [--check-only]
 
 Exit codes:
   0  merged (or, with --check-only, ready to merge)
@@ -65,25 +63,14 @@ CommitSha = NewType("CommitSha", str)
 MergeMethod = Literal["squash", "merge", "rebase"]
 
 PR_FIELDS = (
-    "state,isDraft,author,headRefOid,mergeStateStatus,changedFiles,files,reviews,statusCheckRollup"
+    "state,isDraft,author,headRefOid,mergeStateStatus,changedFiles,reviews,statusCheckRollup"
 )
 REPO_FIELDS = "squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed"
-MERGED_PR_FIELDS = "number,changedFiles,files,statusCheckRollup"
+MERGED_PR_FIELDS = "statusCheckRollup"
 # How many recent merged PRs show whether a repo runs CI anywhere. One that ran a check is enough to
-# say it does, and then the folder rule decides whether CI was going to run on a head with no
-# checks. Five keeps a repo that drops its CI to five merges by hand before the gate lets its PRs
-# through again.
+# say it does, and then a head with no checks needs the caller's reason. Five, so a repo that drops
+# its CI needs a reason on only its next five merges.
 CI_HISTORY_SAMPLE = 5
-# How many of a folder's most recent merged PRs that changed only that folder show whether CI runs
-# on it, for a repo whose CI runs only on some folders. One that ran a check is enough to say it
-# does, so a folder that gains CI refuses after its first checked PR, and a PR that ran a check for
-# some other reason refuses rather than lets a head through. Three rather than one, so a single PR
-# that CI happened to skip can't vouch for a folder; three rather than more, so a folder that drops
-# its CI needs few merges by hand before the gate lets its PRs through again.
-FOLDER_HISTORY_SAMPLE = 3
-# How many merged PRs are read for both rules. Enough to find three PRs that changed only one folder
-# for each folder of a busy repo, where most PRs change several.
-MERGED_PRS_READ = 50
 PASSING_CONCLUSIONS = {"SUCCESS", "NEUTRAL", "SKIPPED"}
 RUNNING_CONTEXT_STATES = {"PENDING", "EXPECTED"}
 MERGEABLE_STATES = {"CLEAN", "HAS_HOOKS"}
@@ -122,12 +109,6 @@ class _Check(_Answer):
     state: str | None = None
 
 
-class _File(_Answer):
-    # A renamed file's entry holds only its new path.
-    path: str
-    changeType: str
-
-
 class _PullRequest(_Answer):
     state: str
     isDraft: bool
@@ -135,15 +116,11 @@ class _PullRequest(_Answer):
     headRefOid: str
     mergeStateStatus: str
     changedFiles: int
-    files: list[_File]
     reviews: list[_Review]
     statusCheckRollup: list[_Check] | None = None
 
 
 class _MergedPullRequest(_Answer):
-    number: int
-    changedFiles: int
-    files: list[_File]
     statusCheckRollup: list[_Check] | None = None
 
 
@@ -154,40 +131,6 @@ class _Repo(_Answer):
 
 
 # Domain types
-
-# A path's first component. No directory can be named "/", so ROOT, the folder of a file at the
-# repo's root, can't collide with a real one.
-Folder = NewType("Folder", str)
-ROOT = Folder("/")
-
-
-@dataclass(frozen=True)
-class AllFolders:
-    """Every folder a PR changes, read from a file list GitHub gave in full."""
-
-    folders: frozenset[Folder]
-
-
-@dataclass(frozen=True)
-class SomeFolders:
-    """The folders GitHub's file list shows, which may miss some the PR changes.
-
-    GitHub leaves out a large PR's files past its limit, and shows a renamed file by its new path
-    alone, so the folder an unlisted file is in, or a renamed file left, is unknown.
-    """
-
-    seen: frozenset[Folder]
-    listed: int
-    changed: int
-    renamed: int
-
-    def __post_init__(self) -> None:
-        assert self.listed < self.changed or self.renamed > 0, f"every folder is known in {self}"
-        assert self.renamed <= self.listed, f"more renamed files than listed in {self}"
-        assert len(self.seen) <= self.listed, f"more folders than listed files in {self}"
-
-
-ChangedFolders = AllFolders | SomeFolders
 
 
 @dataclass(frozen=True)
@@ -214,7 +157,6 @@ class PullRequestState:
     checks: tuple[Check, ...]
     merge_state: str
     changed_files: int
-    folders: ChangedFolders
     allowed_methods: tuple[MergeMethod, ...]
 
     def __post_init__(self) -> None:
@@ -227,18 +169,7 @@ class PullRequestState:
 
 @dataclass(frozen=True)
 class MergedPr:
-    number: int
-    folders: ChangedFolders
     ran_checks: bool
-
-    def changed_only(self, folder: Folder) -> bool:
-        match self.folders:
-            case AllFolders(folders):
-                return folders == {folder}
-            case SomeFolders():
-                return False
-            case _:
-                assert_never(self.folders)
 
 
 @dataclass(frozen=True)
@@ -248,15 +179,15 @@ class CiHistory:
     prs: tuple[MergedPr, ...]
 
     def __post_init__(self) -> None:
-        assert len(self.prs) <= MERGED_PRS_READ, f"read {len(self.prs)} merged PRs"
+        assert len(self.prs) <= CI_HISTORY_SAMPLE, f"read {len(self.prs)} merged PRs"
 
     @property
     def sampled(self) -> int:
-        return len(self.prs[:CI_HISTORY_SAMPLE])
+        return len(self.prs)
 
     @property
     def with_checks(self) -> int:
-        return sum(1 for pr in self.prs[:CI_HISTORY_SAMPLE] if pr.ran_checks)
+        return sum(1 for pr in self.prs if pr.ran_checks)
 
     @property
     def runs_no_ci(self) -> bool:
@@ -264,39 +195,15 @@ class CiHistory:
 
 
 @dataclass(frozen=True)
-class UncheckedFolder:
-    """None of the folder's last few merged PRs that changed only that folder ran a check."""
+class NoCiExpected:
+    """The caller's reason the repo's CI doesn't run for this PR, naming the config it read."""
 
-    folder: Folder
-    prs: tuple[int, ...]
-
-    def __post_init__(self) -> None:
-        assert len(self.prs) == FOLDER_HISTORY_SAMPLE, f"{self.folder} judged on {self.prs}"
-
-
-@dataclass(frozen=True)
-class CheckedFolder:
-    """`pr`, one of the folder's last few merged PRs that changed only that folder, ran checks."""
-
-    folder: Folder
-    pr: int
-
-
-@dataclass(frozen=True)
-class ThinFolderHistory:
-    """Too few of the merged PRs read changed only this folder to judge it."""
-
-    folder: Folder
-    found: int
-    # How many merged PRs GitHub returned, which can be fewer than were asked for.
-    read: int
+    reason: str
 
     def __post_init__(self) -> None:
-        assert self.found < FOLDER_HISTORY_SAMPLE, f"{self.folder} has enough history"
-        assert self.found <= self.read, f"{self.folder} found in more PRs than were read"
-
-
-FolderVerdict = UncheckedFolder | CheckedFolder | ThinFolderHistory
+        assert self.reason.strip() == self.reason, f"reason not stripped: {self.reason!r}"
+        assert self.reason, "an empty reason"
+        assert "\n" not in self.reason, f"a reason over several lines: {self.reason!r}"
 
 
 @dataclass(frozen=True)
@@ -306,15 +213,7 @@ class RepoWithoutCi:
     sampled: int
 
 
-@dataclass(frozen=True)
-class FoldersWithoutCi:
-    folders: tuple[UncheckedFolder, ...]
-
-    def __post_init__(self) -> None:
-        assert self.folders, "no folder vouched for a head with no checks"
-
-
-WithoutCi = RepoWithoutCi | FoldersWithoutCi
+WithoutCi = RepoWithoutCi | NoCiExpected
 
 
 @dataclass(frozen=True)
@@ -364,17 +263,13 @@ class CheckRunning:
 class NoChecks:
     sampled: int
     with_checks: int
-    # The folders the PR changes that CI may run on.
-    folders: tuple[CheckedFolder | ThinFolderHistory, ...]
 
 
 @dataclass(frozen=True)
-class FoldersUnknown:
-    """No checks ran, every folder GitHub shows went unchecked, but it may not show them all."""
+class ChecksRanDespiteNoCiExpected:
+    """The caller said CI wouldn't run, but checks ran or are running on the head."""
 
-    listed: int
-    changed: int
-    renamed: int
+    count: int
 
 
 @dataclass(frozen=True)
@@ -397,7 +292,7 @@ Refusal = (
     | CheckFailed
     | CheckRunning
     | NoChecks
-    | FoldersUnknown
+    | ChecksRanDespiteNoCiExpected
     | NotMergeable
     | NoAllowedMethod
 )
@@ -475,34 +370,13 @@ def parse_pull_request(
         checks=tuple(_check(c) for c in pr.statusCheckRollup or []),
         merge_state=pr.mergeStateStatus,
         changed_files=pr.changedFiles,
-        folders=_changed_folders(pr.files, pr.changedFiles),
         allowed_methods=tuple(methods),
     )
 
 
 def parse_ci_history(raw: list[dict[str, Any]]) -> CiHistory:
     prs = [_MergedPullRequest.model_validate(item) for item in raw]
-    return CiHistory(
-        tuple(
-            MergedPr(
-                pr.number, _changed_folders(pr.files, pr.changedFiles), bool(pr.statusCheckRollup)
-            )
-            for pr in prs
-        )
-    )
-
-
-def _changed_folders(files: list[_File], changed: int) -> ChangedFolders:
-    seen = frozenset(folder_of(file.path) for file in files)
-    renamed = sum(1 for file in files if file.changeType == "RENAMED")
-    if len(files) < changed or renamed:
-        return SomeFolders(seen, len(files), changed, renamed)
-    return AllFolders(seen)
-
-
-def folder_of(path: str) -> Folder:
-    first, separator, _ = path.partition("/")
-    return Folder(first) if separator else ROOT
+    return CiHistory(tuple(MergedPr(bool(pr.statusCheckRollup)) for pr in prs))
 
 
 def _check(raw: _Check) -> Check:
@@ -524,8 +398,12 @@ def judge(
     checked_head: CommitSha,
     viewer: GitHubLogin,
     history: CiHistory | None = None,
+    no_ci_expected: NoCiExpected | None = None,
 ) -> Verdict:
-    """Judge the PR. `history` is read only for a head with no checks; None means it wasn't."""
+    """Judge the PR. `history` is read only for a head with no checks; None means it wasn't.
+
+    `no_ci_expected` is the caller's reason CI doesn't run for this PR, if it gave one.
+    """
     refusals: list[Refusal] = []
     if state.head != checked_head:
         refusals.append(HeadMoved(checked_head, state.head))
@@ -541,13 +419,15 @@ def judge(
     without_ci: WithoutCi | None = None
     if not state.checks:
         assert history is not None, "a head with no checks judged without the repo's CI history"
-        match judge_no_checks(state.folders, history):
-            case NoChecks() | FoldersUnknown() as refusal:
+        match judge_no_checks(history, no_ci_expected):
+            case NoChecks() as refusal:
                 refusals.append(refusal)
-            case RepoWithoutCi() | FoldersWithoutCi() as allowed:
+            case RepoWithoutCi() | NoCiExpected() as allowed:
                 without_ci = allowed
             case unexpected:
                 assert_never(unexpected)
+    elif no_ci_expected is not None:
+        refusals.append(ChecksRanDespiteNoCiExpected(len(state.checks)))
     running = [CheckRunning(c.name, c.shown_state) for c in state.checks if c.running]
     refusals.extend(running)
     refusals.extend(
@@ -574,61 +454,17 @@ def judge(
 
 
 def judge_no_checks(
-    folders: ChangedFolders, history: CiHistory
-) -> WithoutCi | NoChecks | FoldersUnknown:
-    """Say whether CI was going to run on a head that ran no checks.
+    history: CiHistory, no_ci_expected: NoCiExpected | None
+) -> RepoWithoutCi | NoCiExpected | NoChecks:
+    """Say whether a head that ran no checks may merge without them.
 
-    Only the folder rule reads the PR's folders, so folders GitHub may not show all of refuse only
-    where that rule finds no folder CI runs on.
+    A reason the caller gave wins over the repo-wide rule, so it is printed whenever it is given.
     """
+    if no_ci_expected is not None:
+        return no_ci_expected
     if history.runs_no_ci:
         return RepoWithoutCi(history.sampled)
-    match folders:
-        case AllFolders(seen) | SomeFolders(seen):
-            pass
-        case _:
-            assert_never(folders)
-    unchecked: list[UncheckedFolder] = []
-    failing: list[CheckedFolder | ThinFolderHistory] = []
-    for verdict in judge_folders(seen, history):
-        match verdict:
-            case UncheckedFolder():
-                unchecked.append(verdict)
-            case CheckedFolder() | ThinFolderHistory():
-                failing.append(verdict)
-            case _:
-                assert_never(verdict)
-    if failing:
-        return NoChecks(history.sampled, history.with_checks, tuple(failing))
-    match folders:
-        case SomeFolders(_, listed, changed, renamed):
-            return FoldersUnknown(listed, changed, renamed)
-        case AllFolders() if unchecked:
-            return FoldersWithoutCi(tuple(unchecked))
-        case AllFolders():
-            return NoChecks(history.sampled, history.with_checks, ())
-        case _:
-            assert_never(folders)
-
-
-def judge_folders(folders: frozenset[Folder], history: CiHistory) -> tuple[FolderVerdict, ...]:
-    """Judge each folder by its most recent merged PRs that changed only that folder."""
-    verdicts = tuple(_judge_folder(folder, history) for folder in sorted(folders))
-    judged = [verdict.folder for verdict in verdicts]
-    assert len(judged) == len(folders), f"judged {judged} for {sorted(folders)}"
-    assert set(judged) == folders, f"judged {judged} for {sorted(folders)}"
-    return verdicts
-
-
-def _judge_folder(folder: Folder, history: CiHistory) -> FolderVerdict:
-    only_this_folder = [pr for pr in history.prs if pr.changed_only(folder)]
-    recent = only_this_folder[:FOLDER_HISTORY_SAMPLE]
-    if len(recent) < FOLDER_HISTORY_SAMPLE:
-        return ThinFolderHistory(folder, len(recent), len(history.prs))
-    checked = [pr for pr in recent if pr.ran_checks]
-    if checked:
-        return CheckedFolder(folder, checked[0].number)
-    return UncheckedFolder(folder, tuple(pr.number for pr in recent))
+    return NoChecks(history.sampled, history.with_checks)
 
 
 def _is_wait(refusal: CheckRunning | NotMergeable, any_running: bool) -> bool:
@@ -659,18 +495,21 @@ def describe(refusal: Refusal) -> str:
             return f"check {name!r} has not passed ({state})"
         case CheckRunning(name, state):
             return f"check {name!r} is still running ({state})"
-        case NoChecks(sampled=0, folders=folders):
+        case NoChecks(sampled=0):
             return (
-                "no checks ran on the head, and the repo has no merged PR to show it runs no CI"
-                + _describe_folders(folders)
+                "no checks ran on the head, and the repo has no merged PR to show it runs no CI."
+                + _NO_CI_EXPECTED_HINT
             )
-        case NoChecks(sampled, with_checks, folders):
+        case NoChecks(sampled, with_checks):
             return (
                 f"no checks ran on the head, though {with_checks} of the repo's last {sampled}"
-                " merged PRs ran checks" + _describe_folders(folders)
+                " merged PRs ran checks." + _NO_CI_EXPECTED_HINT
             )
-        case FoldersUnknown(listed, changed, renamed):
-            return _describe_folders_unknown(listed, changed, renamed)
+        case ChecksRanDespiteNoCiExpected(count):
+            return (
+                f"--no-ci-expected was given, but {count} check(s) ran or are running on the"
+                " head, so the CI config was misread; run again without it"
+            )
         case NotMergeable(merge_state):
             return f"GitHub says it can't merge yet ({merge_state})"
         case NoAllowedMethod():
@@ -679,50 +518,10 @@ def describe(refusal: Refusal) -> str:
             assert_never(refusal)
 
 
-def _describe_folders_unknown(listed: int, changed: int, renamed: int) -> str:
-    reasons: list[str] = []
-    ways: list[str] = []
-    if listed < changed:
-        reasons.append(f"GitHub lists {listed} of the {changed} files the PR changes")
-        ways.append("split it into PRs small enough for GitHub to list every file")
-    if renamed:
-        noun = "file" if renamed == 1 else "files"
-        reasons.append(
-            f"the PR renames {renamed} {noun}, and GitHub shows a renamed file's new path alone"
-        )
-        ways.append("move the renames into a PR of their own")
-    assert reasons, "folders judged unknown with every file listed and none renamed"
-    return (
-        f"no checks ran on the head, and the folders it changes can't all be known: "
-        f"{'; '.join(reasons)}. To merge it, get CI to run on the head, or {' and '.join(ways)}"
-    )
-
-
-def _describe_folders(verdicts: tuple[CheckedFolder | ThinFolderHistory, ...]) -> str:
-    """One indented line per folder CI may run on, under the line describe() gives NoChecks."""
-    return "".join(f"\n  - {_describe_folder(verdict)}" for verdict in verdicts)
-
-
-def _describe_folder(verdict: CheckedFolder | ThinFolderHistory) -> str:
-    shown = _shown(verdict.folder)
-    match verdict:
-        case CheckedFolder(_, pr):
-            return (
-                f"{shown}: #{pr}, one of the last {FOLDER_HISTORY_SAMPLE} merged PRs that changed"
-                f" only {shown}, ran checks, so CI runs on it; find out why it skipped this head"
-            )
-        case ThinFolderHistory(_, found, read):
-            return (
-                f"{shown}: found {found} PRs that changed only {shown} among the repo's last"
-                f" {read} merged PRs, and {FOLDER_HISTORY_SAMPLE} are needed to show CI doesn't"
-                " run there"
-            )
-        case _:
-            assert_never(verdict)
-
-
-def _shown(folder: Folder) -> str:
-    return "the repo's root files" if folder == ROOT else folder
+_NO_CI_EXPECTED_HINT = (
+    " If CI wasn't meant to run, read what starts the repo's CI and run again with"
+    " --no-ci-expected and a reason naming that config and why it skips this PR"
+)
 
 
 # GitHub calls
@@ -740,7 +539,7 @@ class Reading:
 
 def read_ci_history(repo: RepoSlug) -> CiHistory | ReadFailed:
     call = gh(
-        "pr", "list", "-R", repo, "--state", "merged", "--limit", str(MERGED_PRS_READ),
+        "pr", "list", "-R", repo, "--state", "merged", "--limit", str(CI_HISTORY_SAMPLE),
         "--json", MERGED_PR_FIELDS,
     )  # fmt: skip
     if call.returncode != 0:
@@ -783,11 +582,35 @@ def merge(pr: str, repo: RepoSlug, method: MergeMethod, head: CommitSha) -> Merg
     return Merged(commit)
 
 
+@dataclass(frozen=True)
+class BadReason:
+    message: str
+
+
+def parse_no_ci_expected(raw: str | None) -> NoCiExpected | None | BadReason:
+    """Parse --no-ci-expected, or say what is wrong with it."""
+    if raw is None:
+        return None
+    reason = raw.strip()
+    if not reason:
+        return BadReason(
+            "--no-ci-expected needs a reason naming the CI config read and why it skips this PR."
+        )
+    if "\n" in reason:
+        return BadReason("--no-ci-expected takes a one-line reason.")
+    return NoCiExpected(reason)
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("pr")
     parser.add_argument("--repo", required=True)
     parser.add_argument("--head", required=True)
+    parser.add_argument(
+        "--no-ci-expected",
+        metavar="REASON",
+        help="why the repo's CI doesn't run for this PR, naming the CI config read; one line",
+    )
     parser.add_argument("--check-only", action="store_true")
     args = parser.parse_args(argv)
     if not re.fullmatch(r"\d+", args.pr):
@@ -801,6 +624,10 @@ def main(argv: list[str]) -> int:
             f"merge.py: --head is {args.head!r}. Give the full 40-character commit you checked.",
             file=sys.stderr,
         )
+        return 2
+    no_ci_expected = parse_no_ci_expected(args.no_ci_expected)
+    if isinstance(no_ci_expected, BadReason):
+        print(f"merge.py: {no_ci_expected.message}", file=sys.stderr)
         return 2
     repo, head = RepoSlug(args.repo), CommitSha(args.head)
 
@@ -816,7 +643,7 @@ def main(argv: list[str]) -> int:
             print(f"merge.py: {read_history.call} failed: {read_history.message}", file=sys.stderr)
             return 2
         history = read_history
-    verdict = judge(state, head, viewer, history)
+    verdict = judge(state, head, viewer, history, no_ci_expected)
     if not state.approved_by and state.is_owners_own_pr_merged_by(viewer):
         print(f"No approval needed: {viewer} owns {repo} and opened #{args.pr}")
     match verdict:
@@ -865,14 +692,8 @@ def _say_without_ci(without_ci: WithoutCi | None) -> None:
                 f"No checks ran on the head, and none of the repo's last {sampled} merged PRs"
                 " ran a check, so the repo runs no CI."
             )
-        case FoldersWithoutCi(folders):
-            shown = "; ".join(
-                f"{_shown(f.folder)} ({', '.join(f'#{n}' for n in f.prs)})" for f in folders
-            )
-            print(
-                "No checks ran on the head. Each folder it changes went unchecked in its last"
-                f" {FOLDER_HISTORY_SAMPLE} PRs that changed only that folder: {shown}."
-            )
+        case NoCiExpected(reason):
+            print(f"No checks ran on the head. The caller expects none: {reason}")
         case _:
             assert_never(without_ci)
 
