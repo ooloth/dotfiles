@@ -3,8 +3,10 @@
 # it also exports the Vertex AI project when private.env sets one, and runs the work logins first
 # unless --unattended is passed.
 # A session in a repo that must use Vertex AI (PRIVATE_VERTEX_ONLY_REPOS), or one passed a leading
-# --vertex, as cc-vertex does, is held on Vertex AI for its whole life with --settings, so a caller's
-# own --settings, which would replace it, stops such a session from starting.
+# --vertex, as cc-vertex does, is held on Vertex AI for its whole life with --settings. A caller's own
+# --settings, such as the permission rules hub gives a session it starts on its own, is merged into
+# it, since Claude Code keeps only the last --settings, and a caller's settings that cannot be merged
+# stop the session from starting.
 #
 # Run with: cc [claude arguments], or ccc to continue the last session. A leading --unattended
 # starts in auto mode on every machine, for a session nobody watches as it starts. A
@@ -60,17 +62,63 @@ callers_mode() {
   return 1
 }
 
-# Succeeds when the caller's arguments, up to any --, pass their own settings, which would replace
-# the --settings this script adds, since Claude Code keeps only the last one
-callers_settings() {
-  local arg
-  for arg in "$@"; do
+# The settings that hold a session on Vertex AI, merged into the caller's own: Claude Code keeps only
+# the last --settings, so the caller's must travel in the same one. Sets the globals `merged_settings`
+# (the JSON to pass) and `others` (the caller's arguments without its --settings, in order). The
+# caller's value is JSON when it starts with {, as hub passes it, and otherwise a file Claude Code
+# would read. Refuses settings it cannot read or merge, and a second --settings, rather than drop
+# either the caller's rules or the hold on Vertex AI.
+merge_vertex_settings() {
+  local vertex_json='{"env":{"CLAUDE_CODE_USE_VERTEX":"1"}}'
+  local callers="" count=0 after_dashes=false arg
+  others=()
+  while [[ $# -gt 0 ]]; do
+    arg="$1"
+    shift
+    if [[ "${after_dashes}" == true ]]; then
+      others+=("${arg}")
+      continue
+    fi
     case "${arg}" in
-      --) return 1 ;;
-      --settings | --settings=*) return 0 ;;
+      --)
+        after_dashes=true
+        others+=("${arg}")
+        ;;
+      --settings)
+        if [[ $# -eq 0 ]]; then
+          refuse "--settings was passed with no value"
+        fi
+        count=$((count + 1))
+        callers="$1"
+        shift
+        ;;
+      --settings=*)
+        count=$((count + 1))
+        callers="${arg#--settings=}"
+        ;;
+      *) others+=("${arg}") ;;
     esac
   done
-  return 1
+  if [[ "${count}" -eq 0 ]]; then
+    merged_settings="${vertex_json}"
+    return 0
+  fi
+  if [[ "${count}" -gt 1 ]]; then
+    refuse "--settings was passed ${count} times, and only one can be merged with the setting that keeps this session on Vertex AI"
+  fi
+  if [[ "${callers}" != \{* ]]; then
+    if [[ ! -r "${callers}" ]]; then
+      refuse "The --settings file ${callers} cannot be read, so it cannot be merged with the setting that keeps this session on Vertex AI"
+    fi
+    callers="$(cat "${callers}")"
+  fi
+  if ! command -v jq >/dev/null; then
+    refuse "jq is needed to merge the --settings passed to this session with the setting that keeps it on Vertex AI"
+  fi
+  # The caller's keys survive, and the Vertex AI setting wins over any the caller set
+  if ! merged_settings="$(printf '%s' "${callers}" | jq -ce ". * ${vertex_json}" 2>/dev/null)"; then
+    refuse "The --settings passed to this session is not a JSON object, so it cannot be merged with the setting that keeps it on Vertex AI"
+  fi
 }
 
 main() {
@@ -121,7 +169,7 @@ main() {
   # of the data it can reach. The repo is found from the origin remote, so every checkout, worktree
   # and clone of it counts, whatever its folder is called. Each way that could fail without anyone
   # noticing stops the session instead: an unset key, an entry that could never match, no Vertex AI
-  # project, or a caller's own --settings, which would replace this one.
+  # project, or a caller's own --settings that cannot be merged into this one.
   if is_work; then
     if [[ -z "${PRIVATE_VERTEX_ONLY_REPOS+set}" ]]; then
       refuse "PRIVATE_VERTEX_ONLY_REPOS is unset (see private.env.example). Set it to the owner/name repos whose sessions must use Vertex AI, or to \"\" for none. A shell or tmux server started before then keeps its old variables: open a new terminal, or run tmux set-environment -g PRIVATE_VERTEX_ONLY_REPOS with the value"
@@ -144,9 +192,10 @@ main() {
     if [[ -z "${PRIVATE_VERTEX_PROJECT:-}" ]]; then
       refuse "PRIVATE_VERTEX_PROJECT is empty (see private.env.example), and this session must use Vertex AI because ${vertex_reason}"
     fi
-    if callers_settings "$@"; then
-      refuse "This session must use Vertex AI because ${vertex_reason}, and the --settings passed to it would replace the setting that keeps it there"
-    fi
+    local merged_settings others
+    merge_vertex_settings "$@"
+    # The guarded expansion keeps an empty list from failing under bash 3.2's set -u
+    set -- ${others[@]+"${others[@]}"}
     # On a personal Mac too, where nothing above exported it
     export ANTHROPIC_VERTEX_PROJECT_ID="${PRIVATE_VERTEX_PROJECT}" CLOUD_ML_REGION=global
   fi
@@ -162,7 +211,7 @@ main() {
     # Settings given on the command line outrank the user settings file, including after
     # provider_switch.py rewrites it, so the switch can't move this session to the subscription.
     # Written as one argument, so it can't take the caller's arguments as its own.
-    claude_args+=('--settings={"env":{"CLAUDE_CODE_USE_VERTEX":"1"}}')
+    claude_args+=("--settings=${merged_settings}")
   fi
   # The guarded expansion keeps an empty list from failing under bash 3.2's set -u
   exec claude ${mode_args[@]+"${mode_args[@]}"} ${claude_args[@]+"${claude_args[@]}"} "$@"
