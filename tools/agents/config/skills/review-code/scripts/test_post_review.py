@@ -502,6 +502,31 @@ def test_dry_run_notes_an_approval_body_that_asks_for_something(h: Harness, body
     assert json.loads(result.stdout)["body"] == body
 
 
+@pytest.mark.parametrize(
+    "bullet",
+    [
+        "- A required header is dropped on retry (`src/app.py:3`)",
+        "- A blocking call stalls the event loop (`src/app.py:9`)",
+    ],
+    ids=["required", "blocking"],
+)
+def test_dry_run_reads_impact_words_in_a_summary_bullet_as_no_ask(h: Harness, bullet: str) -> None:
+    # A summary bullet says what goes wrong, so its words describe a problem, not a request.
+    body = f"This can merge as it is.\n\n**What the comments address:**\n{bullet}"
+    rev = review(event="APPROVE", body=body, comments=[])
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
+    assert result.returncode == 0, result.stderr
+    assert APPROVAL_NOTE not in result.stderr
+
+
+def test_dry_run_notes_a_stance_that_asks_above_a_summary_list(h: Harness) -> None:
+    body = f"The flaky test must be fixed.\n\n{LISTED_COMMENT}"
+    rev = review(event="APPROVE", body=body, comments=[])
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
+    assert result.returncode == 0, result.stderr
+    assert 'note: body says "must"' in result.stderr
+
+
 def test_dry_run_notes_an_approval_comment_that_says_must(h: Harness) -> None:
     rev = review(event="APPROVE", body="", comments=[comment(body="This must be locked.", line=81)])
     result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
@@ -798,8 +823,8 @@ def test_a_not_open_pr_missing_what_its_refusal_needs_is_refused_naming_the_fiel
     assert not h.review_was_posted()
 
 
-# A post is the one run hub's ask rule holds, so it is the one that names a mode. Everything else
-# is a dry run.
+# A post is the one run that names a mode, so a permission rule can hold it without holding the dry
+# run. Everything else is a dry run.
 
 
 def test_a_run_that_names_no_mode_prints_the_payload_and_posts_nothing(h: Harness) -> None:

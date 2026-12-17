@@ -1360,14 +1360,11 @@ come back clean.]
 verdict follows this list, and so does `review-converge`. When Step 1a replaces Steps 2 to 3.5,
 there is no Approach verdict, and none of these rules applies.
 
-- **`sound`:** no approach finding. Step 5 posts as usual, and its credit names the alternative the
-  author's option beat, from Decided by, or credits a choice from Looks Good when Decided by names
-  no option it beat.
+- **`sound`:** no approach finding, and Step 5 posts as usual.
 - **`sound with gaps`:** each gap is an ordinary finding, and Step 5 posts as usual.
 - **`better option exists`:** no approach finding; the Approach section carries the winning option
   and what switching to it would cost. Any gaps in the PR's own option are ordinary findings. Step
-  5 posts as usual, with the option asked about in the body's approach paragraph but never required
-  for this merge, and offers it as a ticket after posting. `review-converge` notes it in its report.
+  5 posts as usual. `review-converge` notes it in its report.
 - **`rethink`:** the approach finding is row 1 whatever its severity. Wherever Step 5 would ask
   which findings to fix, on the user's own PR or a bot's PR the user can push to, it asks the
   rethink choice instead. Every posted review is the body alone, with no inline comments, and its
@@ -1532,11 +1529,11 @@ individual findings (e.g., "(1) do it" answers finding #1, not this question). W
 separate, unambiguous reply to the posting question before posting anything to GitHub.
 
 When the user asks to fix the findings instead of posting, make the fixes through the usual commit
-flow, recheck and push them as the "When the user can push to the repo" bullet above says, and
-return here. Any other new commit on the head is checked as "Check what changed since the saved
-state" below says. Draft the review of the new head before asking the posting question. For a
-dependency update that is usually an Approve whose sentence before its list names each fix commit
-and what it resolves.
+flow, recheck and push them as the paragraph on the user's own PR says, adding the "When the user
+can push to the repo" bullet's checks for a dependency update, and return here. Any other new commit
+on the head is checked as "Check what changed since the saved state" below says. Draft the review of
+the new head before asking the posting question. For a dependency update that is usually an Approve
+whose sentence before its list names each fix commit and what it resolves.
 
 On any answer other than "skip":
 

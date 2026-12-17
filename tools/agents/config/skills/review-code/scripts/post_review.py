@@ -26,14 +26,14 @@ Review file:
   the default) or LEFT (the base version, for deleted lines).
 
 Without --post it is a dry run: it validates the file and prints the exact payload that would be
-sent, without posting. Only --post sends the review, so a permission rule that matches --post holds
-the post and lets the dry run through; the flag cannot be abbreviated. The dry run also notes on
+sent, without posting. Only --post sends the review, so a permission rule can hold the post without
+holding the dry run; the flag cannot be abbreviated. The dry run also notes on
 stderr where the review's shape departs from the parts review-code's Step 5 names: a body or comment
 whose point takes more than two sentences before its first blank line, a bold heading Step 5 does
 not name, more prose than the stance, approach and prior reviews, a summary bullet that does not end
 in its locations, an inline comment the "What the comments address:" list leaves out or lists twice,
 an approval of a dependency update with nothing listed under its "Why it's safe to merge:" heading,
-and an approval that asks for a fix. The notes never block.
+and an approval whose prose asks for a fix. The notes never block.
 
 Both modes read the PR once with `gh pr view` first, and refuse a PR that has merged or closed,
 since nobody can act on a review of it. The refusal says when it merged and who merged it, or when
@@ -334,11 +334,23 @@ COMMENT_ASKS = re.compile(_OBLIGATION, re.IGNORECASE)
 BODY_ASKS = re.compile(f"{_OBLIGATION}|{_PREFERENCE}|{_TIMING}", re.IGNORECASE)
 
 
+def prose(body: str) -> str:
+    """The body's prose paragraphs, without its headings, lists and code blocks."""
+    return "\n".join(
+        line
+        for line in CODE_BLOCK.sub("", body).splitlines()
+        if not LIST_ITEM.match(line) and not BOLD_LINE.match(line) and not line[:1].isspace()
+    )
+
+
 def approval_asks(review: Review) -> tuple[tuple[str, str], ...]:
-    """Where an approval asks the author for something, with the words that do it. Advice only."""
+    """Where an approval asks the author for something, with the words that do it. Advice only.
+
+    Only the body's prose can ask: a summary bullet describes what goes wrong.
+    """
     if review.event != "APPROVE":
         return ()
-    found = [("body", m.group(0)) for m in [BODY_ASKS.search(review.body)] if m]
+    found = [("body", m.group(0)) for m in [BODY_ASKS.search(prose(review.body))] if m]
     found += [
         (f"comments[{i}] {c.path}:{c.line}", m.group(0))
         for i, c in enumerate(review.comments)
