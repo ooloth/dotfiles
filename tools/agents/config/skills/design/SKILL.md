@@ -164,6 +164,13 @@ specific failure appears here:
 - Types that cross layer boundaries — a persistence-layer type appearing in domain logic, or a
   domain type leaking into a serialisation layer
 
+**Place each step in the tree.** For every type and function the progression adds, name the file it
+goes in, by its full path. A path reads like a command a reader could guess: the folder names the
+part of the system and the file names one concept or step within it, so `billing/invoices/totals.rs`
+says where invoice totals are computed, and `src/total.rs` beside fifty unrelated files says
+nothing. Where the repo's instructions or its current tree say to add files flat and that conflicts
+with this, raise the conflict as an open decision instead of following either one silently.
+
 ### Phase 4: Derive the Assertion Plan
 
 The assertion standards live in `~/.agents/standards/correctness.md` and are not restated here.
@@ -382,6 +389,8 @@ sees how the change fits together to solve the problem:
    - **Progression:** the chosen type story as a code block, with a domain-named type at each stage
      and the transformation between them. Then a list of what each step rules out, each ending with
      the properties it delivers, such as `(P1, P4)`, and what each failure variant keeps for replay.
+   - **Files:** every file the slice adds, moves or deletes, at its full path, so the layout is
+     approved with the design.
 4. `## Assertions 🛡️`: open with what the types cannot enforce. Then one item per constraint: what
    is checked, which mechanism (boundary validation for input from outside the code, an assertion
    for what only a bug can break, a recorded-signal check for what spans runs or processes), and
