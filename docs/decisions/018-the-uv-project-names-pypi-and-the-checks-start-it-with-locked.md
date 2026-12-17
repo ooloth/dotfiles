@@ -23,8 +23,8 @@ The properties, from the moments a lock is made, read and installed from:
 
 - **Every machine installs the same versions**, so a check that passes on one passes on the others.
 - **A lock out of step with `pyproject.toml` stops the check that reads it**, on the machine where
-  the change was made, before it is committed to `main`. This repo commits straight to `main`, so
-  CI sees a change only after it is there.
+  the change was made, before it is committed to `main`. This repo lands work on `main` by a merge,
+  without a PR, so CI sees a change only after it is there.
 - **`uv.lock` names no private index**, on whichever machine it was made.
 - **`check` installs the project on a work laptop before gcloud is logged in.**
 - **Making or updating the lock needs no flag a person must remember**, such as `--no-config`.

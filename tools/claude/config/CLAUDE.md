@@ -107,7 +107,7 @@ External/public side effects (posting a comment visible to others) need this sam
 more so, since they cannot be locally reverted. Approval for one kind of side effect does not
 transfer to another: being approved to edit files does not mean you're also approved to post a
 ticket comment about it, even in the same already-approved task — check separately. There are
-four exceptions. One is "Working Through to a Draft PR" below: approving a task's approach and
+five exceptions. One is "Working Through to a Draft PR" below: approving a task's approach and
 design also approves the commits, the push and the draft PR that section describes, the evidence
 uploaded into its description, the one-line comment linking that PR on its ticket, each entry in a
 repo's invariants or standards, as "These stop the loop" below defines them, whose exact wording the
@@ -122,7 +122,11 @@ approves the steps its "What invoking this skill approves" section lists, and no
 The third is `create-pr`: invoking it approves the one-line comment it posts linking the new PR on
 its ticket, and nothing beyond that. The fourth is `review-code` on a PR a bot opened: my answer
 naming which findings to fix approves committing those fixes, with no separate commit signal, and
-pushing them to the PR's branch while the PR is open, and nothing beyond that.
+pushing them to the PR's branch while the PR is open, and nothing beyond that. The fifth is a
+commit on a feature branch, which step 8 of "Work in Small Steps" approves once the slice's checks
+pass and `prove-it-works` has reported, in any repo, and in a repo that lands work by merge,
+applying and committing the fixes `wrap-up-codebase` returns before the review, with an ask
+answered as the draft-PR flow answers it.
 
 **A response that asks a question must contain no side-effecting tool calls.** If you write
 "Agree?", "Which would you prefer?", or any other question seeking user input, that response
@@ -453,7 +457,7 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      instead.
      Omitting this section is not allowed. "Tests pass" is not a substitute.
 8. Write a status report. What happens next depends on the branch the work is on:
-   - **The default branch, or any branch in a repo that commits straight to it:** once per
+   - **The default branch:** once per
      session, before writing the report that asks for the commit
      signal on what you expect to be the session's last change, run `wrap-up-codebase` on
      everything the session changed and apply its fixes in the working tree, uncommitted, for my
@@ -462,15 +466,18 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      has one. Do not commit without an explicit user signal ("commit", "/commit", etc.). See "What a
      Commit Signal Covers" below. When I run `wrap-up` myself, its own rule holds instead: it
      applies nothing I haven't approved.
-   - **A feature branch in a repo that ships through PRs:** commit the slice via `/commit` without
-     waiting for a signal, once its checks pass and `prove-it-works` has reported on it (step 7),
-     and carry on to the next approved slice. See "Working Through to a Draft PR" below.
+   - **A feature branch, in any repo:** commit the slice via `/commit` without waiting for a
+     signal, once its checks pass and `prove-it-works` has reported on it (step 7), and carry on to
+     the next approved slice. In a repo that ships through PRs, see "Working Through to a Draft PR"
+     below. In a repo that lands work by merge, the branch reaches its default branch as "What a
+     Commit Signal Covers" describes.
 
    (An autonomous run signals its own commits only as "What a Commit Signal Covers" says.)
 9. On the default branch, when you receive a commit signal, commit via `/commit`. After committing,
    you may move to describing your plan for the next change (steps 1-2) — but as always, stop and
-   wait for approval before implementing it (step 3). In a repo that commits straight to its
-   default branch, the same holds on any branch. On a feature branch in a repo that ships through
+   wait for approval before implementing it (step 3). In a repo that lands work by merge, once
+   every approved slice is committed, take the steps "What a Commit Signal Covers" lists before
+   starting the review. On a feature branch in a repo that ships through
    PRs, once every approved slice is committed, finish the local verification, push and open the
    draft PR as "Working
    Through to a Draft PR" describes. A PR you draft stays a draft until an independent self-review
@@ -478,8 +485,9 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
    teammates to review. A PR an unattended routine opens is the exception: no session or user is
    there to deal with findings, so its routine marks it ready, labelled `author:agent`, and my
    review of the PR takes the self-review's place.
-   - **Once every slice this session will complete is committed and its draft PR is open, start
-     the review without asking, unless this session's commits answer a review's findings; don't
+   - **Once every slice this session will complete is committed and its draft PR is open, or, in a
+     repo that lands work by merge, the steps before its review have run, start the review without
+     asking, unless this session's commits answer a review's findings; don't
      run it yourself.** The review comes before shipping, not
      after each slice, so thin slices don't each wait on one. Open a fresh session in whichever
      terminal encloses this one, and `TMUX` decides first, because tmux started inside a Rex pane
@@ -492,7 +500,8 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      the PR and the review skill it runs (`review-code`, `review-adversarial`, …): a Rex tab as
      `PR 123 (alice): review-code`, with the PR author's login in the parentheses, and a tmux
      window or an Orca worktree as `pr-573-review-code`. A review of commits with no PR is named
-     after the newest one's short hash, as `0a6bc5c-review-code`. Give the reviewer the PR and
+     after the newest one's short hash, as `0a6bc5c-review-code`. Give the reviewer the PR, or
+     in a repo that lands work by merge the branch and its range against `origin/<default>`, and
      nothing from this session.
    - **Starting the review ends this session's part in the work.** This session does not read,
      verify, summarise or relay the reviewer's findings, and does not wait for them. A session
@@ -559,7 +568,7 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
 ## Work in a Worktree of Your Own
 
 Before the first edit of a change to a repo, put the session in a worktree that only it uses,
-whether the repo ships through PRs or commits straight to its default branch. Several sessions
+whether the repo ships through PRs or lands work by merge. Several sessions
 often work in one repo at once, and a session in the shared checkout can switch its branch, or
 commit, under the others, so a commit lands on the wrong branch or picks up another session's files.
 A session that something else already put in a worktree of its own, such as one hub or Orca opened
@@ -574,14 +583,13 @@ checkout, such as linking private modules, is prepared that way before its first
 that only runs a check against some commit, such as a review's base and head, stays in a
 `mktemp -d` folder and is never entered, because none of the session's work is in it.
 
-In a repo that commits straight to its default branch, the branch reaches it by the merge "What a
+In a repo that lands work by merge, the branch reaches its default branch by the merge "What a
 Commit Signal Covers" describes.
 
 ## What a Commit Signal Covers
 
-This section governs every commit in a repo that commits straight to its default branch, such as
-dotfiles, on any branch, and every commit to a default branch anywhere. A commit to a feature
-branch in a repo that ships through PRs follows "Working Through to a Draft PR" instead.
+This section governs every commit to a default branch, in any repo, and the merge that lands a
+branch on it. A commit to a feature branch follows step 8 of "Work in Small Steps" instead.
 
 **The signal exists so I can look at the working tree first.** That is the whole point of it. Work I
 have not seen cannot have been approved, whatever word appeared in my message. I never want you to
@@ -607,16 +615,23 @@ in the tree and says they are there.
 `git commit` from Bash directly.** Push the default branch only when I ask, or right after the merge
 the next paragraph describes.
 
-**A feature branch in a repo that commits straight to its default branch reaches it by a merge that
-waits for its own signal.** The signals for the branch's commits don't cover it. Once I give it, run
-`git merge --no-ff <branch>` on the default branch, then push the default branch. The merge does
-not go through `/commit`, and `--no-ff` makes it a commit even when the default branch has not
-moved. Never rebase the branch onto the default branch to land it, for the reason Shell gives.
+**A feature branch in a repo that lands work by merge reaches its default branch by a merge that
+waits for my signal.** Before starting the review, the building session runs the project's full
+checks, `prove-it-works` on the branch's claim and `wrap-up-codebase` on the branch, and commits its
+fixes on the branch. Then it starts an independent review of the branch's commits, as step 9 of
+"Work in Small Steps" describes, which ends its part. The review session makes any fixes I choose in
+the building session's worktree, which the building session has left. It shows me its findings and,
+once I give the signal, merges: from a worktree of a freshly fetched `origin/<default>` in a `mktemp
+-d` folder, run `git merge --no-ff <branch>`, push with `git push origin HEAD:<default>`, then
+remove that worktree. The merge does not go through `/commit`, and `--no-ff` makes it a commit even
+when the default branch has not moved. Never rebase the branch onto the default branch to land it,
+for the reason Shell gives.
 
 ## Working Through to a Draft PR
 
 In a repo that ships through PRs, I review code at the draft PR, not at each commit. A repo ships
-through PRs unless its own instructions say work is committed straight to the default branch. Start
+through PRs unless its own instructions say its work lands on the default branch by a merge, as
+dotfiles and hub do. Start
 the work on a feature branch, in a worktree as "Work in a Worktree of Your Own" says. A review that
 goes on to fix what it
 found makes those fixes, while the PR is open, in a worktree of the PR's branch under
