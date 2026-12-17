@@ -170,12 +170,13 @@ each change takes effect: Cloud Logging says a sink change "might take a few min
 can lose a few minutes of lines. A filter that narrows gets no such protection, because the sink
 stops matching first and the lines it drops are lost until the exclusion's update lands.
 
-**A log view on a bucket that other projects' sinks write to selects lines by their source as well as their labels.**
+**A log view on a bucket that other projects' sinks write to selects lines by their source as well
+as their labels.**
 A sink copies a line into another project's log bucket with its resource labels unchanged, and
 whoever wrote the line set those labels, so a line from one project can carry another project's
 cluster, namespace and container names. A view whose filter checks only labels, such as
-`resource.type`, `resource.labels.cluster_name` and `resource.labels.namespace_name`, then shows that
-line to its readers, and nothing in the view's own configuration reveals it. Adding
+`resource.type`, `resource.labels.cluster_name` and `resource.labels.namespace_name`, then shows
+that line to its readers, and nothing in the view's own configuration reveals it. Adding
 `SOURCE("projects/<project>")` keeps a line from any other project out, because a routed line keeps
 its source project's log name (https://cloud.google.com/logging/docs/logs-views). The check does not
 stop a principal that writes entries straight into the bucket's own project, such as one holding
