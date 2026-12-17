@@ -147,7 +147,8 @@ the exception, as step 4 above says.
 ## Links
 
 `createIssueLink` can reply "Issue link created" for a link that was never saved. After creating a
-link, list the links on both issues before reporting it:
+link, list the links on both issues, and check their direction as the acli section describes,
+before reporting it:
 `acli jira workitem link list --key KEY --json`, or `getJiraIssue` with `"fields": ["issuelinks"]`.
 Create the link again when it is missing.
 
@@ -178,11 +179,22 @@ Setup is in `tools/jira/README.md`. Tested with acli 1.3.39 on a work ticket:
   --body-adf <file>` replaces the body and notifies nobody unless `--notify` is passed. Use
   `--body-adf`: `update --body-file` takes plain text only. The replacement is a new draft:
   approved wording changes only with fresh approval.
-- **There is no `--parent` flag.** `acli jira workitem edit` cannot change a work item's parent.
-  Move a ticket to another epic with the MCP tool, `editJiraIssue` with
-  `"fields": {"parent": {"key": "EPIC-1"}}`, then confirm it with
+- **acli cannot set a parent.** `acli jira workitem edit` has no parent option, and
+  `workitem create --from-json` ignores `--parent` without an error: on 2026-12-17 (acli 1.3.41)
+  two tasks created that way came out with no parent. Create the ticket with the MCP tool
+  `createJiraIssue`, or set the parent afterwards with `editJiraIssue` and
+  `"fields": {"parent": {"key": "EPIC-1"}}`. When the MCP tools will not load, ask the user to set
+  it with **Add parent** above the ticket's title. Confirm it with
   `acli jira workitem view KEY --fields parent --json`. Keep acli's output visible on any write: a
   failed write prints only its error, and discarding it hides the failure.
+- **`link create` saves the reverse of `--out` and `--in`, and its message hides it.** On
+  2026-12-17 (acli 1.3.41), `acli jira workitem link create --out A --in B --type Blocks` printed
+  "A Blocks B" and saved "B blocks A". To record "A blocks B", pass `--out B --in A`. Check the
+  direction, not only that the link exists: in
+  `acli jira workitem view A --fields issuelinks --json`, an entry with `outwardIssue: B` reads
+  "A blocks B" and one with `inwardIssue: B` reads "A is blocked by B", per
+  [Atlassian's issue linking model](https://developer.atlassian.com/cloud/jira/platform/issue-linking-model/).
+  On B, the same link shows `inwardIssue: A`.
 - **A failure says only `unexpected error, trace id: …`.** Run the command again with
   `ACLI_LOG_ENABLED=true ACLI_LOG_FILE=<file>` to log the request and response. The log redacts the
   `Authorization` header; a 401 with `X-Failure-Category: FAILURE_CLIENT_SCOPE_CHECK` means the
