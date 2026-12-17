@@ -31,7 +31,7 @@ holds the post and lets the dry run through; the flag cannot be abbreviated. The
 notes on stderr any body that runs several sentences together in one paragraph, so its point
 can be split off before posting (a comment within its length limit is exempt), a body or comment
 over its word limit (list items and code blocks are not counted), an approval of a dependency update
-whose body lists no checks, and an approval that asks for a fix ("must", "required", and in the body
+whose body lists no checks under its "Why it's safe to merge:" label, and an approval that asks for a fix ("must", "required", and in the body
 also "I'd" or "before you merge"). The notes never block.
 
 Both modes read the PR once with `gh pr view` first, and refuse a PR that has merged or closed,
@@ -160,7 +160,7 @@ def is_unbroken(body: str) -> bool:
 
 
 # Limits the user set so an author reads a review in one pass rather than skimming it.
-MAX_BODY_WORDS = 60
+MAX_BODY_WORDS = 100
 MAX_COMMENT_WORDS = 60
 LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+\S", re.MULTILINE)
 CODE_BLOCK = re.compile(r"^\s*```.*?^\s*```", re.MULTILINE | re.DOTALL)
@@ -403,12 +403,26 @@ def changes_dependencies(pull_request: PullRequest) -> bool:
     return any(n in DEPENDENCY_FILES or REQUIREMENTS_FILE.fullmatch(n) for n in names)
 
 
+# The body's other lists, a summary of the findings and a bot's evidence, are not checks, so only a
+# list under this label counts, up to the next bold label.
+CHECKS_LABEL = re.compile(r"^\*\*Why it['’]s safe to merge:\*\*\s*$", re.MULTILINE)
+BOLD_LABEL = re.compile(r"^\*\*[^*\n]+:\*\*\s*$", re.MULTILINE)
+
+
+def lists_checks(body: str) -> bool:
+    label = CHECKS_LABEL.search(body)
+    if label is None:
+        return False
+    section = BOLD_LABEL.split(body[label.end() :], maxsplit=1)[0]
+    return LIST_ITEM.search(section) is not None
+
+
 def lacks_check_list(review: Review, pull_request: PullRequest) -> bool:
     """An approval of a dependency update whose body shows no list of the checks behind it."""
     return (
         review.event == "APPROVE"
         and changes_dependencies(pull_request)
-        and LIST_ITEM.search(review.body) is None
+        and not lists_checks(review.body)
     )
 
 
@@ -504,7 +518,7 @@ def main() -> None:
         if lacks_check_list(review, pull_request):
             print(
                 "note: this approves a dependency update, but the body lists no checks. "
-                "Add what the approval rests on, one bullet per check with its result.",
+                "Add a **Why it's safe to merge:** line, then one bullet per check with its result.",
                 file=sys.stderr,
             )
         return

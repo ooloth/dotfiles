@@ -283,8 +283,8 @@ def test_dry_run_lets_a_short_comment_keep_two_sentences_in_one_paragraph(h: Har
     assert SENTENCES_NOTE not in result.stderr
 
 
-@pytest.mark.parametrize(("n", "noted"), [(60, False), (61, True)])
-def test_dry_run_notes_a_review_body_over_60_words(h: Harness, n: int, noted: bool) -> None:
+@pytest.mark.parametrize(("n", "noted"), [(100, False), (101, True)])
+def test_dry_run_notes_a_review_body_over_100_words(h: Harness, n: int, noted: bool) -> None:
     result = h.run("7", str(h.write_review(review(body=words(n)))), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert (f"body runs to {n} {LENGTH_NOTE}" in result.stderr) is noted
@@ -388,16 +388,21 @@ def test_dry_run_notes_an_approval_comment_that_says_must(h: Harness) -> None:
     [
         # An inline comment may say what the reviewer would pick.
         review(event="APPROVE", body="", comments=[comment(body="I'd go with the lock here.")]),
-        # An approval's opening consequence, and "non-blocking", ask for nothing.
+        # An approval's approach question, and "non-blocking", ask for nothing.
         review(
             event="APPROVE",
-            body="Two have bigger consequences than the others: one non-blocking race.",
+            body=(
+                "This can merge as it is.\n\n"
+                "Could each session have its own lock file? You could delete the shared lock.\n\n"
+                "**What the comments address:**\n"
+                "- One non-blocking race (`src/cache.py:77`)"
+            ),
             comments=[],
         ),
         # Outside an approval, asking for a fix is the point.
         review(event="REQUEST_CHANGES", body="The flaky test must be fixed.", comments=[]),
     ],
-    ids=["preference-in-comment", "consequences-callout", "request-changes"],
+    ids=["preference-in-comment", "approach-question-and-summary", "request-changes"],
 )
 def test_dry_run_says_nothing_about_reviews_that_ask_only_where_they_may(
     h: Harness, rev: dict[str, Any]
@@ -467,7 +472,11 @@ def test_a_pr_that_cannot_be_read_posts_nothing(h: Harness) -> None:
 # the PR can see them unless the body lists them.
 
 UNLISTED = "Approving, everything checks out."
-LISTED = "Approving.\n\n- **Releases:** none yanked.\n- **Tests:** pass at abc123."
+CHECKS = "**Why it's safe to merge:**\n- **Releases:** none yanked.\n- **Tests:** pass at abc123."
+LISTED = f"Approving.\n\n{CHECKS}"
+SUMMARY = "**What the findings address:**\n- The docs build pins the old urllib3 (`docs/req.txt:4`)"
+EVIDENCE = "- **Old pin in the docs build.** `docs/req.txt:4` pins urllib3 1.26."
+UNLABELLED = "Approving.\n\n- **Releases:** none yanked.\n- **Tests:** pass at abc123."
 
 
 @pytest.mark.parametrize("pr", [BOT_BUMP, HUMAN_BUMP], ids=["bot", "human"])
@@ -479,17 +488,39 @@ def test_dry_run_notes_a_dependency_approval_that_lists_no_checks(
     result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert "dependency" in result.stderr
-    assert "what the approval rests on" in result.stderr
+    assert "Why it's safe to merge" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("pr", "body"),
+    [
+        (BOT_BUMP, f"Approving.\n\n{SUMMARY}"),
+        (HUMAN_BUMP, f"Approving.\n\n{SUMMARY}"),
+        (BOT_BUMP, f"Approving.\n\n{SUMMARY}\n\n{EVIDENCE}"),
+        (HUMAN_BUMP, UNLABELLED),
+    ],
+    ids=["summary-only-bot", "summary-only-human", "summary-and-evidence-bot", "unlabelled"],
+)
+def test_dry_run_notes_a_dependency_approval_whose_bullets_are_not_its_checks(
+    h: Harness, pr: dict[str, Any], body: str
+) -> None:
+    # Only a list under the checks label shows what the approval rests on.
+    h.pr_is(pr)
+    rev = {"event": "APPROVE", "body": body, "comments": []}
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
+    assert result.returncode == 0, result.stderr
+    assert "lists no checks" in result.stderr
 
 
 @pytest.mark.parametrize(
     ("pr", "event", "body"),
     [
         (BOT_BUMP, "APPROVE", LISTED),
+        (BOT_BUMP, "APPROVE", f"Approving.\n\n{SUMMARY}\n\n{EVIDENCE}\n\n{CHECKS}"),
         (HUMAN_PR, "APPROVE", UNLISTED),
         (HUMAN_BUMP, "COMMENT", UNLISTED),
     ],
-    ids=["listed", "not-a-dependency-change", "not-an-approval"],
+    ids=["listed", "listed-beside-findings", "not-a-dependency-change", "not-an-approval"],
 )
 def test_dry_run_says_nothing_when_no_check_list_is_owed(
     h: Harness, pr: dict[str, Any], event: str, body: str
