@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Commit the changes in the working tree. On a repo's default branch, or on any branch in a repo that commits straight to its default branch, invoke only when the user explicitly signals to commit ("commit", "/commit", etc.), because implementation approval is not a commit signal there. A `/commit` that an orchestrating session started in a worker, with the user's commit signal quoted in its arguments, counts as that signal, for the tree the user reviewed. On a feature branch in a repo that ships through PRs, invoke it on your own once a slice's checks and proof pass.
+description: Commit the changes in the working tree. On a repo's default branch, invoke only when the user explicitly signals to commit ("commit", "/commit", etc.), because implementation approval is not a commit signal there. A `/commit` that an orchestrating session started in a worker, with the user's commit signal quoted in its arguments, counts as that signal, for the tree the user reviewed. On a feature branch, in any repo, invoke it on your own once a slice's checks and proof pass.
 allowed-tools: Bash
 ---
 
@@ -130,11 +130,11 @@ the full suite unless the script says otherwise.
 8. If a precommit hook fails and addressing the failure requires a design decision the user has not
    made, stop and present options and wait for approval.
 9. When finished making all commits, continue implementing your next approved task. On the default
-   branch, or on any branch in a repo that commits straight to it, do not ever commit again unless
+   branch, do not ever commit again unless
    explicitly asked to again. Each commit there requires a
    new, explicit user approval signal ("commit", "/commit", etc.). The invocation of /commit you
    just acted on authorized only the changes you just finished committing. It does not carry
-   forward. On a feature branch in a repo that ships through PRs, commit each later slice the same
+   forward. On a feature branch, in any repo, commit each later slice the same
    way once its checks and proof pass.
 
 ## Writing Commit Messages
@@ -167,9 +167,11 @@ the project).
 - Before writing this section, decide: **does this commit fully resolve a linked GitHub issue?**
   - Yes → write `Fixes #X` (or `Closes #X`). This both references the issue and auto-closes it
     when the commit lands on the default branch — including a direct push, not just a merged PR.
-    On a feature branch the keyword usually does nothing: a squash merge drops the branch's
-    commit messages, so what closes the issue, or keeps it open until `merge-and-verify` has
-    proof, is the PR description, as `write-pr-description` says.
+    On a feature branch in a repo that ships through PRs the keyword usually does nothing: a
+    squash merge drops the branch's commit messages, so what closes the issue, or keeps it open
+    until `merge-and-verify` has proof, is the PR description, as `write-pr-description` says. In
+    a repo that lands work by merge, the branch's commits reach the default branch whole, so
+    `Fixes #X` closes the issue when the merge is pushed.
   - No, but it relates to one → write the bare number instead, e.g. `#1234`.
 - List each reference on its own line after the subject, separated by a blank line.
 - If there are no references, omit this section entirely (no blank line).
