@@ -1482,9 +1482,10 @@ made.
 Otherwise, if a bot opened the PR (`author.is_bot`, such as Dependabot or Renovate), nobody will
 act on posted findings: a bot cannot read a review or push a fix. A bot's PR never gets Request
 Changes or inline comments, and `post_review.py` refuses both. Its body has the parts and order
-below, with no credit, the list labelled `**What the findings address:**` since there are no
-comments, and each finding's evidence right after that list, as one bullet per finding with a bold
-lead naming the problem.
+below, with no credit and the list labelled `**What the findings address:**` since there are no
+comments. Each group bullet in that list is followed by its findings' evidence as indented
+sub-bullets, one per finding with a bold lead naming the problem, so the body holds one list and
+no finding appears in it twice.
 
 - **When the user can push to the repo** (`viewerPermission` is `ADMIN`, `MAINTAIN` or `WRITE`) and
   there are findings, ask which to fix on the PR's branch, or the rethink choice when the Approach
@@ -1642,21 +1643,22 @@ On any answer other than "skip":
       and Decided by names an option the author's beat, the credit names that alternative and the
       property the author's choice meets that it does not. A bot made no choice to credit, so its
       PR gets none.
+
+    Under Comment or Request Changes, the stance says what approval waits on. Under `better option
+    exists`, the approach question is never part of it.
   - **The approach:** when the Approach verdict is `better option exists`, conditional, or handled
-    as `rethink`, one short paragraph right after the stance. Under `sound with gaps` the PR's own
-    option wins, so there is no paragraph and the gaps are ordinary findings. It opens with a
-    question about the assumption or the alternative that would change the design, such as "Could
-    each session have its own lock file?", then says what the author would gain from it: code they
-    could delete, work they could skip, or findings that would stop applying, each named in a few
-    words. Name the alternative and its effect plainly. The paragraph neither presses ("I'd be glad
-    to see it") nor withdraws ("it's for later", "not needed for this PR"): the author weighs it.
-    When the verdict is conditional, the question is the assumption's, and the paragraph says what
-    each answer means for the design, including the redesign the other answer would open up and the
-    findings it would make unnecessary. When the verdict is handled as `rethink`, the paragraph says
-    what the rework is and why, takes any finding that supports it, such as a false premise, as one
-    of its reasons, and says that line comments now would be about code that is going away. The What
-    this change does section never goes in the body: the author wrote the PR and needs no account of
-    it.
+    as `rethink`, one short paragraph right after the stance. It opens with a question about the
+    assumption or the alternative that would change the design, such as "Could each session have its
+    own lock file?", then says what the author would gain from it: code they could delete, work they
+    could skip, or findings that would stop applying, each named in a few words. Name the
+    alternative and its effect plainly. The paragraph neither presses ("I'd be glad to see it") nor
+    withdraws ("it's for later", "not needed for this PR"): the author weighs it. When the verdict
+    is conditional, the question is the assumption's, and the paragraph says what each answer means
+    for the design, including the redesign the other answer would open up and the findings it would
+    make unnecessary. When the verdict is handled as `rethink`, the paragraph says what the rework
+    is and why, and takes any finding that supports it, such as a false premise, as one of its
+    reasons. What the author gains is the rework itself, so it names no other finding. The What this
+    change does section never goes in the body: the author wrote the PR and needs no account of it.
   - **What the comments address:** whenever the review posts a finding, which never happens under
     `rethink`, one bold `**What the comments address:**` line, then one bullet per group of findings
     that share what a person would notice going wrong in the running system or the repo, grouped,
@@ -1664,18 +1666,19 @@ On any answer other than "skip":
     leaves that section out, except that the body has no cap on bullets. A bullet holds a single
     finding only when no other finding shares its impact. The list tells the author why the comments
     are worth reading, so a bullet carries no evidence or severity label, which stay in the
-    comments, and no instruction except the one case below. Each bullet ends with the locations of
+    comments, and no instruction except the two cases below. Each bullet ends with the locations of
     the findings it covers in parentheses, as the repo path and line, with the lines in one file
     joined by commas and no spaces, such as (`src/tui.py:140,212`, `src/lock.py:18`). Every posted
-    finding appears in exactly one bullet, and a question is grouped by what answering it settles. A
-    finding outside the diff can have no inline comment, so it joins a group only when the group's
-    words say what is wrong at its line, and otherwise gets a bullet of its own whose words do. A
-    finding with no line to cite, such as a file that does not exist yet, ends its bullet with a
-    short instruction in place of a location, such as (add it to `update.bash`). The locations, or
-    that instruction, always come last in parentheses, never inside the bullet's sentence, on a
-    bullet of its own as on any other. A finding outside
-    the diff is posted only when it meets the severity bar in Step 4, fits the PR and is worth the
-    author's time, and whether the gap was already there is not the author's concern.
+    finding appears in exactly one bullet of this list, and a question is grouped by what answering
+    it settles. A finding outside the diff can have no inline comment, so it joins a group only when
+    the group's words say what is wrong at its line, and otherwise gets a bullet of its own whose
+    words do. Either way its bullet adds one clause saying what to do and where it was seen, since
+    no comment will say it. A finding with no line to cite, such as a file that does not exist yet,
+    ends its bullet with a short instruction in place of a location, such as (add it to
+    `update.bash`). The locations, or that instruction, always come last in parentheses, never
+    inside the bullet's sentence, on a bullet of its own as on any other. A finding outside the diff
+    is posted only when it meets the severity bar in Step 4, fits the PR and is worth the author's
+    time, and whether the gap was already there is not the author's concern.
   - **Why it's safe to merge:** when the review approves a dependency update, one bold `**Why it's
     safe to merge:**` line, then the fix-commit sentence below when there is one, then one bullet
     per check that ran, with its result at the head the review is pinned to. These are Step 1a's
@@ -1693,7 +1696,8 @@ On any answer other than "skip":
     and leave out the ones you did not check. When a `refer_as` value reads `UNKNOWN`, ask the
     user what to call that reviewer before drafting.
 
-  Evidence for a finding goes in its inline comment, never in the body, except on a bot's PR.
+  Evidence for a finding in the diff goes in its inline comment, never in the body, except on a
+  bot's PR.
   When the verdict is handled as `rethink`, the body holds only the stance (with no credit on a
   bot's PR), the approach part and Prior reviews, and no other finding is posted or hinted at, such
   as "a few smaller fixes to follow". Which findings
@@ -1711,7 +1715,8 @@ On any answer other than "skip":
   report.
 - Otherwise, collect every finding whose line is in the PR's diff as an inline comment, except on a
   bot's PR, where it goes in the body. GitHub accepts inline
-  comments only on lines the diff shows. The reviewer files no ticket for a gap the author can fix.
+  comments only on lines the diff shows. The reviewer files no ticket for a gap the author can fix,
+  except the winning option of a `better option exists` verdict, as the ticket offer below says.
 - Pin the review to the saved head: the one from Step 1, or the head a fix push or a head move has
   since made the saved state. The comments then stay on the code you reviewed, and the check above
   makes sure it is still the PR's head.
@@ -1733,12 +1738,8 @@ On any answer other than "skip":
 
 - Dry-run it and read the output. It prints the exact payload that would be sent. Check that every
   body reads as intended and every `path`/`line` points where you meant; fix the file and dry-run
-  again until it does. The dry run also notes the review body or a comment over its word limit,
-  which the note names, and any text that runs several sentences together in one paragraph, except
-  a comment within its limit. A bot's PR has no body limit, because its body carries every
-  finding's evidence, and a body handled as `rethink` may run over, because it carries the reasons
-  alone. Reread those and split off the point or cut what the author can see in the diff, unless
-  the text genuinely needs every word:
+  again until it does. The dry run also notes each place the review's shape departs from the parts
+  above, naming what to fix. Fix the shape, or keep it knowingly:
 
 ```bash
 uv run <skill-base-dir>/scripts/post_review.py <pr-number> <review.json> --repo <owner>/<repo>
@@ -1751,14 +1752,15 @@ uv run <skill-base-dir>/scripts/post_review.py <pr-number> <review.json> --repo 
 - Post it by running the same command with `--post` added. Without `--post` the script posts
   nothing. `--repo` is required, so the review cannot land on a same-numbered PR in whatever repo
   the shell is in.
-- **After posting, offer tickets only for gaps the author cannot fix in this PR:** one that needs
-  another repository, another team's code, or a decision the author cannot make. Left to the
-  author, such a gap has no owner, and the review comment is buried once the PR merges. Anything
-  under Deferred counts as such a gap. The winning option of a `better option exists` verdict is
-  offered too, so the option stays open if the author does not take it up in this PR. Name each
-  finding the offer covers, so the user can decline one at a time. Search the tracker first: when
-  an open ticket already owns the area, offer a comment on it instead of a new ticket. Draft with
-  `write-ticket-description`, and post nothing until the user approves the wording.
+- **After posting, offer tickets for gaps the author cannot fix in this PR, and for a better option
+  the author may not take up:** a gap is one that needs another repository, another team's code, or
+  a decision the author cannot make. Left to the author, such a gap has no owner, and the review
+  comment is buried once the PR merges. Anything under Deferred counts as such a gap. The winning
+  option of a `better option exists` verdict is offered too, so the option stays open if the author
+  does not take it up in this PR. Name each finding the offer covers, so the user can decline one at
+  a time. Search the tracker first: when an open ticket already owns the area, offer a comment on it
+  instead of a new ticket. Draft with `write-ticket-description`, and post nothing until the user
+  approves the wording.
 
 **Audience:** The review body is read by GitHub users who only know what's in the PR diff —
 they have no context from this review session. Write for that audience.
@@ -1802,12 +1804,13 @@ large.
 Structure: make the point of the comment stand out. Its first paragraph is the one thing you want
 the author to take away: the question you're asking, or what you found. Then a blank line, then
 the reasoning and evidence. Someone skimming the review should get each comment's point from its
-first line alone. A comment that's a single sentence anyway, or within the dry run's length limit,
-needs no break. The review body works the same way, in the order Step 5 lists its parts.
+first line alone. The point may take a second sentence, such as the clause that makes a question
+answerable, and a comment of one or two sentences needs no break. The review body works the same
+way, in the order Step 5 lists its parts.
 
-**Keep each part short.** The body holds only the short paragraphs the shape above describes, and
-the dry run notes a body or comment over its word limit. An inline comment is its point in one
-sentence, then at most two sentences of why, naming the file or function that shows it. Leave out
+**Keep each part short.** The body holds only the parts Step 5 lists, and the dry run notes a body
+or comment whose shape departs from them. An inline comment is its point in one or two sentences,
+then the why, naming the file or function that shows it. Leave out
 what the author can see in the diff beside the comment. A body or comment is short enough when the
 author knows what to change and why after reading it once; cut words until it stops meeting that,
 then put the last one back.
