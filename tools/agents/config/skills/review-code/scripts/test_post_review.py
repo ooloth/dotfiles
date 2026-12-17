@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 SCRIPT = Path(__file__).with_name("post_review.py")
 REPO = "octo/widgets"
@@ -254,76 +256,187 @@ BROKEN = "Can you add a bootstrap test for this line?\n\nEvery frontend test moc
 
 
 SENTENCES_NOTE = "runs several sentences together"
-LENGTH_NOTE = "words, over the"
+BURIED_NOTE = "takes more than 2 sentences before its first blank line"
+
+# A review whose inline comment is listed under the summary label, so only the part a test varies
+# can draw a note.
+LISTED_COMMENT = f"**What the comments address:**\n- The empty queue throws (`{PATH_}:12`)"
 
 
-def words(n: int) -> str:
-    """A body of exactly n words in one sentence, so only its length can draw a note."""
-    return " ".join(["word"] * n)
+def summarised(body: str) -> str:
+    return f"{body}\n\n{LISTED_COMMENT}"
 
 
-# Over the comment limit, so splitting off the point still helps a skimming reader.
-LONG_UNBROKEN = f"Can you add a bootstrap test for this line? {words(60)}."
+# The point takes three sentences before the first break, so a skimming reader cannot find it.
+BURIED = "The queue can be empty here. Nothing checks it. Can you add a guard?\n\nIt throws at :40."
 
 
-def test_dry_run_notes_a_long_comment_written_as_one_multi_sentence_paragraph(h: Harness) -> None:
-    rev = review(comments=[comment(body=BROKEN), comment(body=LONG_UNBROKEN, line=81)])
+@pytest.mark.parametrize(
+    ("body", "noted"),
+    [
+        (BURIED, True),
+        ("The queue can be empty. Nothing checks it. Can you add a guard? It throws at :40.", True),
+        ("Can you add a guard? The queue can be empty here.\n\nIt throws at :40.", False),
+        (UNBROKEN, False),
+        (BROKEN, False),
+        ("Can you add a guard, e.g. a length check? The queue can be empty.\n\nMore.", False),
+    ],
+    ids=["three-before-break", "four-in-one", "two-before-break", "two-in-one", "split", "e.g."],
+)
+def test_dry_run_notes_a_comment_whose_point_runs_past_two_sentences(
+    h: Harness, body: str, noted: bool
+) -> None:
+    rev = review(body=summarised("Summary."), comments=[comment(body=body)])
     result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
-    assert f"comments[1] {PATH_}:81 {SENTENCES_NOTE}" in result.stderr
+    assert (f"comments[0] {PATH_}:12 {BURIED_NOTE}" in result.stderr) is noted
+
+
+def test_dry_run_counts_no_words(h: Harness) -> None:
+    # Length is not the measure: a long body and a long comment in the right shape draw no note.
+    long_point = "Can you add a guard here? " + " ".join(["word"] * 300) + "."
+    body = summarised("This needs the guard before it merges. " + " ".join(["word"] * 300) + ".")
+    rev = review(body=body, comments=[comment(body=long_point)])
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == ""
+
+
+HEADING_NOTE = "is not one of the body's section headings"
+PROSE_NOTE = "paragraphs of prose"
+
+
+def test_dry_run_notes_a_bold_heading_the_body_does_not_name(h: Harness) -> None:
+    rev = review(body=summarised("Summary.\n\n**Other code affected:**\n- x (`a.py:1`)"))
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
+    assert result.returncode == 0, result.stderr
+    assert f"**Other code affected:** {HEADING_NOTE}" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("paragraphs", "noted"),
+    [(3, False), (4, True)],
+)
+def test_dry_run_notes_more_prose_than_the_stance_approach_and_prior_reviews(
+    h: Harness, paragraphs: int, noted: bool
+) -> None:
+    prose = "\n\n".join(f"Paragraph {i}." for i in range(paragraphs))
+    rev = review(body=summarised(prose))
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
+    assert result.returncode == 0, result.stderr
+    assert (f"body has {paragraphs} {PROSE_NOTE}" in result.stderr) is noted
+
+
+def test_dry_run_takes_a_rethink_body_of_three_paragraphs_and_no_list(h: Harness) -> None:
+    body = "The approach needs reworking.\n\nCould each session lock its own file?\n\nAlice agreed."
+    rev = review(body=body, comments=[])
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == ""
+
+
+def test_dry_run_leaves_the_fix_commit_sentence_out_of_the_prose(h: Harness) -> None:
+    h.pr_is(HUMAN_BUMP)
+    body = (
+        "Approving.\n\nCould the lockfile pin move?\n\n"
+        "**Why it's safe to merge:**\nCommit abc123 pins the old release.\n\n- **Tests:** pass.\n\n"
+        "Alice agreed."
+    )
+    rev = {"event": "APPROVE", "body": body, "comments": []}
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == ""
+
+
+SUMMARY_GAP = "What the comments address"
+
+
+def test_dry_run_notes_inline_comments_with_no_summary_list(h: Harness) -> None:
+    result = h.run("7", str(h.write_review(review(body="Summary."))), "--repo", REPO)
+    assert result.returncode == 0, result.stderr
+    assert f"has inline comments but no **{SUMMARY_GAP}:** list" in result.stderr
+
+
+def test_dry_run_notes_a_comment_no_bullet_lists(h: Harness) -> None:
+    rev = review(body=summarised("Summary."), comments=[comment(), comment(line=81)])
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
+    assert result.returncode == 0, result.stderr
+    assert f"comments[1] {PATH_}:81 is in no bullet" in result.stderr
     assert "comments[0]" not in result.stderr
-    assert json.loads(result.stdout)["comments"][1]["body"] == LONG_UNBROKEN
 
 
-def test_dry_run_lets_a_short_comment_keep_two_sentences_in_one_paragraph(h: Harness) -> None:
-    # Splitting a two-sentence comment only adds lines for the author to read.
-    rev = review(comments=[comment(body=UNBROKEN)])
+def test_dry_run_notes_a_comment_two_bullets_list(h: Harness) -> None:
+    body = f"Summary.\n\n{LISTED_COMMENT}\n- A second impact (`{PATH_}:12`)"
+    rev = review(body=body)
     result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
-    assert SENTENCES_NOTE not in result.stderr
+    assert f"comments[0] {PATH_}:12 is in 2 bullets" in result.stderr
 
 
-@pytest.mark.parametrize(("n", "noted"), [(100, False), (101, True)])
-def test_dry_run_notes_a_review_body_over_100_words(h: Harness, n: int, noted: bool) -> None:
-    result = h.run("7", str(h.write_review(review(body=words(n)))), "--repo", REPO)
-    assert result.returncode == 0, result.stderr
-    assert (f"body runs to {n} {LENGTH_NOTE}" in result.stderr) is noted
-
-
-def test_dry_run_lets_a_bot_prs_body_run_long(h: Harness) -> None:
-    # A bot's PR takes no inline comments, so its body carries every finding's evidence.
-    h.pr_is(BOT_BUMP)
-    rev = review(body=words(200), comments=[])
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
-    assert result.returncode == 0, result.stderr
-    assert "body runs to" not in result.stderr
-
-
-@pytest.mark.parametrize(("n", "noted"), [(60, False), (61, True)])
-def test_dry_run_notes_a_comment_over_60_words(h: Harness, n: int, noted: bool) -> None:
-    rev = review(comments=[comment(body=words(n), line=81)])
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
-    assert result.returncode == 0, result.stderr
-    assert (f"comments[0] {PATH_}:81 runs to {n} {LENGTH_NOTE}" in result.stderr) is noted
-
-
-def test_dry_run_leaves_a_code_example_out_of_a_comments_length(h: Harness) -> None:
-    # A suggested fix is read at a glance, so it should not push a comment over its limit.
-    code = "\n".join(f"line_{i} = {i}  # {words(5)}" for i in range(10))
-    body = f"{words(40)}\n\n```python\n{code}\n```"
-    rev = review(comments=[comment(body=body, line=81)])
-    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
-    assert result.returncode == 0, result.stderr
-    assert "runs to" not in result.stderr
-
-
-def test_dry_run_leaves_a_bulleted_check_list_out_of_the_body_length(h: Harness) -> None:
-    # A dependency update's approval lists one bullet per check, which the reader scans, not reads.
-    checks = "\n".join(f"{marker} {words(10)}" for marker in ("-", "*", "+", "1.", "2."))
-    body = f"{words(50)}\n\n{checks}"
+@pytest.mark.parametrize(
+    ("bullet", "noted"),
+    [
+        (f"- The queue throws at `{PATH_}:12` when it is empty", True),
+        ("- The tool has no update step (add it to `update.bash`)", False),
+    ],
+    ids=["location-inside-the-sentence", "instruction-in-place-of-a-location"],
+)
+def test_dry_run_notes_a_bullet_that_does_not_end_in_its_locations(
+    h: Harness, bullet: str, noted: bool
+) -> None:
+    body = f"Summary.\n\n{LISTED_COMMENT}\n{bullet}"
     result = h.run("7", str(h.write_review(review(body=body))), "--repo", REPO)
     assert result.returncode == 0, result.stderr
-    assert "body runs to" not in result.stderr
+    assert ("bullet 2 does not end in its locations" in result.stderr) is noted
+
+
+def test_dry_run_reads_a_wrapped_evidence_sub_bullet_as_part_of_its_finding(h: Harness) -> None:
+    # A bot's evidence sub-bullet that wraps must not lend its parenthetical to the group bullet.
+    h.pr_is(BOT_BUMP)
+    body = (
+        "Approving.\n\n**What the findings address:**\n"
+        "- The build fails on CI's Node (`package.json:12`)\n"
+        "  - **Old engine.** The engines field still names Node 18, which CI no\n"
+        "    longer runs.\n\n"
+        f"{CHECKS}"
+    )
+    result = h.run(
+        "7", str(h.write_review({"event": "APPROVE", "body": body, "comments": []})), "--repo", REPO
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == ""
+
+
+def test_dry_run_counts_prose_after_the_checks_list(h: Harness) -> None:
+    # Only the fix-commit sentence under the checks heading is exempt from the prose count.
+    h.pr_is(HUMAN_BUMP)
+    body = (
+        "Approving.\n\nCould the pin move?\n\n**Why it's safe to merge:**\nCommit abc pins it.\n\n"
+        "- **Tests:** pass.\n\nAlice agreed.\n\nBob agreed."
+    )
+    result = h.run(
+        "7", str(h.write_review({"event": "APPROVE", "body": body, "comments": []})), "--repo", REPO
+    )
+    assert result.returncode == 0, result.stderr
+    assert f"body has 4 {PROSE_NOTE}" in result.stderr
+
+
+paths = st.from_regex(r"[a-z]{1,8}(/[a-z]{1,8}){0,2}\.(py|md|yaml)", fullmatch=True)
+lines = st.lists(st.integers(1, 2000), min_size=1, max_size=3, unique=True)
+
+
+@settings(max_examples=20, deadline=None)
+@given(st.dictionaries(paths, lines, min_size=1, max_size=3))
+def test_any_listed_locations_cover_their_comments(
+    tmp_path_factory: pytest.TempPathFactory, located: dict[str, list[int]]
+) -> None:
+    h = Harness(tmp_path_factory.mktemp("h"))
+    groups = ", ".join(f"`{path}:{','.join(map(str, ns))}`" for path, ns in located.items())
+    body = f"Summary.\n\n**What the comments address:**\n- One impact ({groups})"
+    comments = [comment(path=path, line=n) for path, ns in located.items() for n in ns]
+    result = h.run("7", str(h.write_review(review(body=body, comments=comments))), "--repo", REPO)
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == ""
 
 
 def test_dry_run_notes_a_review_body_written_as_one_multi_sentence_paragraph(h: Harness) -> None:
@@ -343,7 +456,7 @@ def test_dry_run_notes_a_review_body_written_as_one_multi_sentence_paragraph(h: 
     ids=["point-split-off", "point-split-off-crlf", "single-sentence"],
 )
 def test_dry_run_says_nothing_about_bodies_that_already_read_well(h: Harness, body: str) -> None:
-    rev = review(body=body, comments=[comment(body=body)])
+    rev = review(body=summarised(body), comments=[comment(body=body)])
     result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert result.stderr == ""
@@ -387,7 +500,11 @@ def test_dry_run_notes_an_approval_comment_that_says_must(h: Harness) -> None:
     "rev",
     [
         # An inline comment may say what the reviewer would pick.
-        review(event="APPROVE", body="", comments=[comment(body="I'd go with the lock here.")]),
+        review(
+            event="APPROVE",
+            body=LISTED_COMMENT,
+            comments=[comment(body="I'd go with the lock here.")],
+        ),
         # An approval's approach question, and "non-blocking", ask for nothing.
         review(
             event="APPROVE",
@@ -475,7 +592,8 @@ UNLISTED = "Approving, everything checks out."
 CHECKS = "**Why it's safe to merge:**\n- **Releases:** none yanked.\n- **Tests:** pass at abc123."
 LISTED = f"Approving.\n\n{CHECKS}"
 SUMMARY = "**What the findings address:**\n- The docs build pins the old urllib3 (`docs/req.txt:4`)"
-EVIDENCE = "- **Old pin in the docs build.** `docs/req.txt:4` pins urllib3 1.26."
+# On a bot's PR each finding's evidence sits under the group bullet it belongs to.
+EVIDENCE = "  - **Old pin in the docs build.** `docs/req.txt:4` pins urllib3 1.26."
 UNLABELLED = "Approving.\n\n- **Releases:** none yanked.\n- **Tests:** pass at abc123."
 
 
@@ -496,10 +614,20 @@ def test_dry_run_notes_a_dependency_approval_that_lists_no_checks(
     [
         (BOT_BUMP, f"Approving.\n\n{SUMMARY}"),
         (HUMAN_BUMP, f"Approving.\n\n{SUMMARY}"),
-        (BOT_BUMP, f"Approving.\n\n{SUMMARY}\n\n{EVIDENCE}"),
+        (BOT_BUMP, f"Approving.\n\n{SUMMARY}\n{EVIDENCE}"),
         (HUMAN_BUMP, UNLABELLED),
+        (
+            HUMAN_BUMP,
+            f"Approving.\n\n**Why it's safe to merge:**\nCommit abc pins it.\n\n{SUMMARY}",
+        ),
     ],
-    ids=["summary-only-bot", "summary-only-human", "summary-and-evidence-bot", "unlabelled"],
+    ids=[
+        "summary-only-bot",
+        "summary-only-human",
+        "summary-and-evidence-bot",
+        "unlabelled",
+        "empty-label-before-summary",
+    ],
 )
 def test_dry_run_notes_a_dependency_approval_whose_bullets_are_not_its_checks(
     h: Harness, pr: dict[str, Any], body: str
@@ -509,18 +637,31 @@ def test_dry_run_notes_a_dependency_approval_whose_bullets_are_not_its_checks(
     rev = {"event": "APPROVE", "body": body, "comments": []}
     result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
-    assert "lists no checks" in result.stderr
+    assert "nothing is listed under" in result.stderr
 
 
 @pytest.mark.parametrize(
     ("pr", "event", "body"),
     [
         (BOT_BUMP, "APPROVE", LISTED),
-        (BOT_BUMP, "APPROVE", f"Approving.\n\n{SUMMARY}\n\n{EVIDENCE}\n\n{CHECKS}"),
+        (BOT_BUMP, "APPROVE", f"Approving.\n\n{SUMMARY}\n{EVIDENCE}\n\n{CHECKS}"),
+        (
+            BOT_BUMP,
+            "APPROVE",
+            "Approving.\n\n**Why it's safe to merge:** abc pins it.\n- Tests pass.",
+        ),
+        (BOT_BUMP, "APPROVE", LISTED.replace("it's", "it’s")),
         (HUMAN_PR, "APPROVE", UNLISTED),
         (HUMAN_BUMP, "COMMENT", UNLISTED),
     ],
-    ids=["listed", "listed-beside-findings", "not-a-dependency-change", "not-an-approval"],
+    ids=[
+        "listed",
+        "listed-beside-findings",
+        "label-shares-its-line",
+        "curly-apostrophe",
+        "not-a-dependency-change",
+        "not-an-approval",
+    ],
 )
 def test_dry_run_says_nothing_when_no_check_list_is_owed(
     h: Harness, pr: dict[str, Any], event: str, body: str
@@ -530,6 +671,19 @@ def test_dry_run_says_nothing_when_no_check_list_is_owed(
     result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
     assert "dependency" not in result.stderr
+
+
+def test_dry_run_reads_checks_under_a_bold_sub_heading_and_notes_only_the_heading(
+    h: Harness,
+) -> None:
+    h.pr_is(BOT_BUMP)
+    body = "Approving.\n\n**Why it's safe to merge:**\n**Releases:**\n- None yanked."
+    result = h.run(
+        "7", str(h.write_review({"event": "APPROVE", "body": body, "comments": []})), "--repo", REPO
+    )
+    assert result.returncode == 0, result.stderr
+    assert "dependency" not in result.stderr
+    assert f"**Releases:** {HEADING_NOTE}" in result.stderr
 
 
 def test_a_bot_authored_pr_accepts_a_comment_without_inline_comments(h: Harness) -> None:

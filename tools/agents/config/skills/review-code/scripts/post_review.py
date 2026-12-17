@@ -28,11 +28,13 @@ Review file:
 Without --post it is a dry run: it validates the file and prints the exact payload that would be
 sent, without posting. Only --post sends the review, so a permission rule that matches --post
 holds the post and lets the dry run through; the flag cannot be abbreviated. The dry run also
-notes on stderr any body that runs several sentences together in one paragraph, so its point
-can be split off before posting (a comment within its length limit is exempt), a body or comment
-over its word limit (list items and code blocks are not counted), an approval of a dependency update
-whose body lists no checks under its "Why it's safe to merge:" label, and an approval that asks for a fix ("must", "required", and in the body
-also "I'd" or "before you merge"). The notes never block.
+notes on stderr where the review's shape departs from the parts review-code's Step 5 names: a body
+that runs several sentences together in one paragraph, a comment whose point takes more than two
+sentences before its first blank line, a bold heading Step 5 does not name, more prose than the
+stance, approach and prior reviews, a summary bullet that does not end in its locations, an inline
+comment the "What the comments address:" list leaves out or lists twice, an approval of a
+dependency update with nothing listed under its "Why it's safe to merge:" heading, and an approval
+that asks for a fix. The notes never block.
 
 Both modes read the PR once with `gh pr view` first, and refuse a PR that has merged or closed,
 since nobody can act on a review of it. The refusal says when it merged and who merged it, or when
@@ -150,56 +152,175 @@ def to_api_payload(review: Review) -> dict[str, Any]:
 
 
 SENTENCE_BREAK = re.compile(r"[.?!]\s+\S")
+# "e.g. this" is one sentence, not two.
+ABBREVIATION = re.compile(r"\b(?:e\.g|i\.e)\.", re.IGNORECASE)
 # GitHub's web editor saves a blank line as CRLF, often after a trailing space.
 BLANK_LINE = re.compile(r"\n[ \t\r]*\n")
-
-
-def is_unbroken(body: str) -> bool:
-    """True when several sentences share one paragraph, so the point does not stand out."""
-    return BLANK_LINE.search(body) is None and SENTENCE_BREAK.search(body) is not None
-
-
-# Limits the user set so an author reads a review in one pass rather than skimming it.
-MAX_BODY_WORDS = 100
-MAX_COMMENT_WORDS = 60
-LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+\S", re.MULTILINE)
+LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+\S")
 CODE_BLOCK = re.compile(r"^\s*```.*?^\s*```", re.MULTILINE | re.DOTALL)
 
 
-def word_count(body: str) -> int:
-    """Words of prose. A list, such as a dependency check list, and a code example are scanned."""
+def sentences(text: str) -> int:
+    return len(SENTENCE_BREAK.findall(ABBREVIATION.sub("eg", text.strip()))) + 1
+
+
+def is_unbroken(body: str) -> bool:
+    """True when the whole text is one paragraph of several sentences, hiding its point."""
     prose = CODE_BLOCK.sub("", body)
-    return sum(len(line.split()) for line in prose.splitlines() if not LIST_ITEM.match(line))
+    return BLANK_LINE.search(prose) is None and sentences(prose) > 1
 
 
-def unbroken_bodies(review: Review) -> tuple[str, ...]:
-    """Where a reader skimming the review cannot pick out the point. Advice, never a refusal.
+# A skimming reader takes a comment's point from its first paragraph, which a question plus the
+# clause that makes it answerable can need two sentences for.
+MAX_POINT_SENTENCES = 2
 
-    A comment within the length limit may keep its sentences in one paragraph: splitting it only
-    adds lines for the author to read.
-    """
-    found = ["body"] if is_unbroken(review.body) else []
-    found += [
+
+def buried_points(review: Review) -> tuple[str, ...]:
+    """Each comment whose first paragraph runs past its point. Advice only."""
+    return tuple(
         f"comments[{i}] {c.path}:{c.line}"
         for i, c in enumerate(review.comments)
-        if is_unbroken(c.body) and word_count(c.body) > MAX_COMMENT_WORDS
-    ]
-    return tuple(found)
+        if sentences(BLANK_LINE.split(CODE_BLOCK.sub("", c.body), maxsplit=1)[0])
+        > MAX_POINT_SENTENCES
+    )
 
 
-def long_bodies(review: Review, pull_request: PullRequest) -> tuple[tuple[str, int, int], ...]:
-    """Each body over its length limit, with its word count and the limit. Advice only.
+BodySectionHeading = Literal[
+    "What the comments address:", "What the findings address:", "Why it's safe to merge:"
+]
+SECTION_HEADINGS: tuple[BodySectionHeading, ...] = get_args(BodySectionHeading)
+SUMMARY_HEADINGS: tuple[BodySectionHeading, ...] = (
+    "What the comments address:",
+    "What the findings address:",
+)
+CHECKS_HEADING: BodySectionHeading = "Why it's safe to merge:"
+BOLD_LINE = re.compile(r"^\*\*([^*\n]+:)\*\*\s*(.*)$")
+# The stance, the approach paragraph and prior reviews.
+MAX_PROSE_PARAGRAPHS = 3
 
-    A bot's PR takes no inline comments, so its body carries every finding's evidence and has no
-    limit.
+
+@dataclass(frozen=True)
+class FindingLocation:
+    path: str
+    line: int
+
+
+@dataclass(frozen=True)
+class FindingGroup:
+    """One bullet of the summary list: findings that share what a person would notice.
+
+    `locations` is None when the bullet does not end in a parenthesised group, and empty when that
+    group names no location, as the instruction for a finding with no line to cite does.
     """
-    found = []
-    if not pull_request.opened_by_bot and (n := word_count(review.body)) > MAX_BODY_WORDS:
-        found.append(("body", n, MAX_BODY_WORDS))
+
+    locations: tuple[FindingLocation, ...] | None
+
+
+@dataclass(frozen=True)
+class BodyShape:
+    section_headings: tuple[BodySectionHeading, ...]
+    unknown_headings: tuple[str, ...]
+    prose_paragraphs: int
+    checks_listed: bool
+    finding_groups: tuple[FindingGroup, ...]
+
+
+TRAILING_GROUP = re.compile(r"\(([^()]*)\)\s*$")
+LOCATION = re.compile(r"`?([^\s`,()]+):(\d+(?:,\d+)*)`?")
+
+
+def read_finding_group(text: str) -> FindingGroup:
+    group = TRAILING_GROUP.search(text)
+    if group is None:
+        return FindingGroup(None)
+    locations = tuple(
+        FindingLocation(path, int(n))
+        for path, ns in LOCATION.findall(group.group(1))
+        for n in ns.split(",")
+    )
+    return FindingGroup(locations)
+
+
+def as_section_heading(label: str) -> BodySectionHeading | None:
+    normalized = label.replace("’", "'")
+    for heading in SECTION_HEADINGS:
+        if normalized == heading:
+            return heading
+    return None
+
+
+def read_body_shape(body: str) -> BodyShape:
+    """Read the body's parts from its text: headings, prose paragraphs and summary bullets."""
+    headings: list[BodySectionHeading] = []
+    unknown: list[str] = []
+    prose = 0
+    checks_listed = False
+    groups: list[str] = []
+    section: BodySectionHeading | None = None
+    in_prose = False
+    # The one prose paragraph the checks section may hold is the fix-commit sentence.
+    fix_commit_sentence_taken = False
+    # A wrapped line belongs to the last list item, which may be an evidence sub-bullet.
+    last_item_was_group = False
+    for line in CODE_BLOCK.sub("", body).splitlines():
+        if not line.strip():
+            in_prose = False
+            continue
+        bold = BOLD_LINE.match(line)
+        heading = as_section_heading(bold.group(1)) if bold else None
+        # Only the checks heading may share its line, with the fix-commit sentence.
+        if bold and heading is not None and (heading == CHECKS_HEADING or not bold.group(2)):
+            headings.append(heading)
+            section, in_prose = heading, False
+            fix_commit_sentence_taken = bool(bold.group(2))
+        elif bold and not bold.group(2):
+            unknown.append(f"**{bold.group(1)}**")
+            in_prose = False
+        elif LIST_ITEM.match(line):
+            in_prose = False
+            last_item_was_group = section in SUMMARY_HEADINGS and not line[0].isspace()
+            if section == CHECKS_HEADING:
+                checks_listed = True
+            elif last_item_was_group:
+                groups.append(line.strip())
+        elif line[0].isspace() and groups and section in SUMMARY_HEADINGS:
+            if last_item_was_group:
+                groups[-1] += " " + line.strip()
+        elif not in_prose:
+            in_prose = True
+            if section == CHECKS_HEADING and not checks_listed and not fix_commit_sentence_taken:
+                fix_commit_sentence_taken = True
+            else:
+                prose += 1
+    return BodyShape(
+        section_headings=tuple(headings),
+        unknown_headings=tuple(unknown),
+        prose_paragraphs=prose,
+        checks_listed=checks_listed,
+        finding_groups=tuple(read_finding_group(g) for g in groups),
+    )
+
+
+def summary_gaps(review: Review, shape: BodyShape) -> tuple[str, ...]:
+    """Summary bullets that do not end in their locations, and inline comments the list leaves out
+    or names twice. Advice only."""
+    gaps = [
+        f"bullet {i} does not end in its locations in parentheses"
+        for i, group in enumerate(shape.finding_groups, start=1)
+        if group.locations is None
+    ]
+    if not review.comments:
+        return tuple(gaps)
+    if not any(h in SUMMARY_HEADINGS for h in shape.section_headings):
+        return (f"body has inline comments but no **{SUMMARY_HEADINGS[0]}** list", *gaps)
     for i, c in enumerate(review.comments):
-        if (n := word_count(c.body)) > MAX_COMMENT_WORDS:
-            found.append((f"comments[{i}] {c.path}:{c.line}", n, MAX_COMMENT_WORDS))
-    return tuple(found)
+        where = FindingLocation(c.path, c.line)
+        n = sum(where in (g.locations or ()) for g in shape.finding_groups)
+        if n == 0:
+            gaps.append(f"comments[{i}] {c.path}:{c.line} is in no bullet of the list")
+        elif n > 1:
+            gaps.append(f"comments[{i}] {c.path}:{c.line} is in {n} bullets of the list")
+    return tuple(gaps)
 
 
 # Words that turn an approval back into a request. An inline comment may still say what the
@@ -403,26 +524,10 @@ def changes_dependencies(pull_request: PullRequest) -> bool:
     return any(n in DEPENDENCY_FILES or REQUIREMENTS_FILE.fullmatch(n) for n in names)
 
 
-# The body's other lists, a summary of the findings and a bot's evidence, are not checks, so only a
-# list under this label counts, up to the next bold label.
-CHECKS_LABEL = re.compile(r"^\*\*Why it['’]s safe to merge:\*\*\s*$", re.MULTILINE)
-BOLD_LABEL = re.compile(r"^\*\*[^*\n]+:\*\*\s*$", re.MULTILINE)
-
-
-def lists_checks(body: str) -> bool:
-    label = CHECKS_LABEL.search(body)
-    if label is None:
-        return False
-    section = BOLD_LABEL.split(body[label.end() :], maxsplit=1)[0]
-    return LIST_ITEM.search(section) is not None
-
-
-def lacks_check_list(review: Review, pull_request: PullRequest) -> bool:
-    """An approval of a dependency update whose body shows no list of the checks behind it."""
+def lacks_check_list(review: Review, pull_request: PullRequest, shape: BodyShape) -> bool:
+    """An approval of a dependency update with nothing listed under its checks heading."""
     return (
-        review.event == "APPROVE"
-        and changes_dependencies(pull_request)
-        and not lists_checks(review.body)
+        review.event == "APPROVE" and changes_dependencies(pull_request) and not shape.checks_listed
     )
 
 
@@ -497,28 +602,44 @@ def main() -> None:
 
     if not args.post:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
-        for where in unbroken_bodies(review):
+        shape = read_body_shape(review.body)
+        if is_unbroken(review.body):
             print(
-                f"note: {where} runs several sentences together in one paragraph. "
+                "note: body runs several sentences together in one paragraph. "
                 "Reread it, and split off its point unless it reads better whole.",
                 file=sys.stderr,
             )
-        for where, n, limit in long_bodies(review, pull_request):
+        for where in buried_points(review):
             print(
-                f"note: {where} runs to {n} words, over the {limit}-word limit. "
-                "Cut what the author can see in the diff, unless every word is needed.",
+                f"note: {where} takes more than {MAX_POINT_SENTENCES} sentences before its first "
+                "blank line. Put its point alone in the first paragraph, then the reasoning.",
                 file=sys.stderr,
             )
+        for heading in shape.unknown_headings:
+            print(
+                f"note: {heading} is not one of the body's section headings "
+                f"({', '.join(f'**{h}**' for h in SECTION_HEADINGS)}).",
+                file=sys.stderr,
+            )
+        if shape.prose_paragraphs > MAX_PROSE_PARAGRAPHS:
+            print(
+                f"note: body has {shape.prose_paragraphs} paragraphs of prose, but only the "
+                "stance, the approach and prior reviews are prose. Move the rest into the list "
+                "or the comments.",
+                file=sys.stderr,
+            )
+        for gap in summary_gaps(review, shape):
+            print(f"note: {gap}.", file=sys.stderr)
         for where, words in approval_asks(review):
             print(
                 f'note: {where} says "{words}", but an approval leaves every finding to the '
                 "author. Reread it, and describe consequences rather than asking for a fix.",
                 file=sys.stderr,
             )
-        if lacks_check_list(review, pull_request):
+        if lacks_check_list(review, pull_request, shape):
             print(
-                "note: this approves a dependency update, but the body lists no checks. "
-                "Add a **Why it's safe to merge:** line, then one bullet per check with its result.",
+                "note: this approves a dependency update, but nothing is listed under a "
+                f"**{CHECKS_HEADING}** heading. Add one, then a bullet per check with its result.",
                 file=sys.stderr,
             )
         return
