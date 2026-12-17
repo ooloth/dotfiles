@@ -1635,9 +1635,6 @@ On any answer other than "skip":
     - **Comment:** you are holding off approving because you have questions, asked with curiosity
       rather than as instructions.
     - **Request Changes:** what has to change before it merges.
-
-      Under Comment or Request Changes, the stance says what approval waits on. Under `better
-      option exists`, the approach question is never part of it.
     - **Handled as `rethink`:** that the approach needs reworking, which the approach paragraph
       then explains, and nothing else from the findings.
     - **Credit:** when a choice earns it, a clause credits a specific choice the author made, drawn
@@ -1646,21 +1643,22 @@ On any answer other than "skip":
       and Decided by names an option the author's beat, the credit names that alternative and the
       property the author's choice meets that it does not. A bot made no choice to credit, so its
       PR gets none.
+
+    Under Comment or Request Changes, the stance says what approval waits on. Under `better option
+    exists`, the approach question is never part of it.
   - **The approach:** when the Approach verdict is `better option exists`, conditional, or handled
-    as `rethink`, one short paragraph right after the stance. Under a `sound with gaps` verdict that
-    is not conditional, the PR's own option wins, so there is no paragraph and the gaps are ordinary
-    findings. It opens with a question about the assumption or the alternative that would change the
-    design, such as "Could each session have its own lock file?", then says what the author would
-    gain from it: code they could delete, work they could skip, or findings that would stop
-    applying, each named in a few words. Name the alternative and its effect plainly. The paragraph
-    neither presses ("I'd be glad to see it") nor withdraws ("it's for later", "not needed for this
-    PR"): the author weighs it. When the verdict is conditional, the question is the assumption's,
-    and the paragraph says what each answer means for the design, including the redesign the other
-    answer would open up and the findings it would make unnecessary. When the verdict is handled as
-    `rethink`, the paragraph says what the rework is and why, and takes any finding that supports
-    it, such as a false premise, as one of its reasons. What the author gains is the rework itself,
-    so it names no other finding. The What this change does section never goes in the body: the
-    author wrote the PR and needs no account of it.
+    as `rethink`, one short paragraph right after the stance. It opens with a question about the
+    assumption or the alternative that would change the design, such as "Could each session have its
+    own lock file?", then says what the author would gain from it: code they could delete, work they
+    could skip, or findings that would stop applying, each named in a few words. Name the
+    alternative and its effect plainly. The paragraph neither presses ("I'd be glad to see it") nor
+    withdraws ("it's for later", "not needed for this PR"): the author weighs it. When the verdict
+    is conditional, the question is the assumption's, and the paragraph says what each answer means
+    for the design, including the redesign the other answer would open up and the findings it would
+    make unnecessary. When the verdict is handled as `rethink`, the paragraph says what the rework
+    is and why, and takes any finding that supports it, such as a false premise, as one of its
+    reasons. What the author gains is the rework itself, so it names no other finding. The What this
+    change does section never goes in the body: the author wrote the PR and needs no account of it.
   - **What the comments address:** whenever the review posts a finding, which never happens under
     `rethink`, one bold `**What the comments address:**` line, then one bullet per group of findings
     that share what a person would notice going wrong in the running system or the repo, grouped,
@@ -1740,11 +1738,8 @@ On any answer other than "skip":
 
 - Dry-run it and read the output. It prints the exact payload that would be sent. Check that every
   body reads as intended and every `path`/`line` points where you meant; fix the file and dry-run
-  again until it does. The dry run also notes where the review's shape departs from the parts
-  above: a comment whose point takes more than two sentences before its first blank line, a bold
-  heading the body does not name, more prose than the stance, the approach and prior reviews, an
-  inline comment the summary list leaves out or lists twice, and a bullet that does not end in its
-  locations. It counts no words. Reread each one it names and fix the shape, or keep it knowingly:
+  again until it does. The dry run also notes each place the review's shape departs from the parts
+  above, naming what to fix. Fix the shape, or keep it knowingly:
 
 ```bash
 uv run <skill-base-dir>/scripts/post_review.py <pr-number> <review.json> --repo <owner>/<repo>

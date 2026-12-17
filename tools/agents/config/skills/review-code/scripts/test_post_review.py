@@ -249,13 +249,11 @@ def test_invalid_review_is_rejected_before_posting(
     assert not h.gh_was_called()
 
 
-# The point and its reasoning run together in one paragraph. Short enough to read in one pass as a
-# comment, but a review body this shape still hides its point.
+# A point of two sentences in one paragraph, which a comment or a body may keep unbroken.
 UNBROKEN = "Can you add a bootstrap test for this line? Every frontend test mocks `useAuth`."
 BROKEN = "Can you add a bootstrap test for this line?\n\nEvery frontend test mocks `useAuth`."
 
 
-SENTENCES_NOTE = "runs several sentences together"
 BURIED_NOTE = "takes more than 2 sentences before its first blank line"
 
 # A review whose inline comment is listed under the summary label, so only the part a test varies
@@ -439,10 +437,26 @@ def test_any_listed_locations_cover_their_comments(
     assert result.stderr == ""
 
 
-def test_dry_run_notes_a_review_body_written_as_one_multi_sentence_paragraph(h: Harness) -> None:
-    result = h.run("7", str(h.write_review(review(body=UNBROKEN))), "--repo", REPO)
+@pytest.mark.parametrize(
+    ("stance", "noted"),
+    [
+        ("Looks good. Ship it.", False),
+        ("This can merge. The guard is right. The test pins it.", True),
+        ("This can merge. The guard is right. The test pins it.\n\nAlice agreed.", True),
+    ],
+    ids=["two-sentence-stance", "three-in-one", "three-before-break"],
+)
+def test_dry_run_notes_a_body_whose_point_runs_past_two_sentences(
+    h: Harness, stance: str, noted: bool
+) -> None:
+    # The body is held to the comment rule: its point stands alone in its first paragraph.
+    rev = review(body=stance, comments=[])
+    result = h.run("7", str(h.write_review(rev)), "--repo", REPO)
     assert result.returncode == 0, result.stderr
-    assert "body" in result.stderr
+    if noted:
+        assert f"body {BURIED_NOTE}" in result.stderr
+    else:
+        assert result.stderr == ""
 
 
 @pytest.mark.parametrize(

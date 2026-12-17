@@ -26,15 +26,14 @@ Review file:
   the default) or LEFT (the base version, for deleted lines).
 
 Without --post it is a dry run: it validates the file and prints the exact payload that would be
-sent, without posting. Only --post sends the review, so a permission rule that matches --post
-holds the post and lets the dry run through; the flag cannot be abbreviated. The dry run also
-notes on stderr where the review's shape departs from the parts review-code's Step 5 names: a body
-that runs several sentences together in one paragraph, a comment whose point takes more than two
-sentences before its first blank line, a bold heading Step 5 does not name, more prose than the
-stance, approach and prior reviews, a summary bullet that does not end in its locations, an inline
-comment the "What the comments address:" list leaves out or lists twice, an approval of a
-dependency update with nothing listed under its "Why it's safe to merge:" heading, and an approval
-that asks for a fix. The notes never block.
+sent, without posting. Only --post sends the review, so a permission rule that matches --post holds
+the post and lets the dry run through; the flag cannot be abbreviated. The dry run also notes on
+stderr where the review's shape departs from the parts review-code's Step 5 names: a body or comment
+whose point takes more than two sentences before its first blank line, a bold heading Step 5 does
+not name, more prose than the stance, approach and prior reviews, a summary bullet that does not end
+in its locations, an inline comment the "What the comments address:" list leaves out or lists twice,
+an approval of a dependency update with nothing listed under its "Why it's safe to merge:" heading,
+and an approval that asks for a fix. The notes never block.
 
 Both modes read the PR once with `gh pr view` first, and refuse a PR that has merged or closed,
 since nobody can act on a review of it. The refusal says when it merged and who merged it, or when
@@ -164,25 +163,25 @@ def sentences(text: str) -> int:
     return len(SENTENCE_BREAK.findall(ABBREVIATION.sub("eg", text.strip()))) + 1
 
 
-def is_unbroken(body: str) -> bool:
-    """True when the whole text is one paragraph of several sentences, hiding its point."""
-    prose = CODE_BLOCK.sub("", body)
-    return BLANK_LINE.search(prose) is None and sentences(prose) > 1
-
-
-# A skimming reader takes a comment's point from its first paragraph, which a question plus the
-# clause that makes it answerable can need two sentences for.
+# A skimming reader takes a body's or a comment's point from its first paragraph, which a question
+# plus the clause that makes it answerable can need two sentences for.
 MAX_POINT_SENTENCES = 2
 
 
+def buries_its_point(text: str) -> bool:
+    first_paragraph = BLANK_LINE.split(CODE_BLOCK.sub("", text), maxsplit=1)[0]
+    return sentences(first_paragraph) > MAX_POINT_SENTENCES
+
+
 def buried_points(review: Review) -> tuple[str, ...]:
-    """Each comment whose first paragraph runs past its point. Advice only."""
-    return tuple(
+    """The body and each comment whose first paragraph runs past its point. Advice only."""
+    found = ["body"] if buries_its_point(review.body) else []
+    found += [
         f"comments[{i}] {c.path}:{c.line}"
         for i, c in enumerate(review.comments)
-        if sentences(BLANK_LINE.split(CODE_BLOCK.sub("", c.body), maxsplit=1)[0])
-        > MAX_POINT_SENTENCES
-    )
+        if buries_its_point(c.body)
+    ]
+    return tuple(found)
 
 
 BodySectionHeading = Literal[
@@ -603,12 +602,6 @@ def main() -> None:
     if not args.post:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
         shape = read_body_shape(review.body)
-        if is_unbroken(review.body):
-            print(
-                "note: body runs several sentences together in one paragraph. "
-                "Reread it, and split off its point unless it reads better whole.",
-                file=sys.stderr,
-            )
         for where in buried_points(review):
             print(
                 f"note: {where} takes more than {MAX_POINT_SENTENCES} sentences before its first "
