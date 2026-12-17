@@ -1374,12 +1374,15 @@ there is no Approach verdict, and none of these rules applies.
   event follows the approach finding alone, since no other finding is posted: Request Changes when
   it is a `must` that counts toward the verdict and the PR is not a bot's, otherwise Comment.
   `review-converge` stops fixing.
-- **Conditional, such as `sound with gaps if A1 holds, rethink if not`:** it is handled as its more
-  cautious branch until the assumption is answered, by the user on their own PR or a bot's PR and
-  by the author otherwise, where `rethink` is the most cautious, then `better option exists`, then
-  `sound with gaps`, then `sound`. The assumption's `?` finding is row
-  1, ahead of the approach finding. Step 5 asks it before anything else on the user's own PR and on
-  a bot's PR, and the posted approach part asks it of any other author.
+- **Conditional, such as `sound with gaps if A1 holds, rethink if not`:** the assumption's `?`
+  finding is row 1, ahead of the approach finding. On the user's own PR and on a bot's PR, Step 5
+  asks it before anything else, and the verdict is then the branch the answer picks. For any other
+  author the review posts as usual, inline comments included: the approach paragraph asks the
+  assumption's question and describes the redesign the other branch would bring, and What the
+  comments address lists every finding. The author then decides whether to redesign rather than
+  fix the findings, or to fix them when they have reasons to. The event is never Approve while the
+  question is open, and it is Request Changes only when a posted `must` counts toward the verdict.
+  `review-converge` handles a conditional verdict as its own Step B says.
 - **Not judged:** no rule that depends on the verdict applies, the posted body has no approach
   part, and the verdict is Comment at most, as for any agent that did not finish.
   `review-converge` escalates it instead of reading it as no rethink.
@@ -1648,7 +1651,8 @@ On any answer other than "skip":
     words. Name the alternative and its effect plainly. The paragraph neither presses ("I'd be glad
     to see it") nor withdraws ("it's for later", "not needed for this PR"): the author weighs it.
     When the verdict is conditional, the question is the assumption's, and the paragraph says what
-    each answer means for the design. When the verdict is handled as `rethink`, the paragraph says
+    each answer means for the design, including the redesign the other answer would open up and the
+    findings it would make unnecessary. When the verdict is handled as `rethink`, the paragraph says
     what the rework is and why, takes any finding that supports it, such as a false premise, as one
     of its reasons, and says that line comments now would be about code that is going away. The What
     this change does section never goes in the body: the author wrote the PR and needs no account of
@@ -1700,8 +1704,8 @@ On any answer other than "skip":
   assumption or option in words.
 
 - **When the Approach verdict is handled as `rethink`, post the body alone, with no inline
-  comments.** That includes a conditional verdict with a `rethink` branch, as What each Approach
-  verdict does says. A line comment tells the author "fix these and we're done", which contradicts
+  comments.** A conditional verdict is not handled this way, as What each Approach verdict does
+  says. A line comment tells the author "fix these and we're done", which contradicts
   asking them to rework the approach, and it spends their time on code that is going away.
   Line-level notes belong to the next version. The user still sees every finding in the Step 4
   report.
