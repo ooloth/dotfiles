@@ -1667,7 +1667,9 @@ On any answer other than "skip":
     finding outside the diff can have no inline comment, so it joins a group only when the group's
     words say what is wrong at its line, and otherwise gets a bullet of its own whose words do. A
     finding with no line to cite, such as a file that does not exist yet, ends its bullet with a
-    short instruction in place of a location, such as (add it to `update.bash`). A finding outside
+    short instruction in place of a location, such as (add it to `update.bash`). The locations, or
+    that instruction, always come last in parentheses, never inside the bullet's sentence, on a
+    bullet of its own as on any other. A finding outside
     the diff is posted only when it meets the severity bar in Step 4, fits the PR and is worth the
     author's time, and whether the gap was already there is not the author's concern.
   - **Why it's safe to merge:** when the review approves a dependency update, one bold `**Why it's
@@ -1689,7 +1691,8 @@ On any answer other than "skip":
 
   Evidence for a finding goes in its inline comment, never in the body, except on a bot's PR.
   When the verdict is handled as `rethink`, the body holds only the stance (with no credit on a
-  bot's PR), the approach part and Prior reviews, and no other finding is posted. Which findings
+  bot's PR), the approach part and Prior reviews, and no other finding is posted or hinted at, such
+  as "a few smaller fixes to follow". Which findings
   were re-checked after a head move goes in the report to the user, not the body.
 
   The body and the comments name no property or assumption number (`P1`, `A1`) and no option tag
