@@ -53,8 +53,8 @@ make a worktree and keep working, because a running session cannot move into an 
 Bash call starts again in its first folder, and `EnterWorktree` enters without asking only folders
 under `.claude/worktrees/`, which Orca does not list.
 
-The one step that happens on the main checkout is landing. In a repo that commits straight to its
-default branch, the worktree's branch reaches it once the user gives the merge signal that "What a
+The one step that happens on the main checkout is landing. In a repo that lands work by merge,
+the worktree's branch reaches its default branch once the user gives the merge signal that "What a
 Commit Signal Covers" in the global `CLAUDE.md` describes:
 `git -C <main checkout> merge --no-ff <branch>`, with the branch
 `git -C <worktree> branch --show-current` prints, then

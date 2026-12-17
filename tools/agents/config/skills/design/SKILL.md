@@ -441,7 +441,7 @@ open decision settled during design goes in the section it affects, with its rea
 it, then post it once the user approves. If answers to the open decisions change the text, show the
 changed text and offer to post that instead. When the work is not on a ticket, no comment is
 written, and the Expected effect subsection and the opening paragraph's cost estimate go in the PR's
-description, or in the commit message where the repo commits straight to its default branch. On a
+description, or in the commit message where the repo lands work by merge. On a
 ticket or off one, a settled decision that something else will be built on also goes through the
 project's decision process, as the global `CLAUDE.md` says.
 Then proceed with the first slice.
