@@ -1,6 +1,6 @@
 ---
 name: use-gcloud
-description: gcloud gotchas that make a read return the wrong data with no error. Read before every gcloud command, reads included. Re-invoke each time.
+description: gcloud gotchas that make a read return the wrong data with no error, or make a command fail for a reason its error doesn't name. Read before every gcloud command, reads included. Re-invoke each time.
 allowed-tools: [Bash, Read]
 ---
 
@@ -20,3 +20,11 @@ empty result can't come from reading the wrong place.
 API, keeping the token off the command line:
 
     printf 'Authorization: Bearer %s\n' "$(gcloud auth print-access-token)" | curl -s -H @- https://logging.googleapis.com/v2/projects/<project>/exclusions/<name>
+
+## `gcloud storage cp` needs read access to the destination
+
+`gcloud storage cp` reads the destination object's metadata before it writes, and re-raises any
+error but not-found (`googlecloudsdk/command_lib/storage/wildcard_iterator.py`), so an identity
+holding only `roles/storage.objectCreator` gets a 403 before anything uploads. For a create-only
+writer, upload with one XML-API `PUT` instead, with `x-goog-if-generation-match: 0` to refuse an
+existing name. The new object's generation comes back in the `x-goog-generation` response header.
