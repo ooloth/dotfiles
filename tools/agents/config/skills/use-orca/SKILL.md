@@ -55,13 +55,13 @@ worktree. It does not make a worktree and keep working, because a running sessio
 an Orca worktree: each Bash call starts again in its first folder, and `EnterWorktree` enters
 without asking only folders under `.claude/worktrees/`, which Orca does not list.
 
-The one step that happens on the main checkout is landing. In a repo that lands work by merge,
-the worktree's branch reaches its default branch once the user gives the merge signal that "What a
-Commit Signal Covers" in the global `CLAUDE.md` describes:
-`git -C <main checkout> merge --no-ff <branch>`, with the branch
-`git -C <worktree> branch --show-current` prints, then
-`git -C <main checkout> push origin <default branch>`. Edits to the dotfiles repo's config take
-effect in `~/.claude/` only once merged.
+Landing does not touch the main checkout either. In a repo that lands work by merge, the
+worktree's branch reaches its default branch once the user gives the merge signal, as "What a
+Commit Signal Covers" in the global `CLAUDE.md` describes: a merge in a `mktemp -d` worktree of a
+freshly fetched `origin/<default branch>`, then `git push origin HEAD:<default branch>`. The main
+checkout's default branch stays where it was until someone brings it up to date. In the dotfiles
+repo, `~/.claude/` links into the main checkout, so a merged edit takes effect only after
+`git -C <main checkout> merge --ff-only origin/<default branch>`.
 
 A worker's checkout comes from `worker-start`, as `orchestration` says. A skill that gives its own
 `git worktree add` command keeps it, because `orca worktree create` has no detached mode and no
