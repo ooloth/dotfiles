@@ -160,9 +160,9 @@ files as going to Step 1a.
 **A dependency update takes Step 1a.** When the changed files include a lockfile or a package
 manifest (`package.json`, `pyproject.toml`, `Cargo.toml` and the like), run Step 1a. If those are
 the only files changed and the PR only changes the versions of dependencies already present, Step
-1a replaces Steps 2 to 3.5 and you continue at Step 4. If the PR adds a direct dependency (a name
+1a replaces Steps 2 to 3.6 and you continue at Step 4. If the PR adds a direct dependency (a name
 new to a manifest's dependency lists), also run Step 2, because whether a dependency earns its place
-depends on what the change is for. If other files changed too, review those through Steps 2 to 3.5
+depends on what the change is for. If other files changed too, review those through Steps 2 to 3.6
 as usual. Either way, bring Step 1a's findings into Step 4 alongside anything else found.
 
 ## Step 1a: Dependency updates
@@ -1208,12 +1208,11 @@ author is the user.
   list each one under **Dropped** in Step 4. A claim you could not run is not speculative: it is a
   `?` row, as the paragraph above says.
 
-**Look for a shared cause.** No agent sees another's findings, so five symptoms of one design
-choice arrive as five findings with no cause named. When two or more surviving findings come from
-one choice in the approach, or from the problem framing, add a finding that names that choice. It
-is graded like any other finding, by the claim it breaks, and the findings it causes are listed in
-its detail. When a shared cause contradicts Agent 2's verdict or scores, correct them in the
-Approach section in Step 4 and say why there. The verdict there is yours.
+**Name the design causes in Step 3.6.** No agent sees another's findings, and each proposes a fix
+where it found the problem, so findings that one weakness produces arrive as separate patches. Step
+3.6 groups them by cause and says whether each lies in the approach, removed only by another
+option, or in the design inside it. An approach cause is carried into the Approach section in Step
+4, where it is named in Decided by and can change the verdict, and the verdict there is yours.
 
 **Check the cells that decide a rethink.** When Agent 2's verdict is `rethink`, or conditional
 on one, read or run what settles each cell the rethink rests on: the property the PR's option
@@ -1225,6 +1224,61 @@ so it rests on cells you checked. Correct a cell that does not hold, and the ver
 evidence contradicts.
 
 Only carry verified findings into Step 4, and the questions for claims you could not run.
+
+## Step 3.6: Name the design causes
+
+The review answers at three levels, each for the one below it: the approach says whether this is
+the right thing to build, the design says how the chosen option is built and which structural
+choices let whole categories of findings exist, and the findings are the instances. Agent 2 judges
+the approach before it sees any finding, so its bar comes from the system. This step judges the
+design after verification, because it needs the findings, and it sends back to the approach any
+cause that only another option removes.
+
+This step runs when at least two findings survived Step 3.5. Launch one agent on Opus, because a
+cause it misses leaves every finding as a patch and nothing shows the gap. Pass it the diff
+command, the Base ref, Agent 2's approach section as corrected in Step 3.5, the verified findings
+with their numbers, and the lines Step 3 passes every agent. Pass nothing else from this session: a
+fresh context is the point, since this question is the one a session at the end of a long review
+skips.
+
+```
+Question: Which choices make these findings possible, and what would make each whole category impossible rather than fixing each instance?
+
+Context:
+Diff command: [the diff command]
+Base ref: [the Base ref]
+
+Approach section:
+[Agent 2's approach section, as corrected in Step 3.5]
+
+Verified findings:
+[the findings that survived Step 3.5, numbered as Step 4 will number them]
+
+Instructions:
+1. Read `~/.agents/standards/README.md`, then from `~/.agents/standards/type-design.md` the Must headed "A decision made from several conditions is made by one pure function", and `~/.agents/standards/code-structure.md`.
+2. Read the code each finding names, as much as you need to see the choice behind it.
+3. Group the findings by the choice that makes them possible. Common causes, as examples and not a complete list:
+   - A state machine spread across booleans, `Option`s read as state, maps and early returns in several handlers, where one pure function returning an outcome type would name every case
+   - A rule copied in prose into several files, where one home and pointers, or a check, would hold it
+   - A value or permission decided by matching strings, where a type or a parser would refuse the wrong one
+   - Separate timeouts that do not add up to the one deadline the caller has
+   - A lock, an order or a rule kept by convention at each call site, where a type that can only be got by taking the lock, or one entry point, would keep it
+   - Work run in the background whose failure has nowhere to surface
+   - Two derivations of one value held together by runtime assertions
+   - A check that reports success when it could not run
+4. A group of one counts when removing its cause removes a category of future findings. A cause whose call would be patch and that covers one or two findings is not a cause: list those findings as having none, so the causes left are the ones worth acting on as causes. A finding that already names a per-instance version of a cause, such as one implicit state machine, joins the group rather than standing for it.
+5. A cause is listed only against the findings it produces. A finding with another cause, or none, does not take its letter.
+6. For each cause, say whether a different structure inside the PR's chosen option removes it (design), or only a different option does (approach). An option is what the approach section's Options table compares: what gets built, and where. Replacing a component, a data shape or a mechanism while the chosen option stays, such as a hook in place of a list of patterns, is design, even when it could be drawn as another row. For an approach cause, name the option from the approach section that removes it, or describe one it lacks, and the property the PR's option fails because of it.
+7. Before saying a fix makes a category impossible, show it would: read or run enough to see it catches every finding it is credited with and does not fail on code that is fine, such as a check that would flag the tree as it stands. Where it would miss cases, say which, and call it narrower.
+
+Report, for each cause: a letter, its level (approach or design), the choice that allows it, the findings it produces (by number), what would make the category impossible, and the call, **redesign** (the category recurs or is easy to reintroduce) or **patch** (the instances are few and the redesign costs more than it prevents), with the reason. Then list each finding with no cause, in one line each. If there is no cause, say so in one sentence and why.
+```
+
+Check each cause against the code before keeping it, as Step 3.5 checks a finding. An approach
+cause goes into the Approach section: name it by its letter in Decided by, rescore the Options
+cells it touches, and change the verdict when the scores change. A design cause goes into the
+Design section, and moves the verdict from `sound` to `sound with gaps` only when a property the
+approach lists fails because of it. Add each cause's letter to the findings it covers.
 
 ## Step 4: Present findings
 
@@ -1273,9 +1327,17 @@ the diff.]
 ### Approach: [sound | sound with gaps | better option exists | rethink, or two of them "if A1 holds" / "if not", or not judged]
 [Agent 2's approach section, as corrected in Step 3.5, in its exact shape: the paragraph, then
 What a good fix must achieve 🎯, Assumptions 🤔 and Constraints 🧱 when it has them, Options ⚖️,
-Decided by 🧭, and Deferred ⏳ when it has one, each heading one level below this one. Name the
-shared-cause finding in Decided by when Step 3.5 added one. When Agent 2 errored, never ran or
+Decided by 🧭, and Deferred ⏳ when it has one, each heading one level below this one. Name each
+approach cause from Step 3.6 by its letter in Decided by. When Agent 2 errored, never ran or
 gave no verdict from the list below, the heading reads "not judged" and this line says why.]
+
+### Design
+[Opens "Within the approach above:", then the design causes, as checked: for each, its letter, the
+choice that allows it, the rows it produces, what would make the category impossible, and redesign
+or patch with the reason. Then the rows with no cause, in one line. Say each cause once, here: a
+finding's body and What you'd notice cite its letter rather than restating it, and an approach
+cause is left to the Approach section. Name no step of this skill. When the causes were not looked
+for, one line saying why: fewer than two findings, or the agent errored.]
 
 ### Verdict: [Approve | Request Changes | Comment]
 [One sentence on what to do next]
@@ -1290,7 +1352,7 @@ lines. Leave this section out when there are three findings or fewer.]
 
 | # | Severity | Location | Action |
 |---|----------|----------|--------|
-| 1 | must | `file:line` | [imperative: what to do] |
+| 1 | must | `file:line` | [imperative: what to do] (cause A) |
 | 2 | should | `file:line` | [imperative: what to do] |
 | 3 | consider | `file:line` | [imperative: what to do] |
 | 4 | ? | `file:line` | [open design question] |
@@ -1300,7 +1362,7 @@ lines. Leave this section out when there are three findings or fewer.]
 
 **1. `file:line` — [imperative: what to do]** *(must)*
 
-[1–3 sentences. Explain why this matters — what breaks, degrades, or becomes harder if left unfixed. Then describe what work you did to verify the claim: which file or function you read, which command you ran, what the output showed. Use hedging language ("no guard visible in the surrounding context", "appears to", "may") if confidence is less than certain, except for a claim about how the code behaves that Step 3.5 checked, which is stated as run or asked as a `?` row.]
+[When Step 3.6 gave the finding a cause, its Action ends with that cause's letter, as row 1 shows. 1–3 sentences. Explain why this matters — what breaks, degrades, or becomes harder if left unfixed. Then describe what work you did to verify the claim: which file or function you read, which command you ran, what the output showed. Use hedging language ("no guard visible in the surrounding context", "appears to", "may") if confidence is less than certain, except for a claim about how the code behaves that Step 3.5 checked, which is stated as run or asked as a `?` row.]
 
 **2. `file:line` — [imperative: what to do]**
 
