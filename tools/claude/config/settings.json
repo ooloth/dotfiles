@@ -79,7 +79,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ~/Repos/ooloth/dotfiles/tools/claude/orca_chat_context.bash",
+            "command": "uv run --quiet --offline --script ~/Repos/ooloth/dotfiles/tools/claude/orca_chat_context.py",
             "timeout": 5
           }
         ]
