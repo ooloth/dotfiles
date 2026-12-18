@@ -11,8 +11,10 @@ applies. Every session in Orca is told it changes files only in a worktree that 
 main checkout, as the use-orca skill says. Then the hook reads the session's branch with read-only
 git commands and warns, before any work starts, about a branch that carries commits that are on
 the local default branch but not on origin's, or that has no commits of its own and is behind
-origin's. Either one means the branch started from a local default branch, not from origin's, so
-it holds work that is not its own or files older than origin's, the session's CLAUDE.md included.
+origin's. Either one usually means the branch started from a local default branch, not from
+origin's; the second also fits a branch made from origin's that origin has since moved past. So
+the branch holds work that is not its own or files older than origin's, the session's CLAUDE.md
+included.
 The hook never fetches, because Orca fetches before it creates a worktree, and says so when it
 could not check.
 
