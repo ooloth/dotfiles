@@ -1,0 +1,112 @@
+---
+name: write-decision-record
+description: Template, voice rules and a check for writing or revising a decision record (an ADR) in any repo's `docs/decisions/`, `docs/adrs/` or equivalent folder. Use it for every new record and every edit to an existing one, after `uphold-standards` has loaded `decision-making.md`. The record states one decision, what it closes and what reopening it would cost, worded so it stays true while the code that carries it out is renamed, moved or resized.
+allowed-tools: [Bash, Read, Write, Glob, Grep]
+---
+
+# Writing Decision Records
+
+A decision record says what was decided, why, and what that makes harder later. It is read years
+after the code it governs has been renamed, split and moved, so it says nothing that can change
+while the decision still holds. The reasoning that produced the decision follows
+`decision-making.md`; this skill is the form the record takes.
+
+## Workflow
+
+1. **Name the decision in one sentence.** It is the title, a claim in the present tense: "The
+   billing job keeps its state in a SQLite file on the host". If the sentence needs "and" to
+   join two choices, test each with the bundle test below before going on.
+2. **Apply the bundle test to every sentence you mean to put under Decision.** Could a reasonable
+   person decide the title one way and this sentence the other way? If so, it is a second
+   decision. Triage it with the three tests at the top of `decision-making.md`: one that holds any
+   test gets its own record, and one that holds none is recorded in the commit message, with why
+   each test fails.
+3. **Write What this closes and Rejected before Why.** Writing the costs first keeps Why from
+   becoming a case for a choice already made.
+4. Draft the record from the template, in a file in a folder from `mktemp -d` when it needs
+   approval before it lands, or in place when the approved design already shows its wording.
+5. **Run the check** and fix everything it prints, running it again until it exits 0:
+   `uv run <this skill's folder>/scripts/check_decision_record.py <record.md> --repo <repo>`.
+   Exit 1 lists what to fix. Exit 2 means a check could not run, which is never a pass. `--repo`
+   is the repo whose code the record governs; it may be left out when the record is already in it.
+6. Read the record once more against the voice rules: the check catches names of code, not every
+   fact that can change.
+
+## Template
+
+```markdown
+# <The decision, as a present-tense claim>
+
+**Status:** accepted, <YYYY-MM-DD>
+
+**Context.** <What the system has to do that forced a choice, and the facts that bound it.>
+
+**Decision.** <The one choice, in the system's terms.>
+
+**Why.** <What the choice gives the system, each claim sourced: measured, sourced or reasoned.>
+
+**What this closes.** <What the decision makes impossible or harder, and the concrete work
+reopening each would take. Say which direction is cheap to reverse and which is not.>
+
+**Rejected.**
+
+- **<An option a competent person would have chosen.>** <The one reason that disqualifies it.>
+  This would change if <the condition that would reverse the rejection>.
+
+**Revisit when** <an observable condition, never a date>.
+```
+
+The check requires these sections, in this order, and no others. A note that fits none of them,
+such as a list of costs, belongs in What this closes.
+
+## Voice rules
+
+**Nothing that can change while the decision holds.** Leave out the files, functions, classes,
+tables, views, commands and folders that carry the decision out, the current size or configuration
+of what it governs, and the state of the work. Say what each one does for the decision instead:
+"the one module that opens the database", not its path; "the log of changes", not its table name.
+The decision itself may name a technology it chose, such as SQLite, because changing that would
+reopen it.
+
+**One decision.** Decision holds one choice. Sentences that pass the bundle test as second
+decisions go to their own record or to the commit message, as step 2 says.
+
+**What this closes names concrete work.** Each closed option says what reopening it would take,
+such as "a one-off copy of a few small tables, plus rewriting the code that reads and writes
+them", and which direction is cheap. "This limits flexibility" says nothing a reader can weigh.
+
+**Each rejection has one reason.** The one that disqualifies the option on its own, then what
+would reverse it. A rejected option is one a competent person would have chosen; a record with
+none recorded no decision. For a decision that follows necessarily from another, the rejection
+says that reversing it means reversing that one.
+
+**Revisit when is observable.** A condition someone can see happen, such as a measured slowdown or
+a second writer appearing.
+
+**Facts carry their provenance.** A figure says how it was measured and when. A claim nobody
+checked says so.
+
+**Plain prose.** Each paragraph on one line where the repo's existing records do so, otherwise the
+repo's wrap width. No em dashes, metaphors or closing flourishes.
+
+## Example (illustrative)
+
+Before. The check refuses it for a path and a table name, and the bundle test finds other
+decisions bundled into it: the access library, the change log and the migration scheme.
+
+> **Decision.** Invoices live in one SQLite file on the host, opened only by `billing/db.py`
+> through Python's built-in `sqlite3` module, with no ORM. Each change is a row in
+> `invoice_events`, and the schema is a numbered list of SQL migrations.
+
+After:
+
+> **Decision.** Invoices live in one SQLite database file on the host's own disk, written only by
+> the billing job.
+>
+> **What this closes.** Only one process can write at a time, so nothing on another machine can
+> write invoices. Reopening that means moving the data to a database server, which is a one-off
+> copy of a few small tables, plus rewriting the code that reads and writes them.
+
+The change log got a record of its own. The access library and the migration scheme went to the
+commit message, because each is cheap to change while one module holds all the code that touches
+the database.

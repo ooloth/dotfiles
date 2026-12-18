@@ -697,6 +697,10 @@ NEVER open a pull request without invoking the `create-pr` skill. It writes the 
 NEVER create a GitHub issue, Jira task, Monday task, or Linear task without first invoking the
 `write-ticket-description` skill.
 
+## Decision Records
+
+NEVER write or revise a decision record without first invoking the `write-decision-record` skill.
+
 ## What Content Approval Covers
 
 **Approved text is frozen — not a starting point.** When I approve specific wording you

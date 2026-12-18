@@ -493,8 +493,9 @@ reader cannot tell whether circumstances have crossed the line.
 
 **A decision record leaves out facts that can change without changing the decision.**
 Such a fact describes the present state of what the decision governs, such as its current
-configuration, size or location, or the progress of the work that carries the decision out, such as
-what exists yet, who is building which part, or what has to happen first. Either can change while
+configuration, size or location, or the files, functions, tables and commands that carry it out, or
+the progress of the work that carries the decision out, such as what exists yet, who is building
+which part, or what has to happen first. Either can change while
 the decision still holds. Copied into the record, it goes stale silently, and a reader either
 distrusts a record that is still sound or acts on a state that has since moved. The record keeps
 what was decided and why, worded to stay true until the decision itself is reopened, and leaves
