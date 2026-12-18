@@ -1710,7 +1710,9 @@ On any answer other than "skip":
     as `rethink`, one short paragraph right after the stance. It opens with a question about the
     assumption or the alternative that would change the design, such as "Could each session have its
     own lock file?", then says what the author would gain from it: code they could delete, work they
-    could skip, or findings that would stop applying, each named in a few words. Name the
+    could skip, or findings that would stop applying, each named in a few words. A design cause the
+    alternative would also remove is named there in a few words, and its findings' comments then
+    stay as they would be without it. Name the
     alternative and its effect plainly. The paragraph neither presses ("I'd be glad to see it") nor
     withdraws ("it's for later", "not needed for this PR"): the author weighs it. When the verdict
     is conditional, the question is the assumption's, and the paragraph says what each answer means
@@ -1774,9 +1776,16 @@ On any answer other than "skip":
   Line-level notes belong to the next version. The user still sees every finding in the Step 4
   report.
 - Otherwise, collect every finding whose line is in the PR's diff as an inline comment, except on a
-  bot's PR, where it goes in the body. GitHub accepts inline
-  comments only on lines the diff shows. The reviewer files no ticket for a gap the author can fix,
-  except the winning option of a `better option exists` verdict, as the ticket offer below says.
+  bot's PR, where it goes in the body. When the Design section gives a finding a cause called
+  redesign, its comment's point paragraph offers two fixes, so the ask stays one clear choice: the
+  fix at this line, then, as the paragraph's second sentence, the redesign that would make it
+  impossible, such as "Or could each request's launch be one `LaunchPhase` value, which would also
+  stop three similar problems?". Each comment names the redesign in its own words and counts what
+  else it removes, never pointing at another comment, so it reads without jumping elsewhere. The
+  redesign is offered as the better fix, never deferred or ranked below the patch. The rest of the
+  comment, and the body, stay as they would be without the cause. GitHub accepts inline comments
+  only on lines the diff shows. The reviewer files no ticket for a gap the author can fix, except
+  the winning option of a `better option exists` verdict, as the ticket offer below says.
 - Pin the review to the saved head: the one from Step 1, or the head a fix push or a head move has
   since made the saved state. The comments then stay on the code you reviewed, and the check above
   makes sure it is still the PR's head.
