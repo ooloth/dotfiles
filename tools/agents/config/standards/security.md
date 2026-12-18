@@ -291,6 +291,16 @@ holds, has only the permissions its work needs, so a leak or a bug in it can do 
 Broader access, such as admin where read-only suffices or write where read suffices, gives a leak or
 a bug more to damage.
 
+**A check that lets an action through without approval passes only what it knows to be safe.**
+A check that lists what to stop, such as the commands an agent may not run or the API calls a
+gateway blocks, passes everything its author did not list: an action the tool or API gains later,
+an alias, or a spelling nobody thought of. Nothing shows the miss. So the check lists what may pass,
+such as the actions known only to read, and asks for approval on, or refuses, everything else, input
+it cannot parse included. A missing entry then costs a prompt or a refusal someone sees, rather than
+an action nobody saw. Such a check is the fallback for an identity that has to keep an ability;
+where the work can be done with narrower credentials, such as a read-only token, the Should on least
+privilege is the stronger fix, because nothing then needs classifying.
+
 **Every route a service exposes has a declared access rule, and the service refuses to start while
 a route has none.**
 A check written inside each handler holds only while every author remembers to write it, and a
