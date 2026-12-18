@@ -192,6 +192,17 @@ the memory group's `memory.peak`. Whether freed memory an allocator keeps counts
 depends on the platform and the allocator, so a drop measured on a laptop is confirmed on the
 deployed system before it is relied on.
 
+**A path someone waits on reads a process's memory from counters the kernel keeps, never by walking
+the process's pages or objects.**
+A walk visits everything it measures, so its cost grows with what the process holds. Reading
+`/proc/<pid>/smaps_rollup`, as psutil's `memory_full_info()` does, took about 2.6 ms per GB of 4 KB
+pages in a Linux container, which comes to close to a second for a process holding a few hundred GB.
+A dataframe's deep memory count visits every object its columns point to in the same way. RSS, the
+peak since a reset (`VmHWM` after writing `5` to `/proc/self/clear_refs`) and a container's memory
+group (`memory.current` and `memory.peak`) are counters, and each costs microseconds whatever the
+process holds. A figure only a walk can give, such as PSS or USS, is taken where nobody waits, such
+as once as a worker starts.
+
 ## Consider
 
 **A user-facing operation has a latency budget, set at a percentile.**
