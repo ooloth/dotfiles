@@ -129,8 +129,14 @@ a dry-run call that runs the check without changing anything, such as
 `gcloud compute url-maps validate`, the PR carries its result. A change to a
 resource in a project under such restrictions carries the ones that bear on it,
 read from the perimeter's restricted services and the project's effective
-policies. Where there is no dry-run, or the reviewer lacks the permission it
-needs, the PR says so and names the check that confirms it after the apply.
+policies. Where there is no dry-run but the resource can be made on its own,
+outside Terraform, without changing what anything else reads, such as a log view
+on an existing bucket, a throwaway copy with a name nothing references is created
+by hand with the same arguments and deleted at once, and the PR carries both
+results. A refusal there costs seconds; the same refusal on apply fails the
+stack's runs until a fix merges. Where neither is possible, or the reviewer
+lacks the permission it needs, the PR says so and names the check that confirms
+it after the apply.
 
 **A plan-time guard reads configuration, not a resource the same plan creates.**
 Whether an attribute of a resource being created is known at plan depends on the provider and the
