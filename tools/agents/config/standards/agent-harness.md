@@ -39,6 +39,14 @@ check what can be checked, put the load step inside the procedure where it is
 needed, phrase triggers as recurring rather than preconditional, and keep the
 rules short enough that re-reading is cheap.
 
+**A project's context file holds only what every session needs, and names where the rest is.**
+A harness loads the file into every request, so a section about one part of the system costs every
+session that works on another part, and competes for attention with the rules that apply to all of
+them. The file holds the project's purpose, its check commands, the constraints any change can
+break, and a table of where the docs are. Guidance for one part, such as how to run one job safely,
+lives in a README beside that part's code, where the table points, so a session working there reads
+it when it starts that work.
+
 **A fact a shared skill needs about one project lives in that project's docs, not in a copy of the
 skill kept in that project.**
 Copies of one skill kept in several projects drift apart: an improvement made in one copy never
