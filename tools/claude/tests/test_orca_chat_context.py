@@ -3,10 +3,11 @@ where it may change files, and warns when its branch did not start from origin's
 
 Run with: uv run --locked pytest tools/claude/tests/test_orca_chat_context.py
 
-The hook runs as Claude Code runs it: a separate process given the Orca variables in its
-environment and the hook input on stdin. Each test builds real git repositories in a temporary
-folder, with a bare repository standing in for `origin`, because what matters is what git reports.
-The decision itself is a pure function, tested with generated counts.
+The hook runs as a separate process, given the Orca variables in its environment and the hook input
+on stdin, as Claude Code gives them, but started by this test's Python rather than through `uv run
+--script`. Tests of a branch build real git repositories in a temporary folder, with a bare
+repository standing in for `origin`, because what matters is what git reports. The decision itself
+is a pure function, tested with generated counts.
 """
 
 from __future__ import annotations
@@ -229,6 +230,16 @@ class BaseWarningTest(HookTest):
         self.assertEqual(len(lines), 1)
         self.assertIn("is 1 commit behind origin/main", lines[0])
 
+    def test_a_clone_with_no_local_main_still_warns_an_empty_branch_that_is_behind(self) -> None:
+        repos = self.repos()
+        branch = repos.worktree("stale", "origin/main")
+        repos.advance_origin(2)
+        git(repos.work, "checkout", "-q", "--detach")
+        git(repos.work, "branch", "-q", "-D", "main")
+        lines = self.base_lines(branch)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("no commits of its own and is 2 commits behind origin/main", lines[0])
+
 
 class NoWarningTest(HookTest):
     def test_a_branch_started_from_the_current_origin_main_gets_no_warning(self) -> None:
@@ -288,20 +299,29 @@ class CouldNotCheckTest(HookTest):
         self.assertTrue(lines[0].startswith(f"{CHECK_PREFIX}: `git "), lines[0])
         self.assertIn("` failed: ", lines[0])
 
-    def test_hook_input_with_no_cwd_is_named_and_the_session_still_starts(self) -> None:
+    def lines_for_raw_input(self, hook_input: str) -> list[str]:
         env = {"PATH": os.environ["PATH"], **PANE}
         done = subprocess.run(
             [sys.executable, str(SCRIPT)],
-            input="{}",
+            input=hook_input,
             capture_output=True,
             text=True,
             env=env,
             check=False,
         )
         self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout.splitlines()
+
+    def test_hook_input_with_no_cwd_is_named_and_the_session_still_starts(self) -> None:
         self.assertEqual(
-            done.stdout.splitlines(),
+            self.lines_for_raw_input("{}"),
             [WORKTREE_LINE, f"{CHECK_PREFIX}: the hook input has no cwd."],
+        )
+
+    def test_hook_input_that_is_not_json_is_named_and_the_session_still_starts(self) -> None:
+        self.assertEqual(
+            self.lines_for_raw_input("not json"),
+            [WORKTREE_LINE, f"{CHECK_PREFIX}: the hook input is not JSON."],
         )
 
 
