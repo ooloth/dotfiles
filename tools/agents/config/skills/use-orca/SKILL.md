@@ -47,11 +47,13 @@ session commits in the checkout the others start from. The main checkout is the 
 `git rev-parse --git-dir` and `git rev-parse --git-common-dir` print the same path. A session
 started there reads, answers questions and reviews as usual. Before its first edit or commit, it
 hands the task to a new session in a new Orca worktree, opened as "Opening a new session" below
-says, with the default branch as `<base>`, a name for the task as `<name>`, and the task and
-anything it has worked out in the first prompt. Then it stops and names the worktree. It does not
-make a worktree and keep working, because a running session cannot move into an Orca worktree: each
-Bash call starts again in its first folder, and `EnterWorktree` enters without asking only folders
-under `.claude/worktrees/`, which Orca does not list.
+says, with `origin/<default branch>` as `<base>`, after `git fetch origin <default branch>`, a name
+for the task as `<name>`, and the task and anything it has worked out in the first prompt. The base
+is `origin`'s branch, not the local one, because the local default branch can be behind `origin` or
+hold commits nobody pushed, and the new branch would start with them. Then it stops and names the
+worktree. It does not make a worktree and keep working, because a running session cannot move into
+an Orca worktree: each Bash call starts again in its first folder, and `EnterWorktree` enters
+without asking only folders under `.claude/worktrees/`, which Orca does not list.
 
 The one step that happens on the main checkout is landing. In a repo that lands work by merge,
 the worktree's branch reaches its default branch once the user gives the merge signal that "What a
