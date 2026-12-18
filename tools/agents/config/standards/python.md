@@ -139,6 +139,12 @@ expects the refusal. `assert` then narrows types for the type checker and runs w
 runs. A helper function that raises also runs under `-O`, but a type checker learns nothing from
 it.
 
+**`__init__.py` and `__main__.py` hold no behaviour of their own.**
+A reader looks for behaviour in the file named after it, and a dunder file's name says only that a
+folder is a package or that it can be run. `__main__.py` imports one function from a module named
+for what it does and calls it, and `__init__.py` is empty. The exception is a check that has to run
+whenever the package is imported, such as the refusal to import under `-O` above.
+
 ## In scope
 
 - Every `.py` file, scripts included
