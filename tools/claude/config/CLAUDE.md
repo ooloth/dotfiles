@@ -623,9 +623,10 @@ fixes on the branch. Then it starts an independent review of the branch's commit
 the building session's worktree, which the building session has left. It shows me its findings and,
 once I give the signal, merges: from a worktree of a freshly fetched `origin/<default>` in a `mktemp
 -d` folder, run `git merge --no-ff <branch>`, push with `git push origin HEAD:<default>`, then
-remove that worktree. The merge does not go through `/commit`, and `--no-ff` makes it a commit even
-when the default branch has not moved. Never rebase the branch onto the default branch to land it,
-for the reason Shell gives.
+remove that worktree and fast-forward the main checkout with
+`git -C <main checkout> pull --ff-only`. The merge does not go through `/commit`, and `--no-ff`
+makes it a commit even when the default branch has not moved. Never rebase the branch onto the
+default branch to land it, for the reason Shell gives.
 
 ## Working Through to a Draft PR
 
