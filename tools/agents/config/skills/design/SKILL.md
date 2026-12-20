@@ -140,9 +140,15 @@ one thing is an implicit state machine: name it as an outcome enum in the progre
 pure function that produces it, so the handlers only act on its variants.
 
 For each step:
-- **Name the type in domain language** — not implementation language (`Map<String, Any>`,
-  `ProcessedData`, `Result2` are all wrong). A reader should understand what this type represents
-  from its name alone.
+- **Name the type in the domain's own words** — the nouns the ticket, the approach and the user
+  already use for the thing it holds. Before naming any type, list those nouns, and give each type
+  one of them or say why the domain has no word for it yet. Implementation language is wrong
+  whether it is generic (`Map<String, Any>`, `ProcessedData`, `Result2`) or borrowed from a data
+  structure or from what the code does with the value (`Item`, `Entry`, `Node`, `Record`,
+  `Container`, `Wrapper`, `Info`, `Manager`, `Handler`). A reader should understand what the type
+  represents from its name alone, in the words they would use about it. Seen 2026-12-20 in hub,
+  where a design's first names were `GoalContainer`, `GoalNode::Container` and `Arrangement` while
+  the approach above it spoke of epics, parents, sub-issues and steps.
 - **State what becomes impossible after this step** — what invalid states the type structure rules
   out that the previous type permitted.
 - **Flag anything that requires runtime validation** — where the type system can't enforce a
@@ -158,6 +164,8 @@ your judgment. Any design that fails to tell the domain story in types is wrong,
 specific failure appears here:
 - A step returns the same type it received — the transformation is invisible to the type system
 - A type name that would require a comment to explain its domain meaning
+- A type named for the shape of its data or for what code does with it, where the ticket or the
+  approach already has a word for the thing
 - Invalid states at a given stage remain representable when structure could exclude them
 - Error types that are too broad — a single `Error` or `Failure` variant where named variants would
   identify which step failed and why
