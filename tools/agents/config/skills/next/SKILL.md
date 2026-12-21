@@ -57,9 +57,11 @@ Find each source; none is assumed.
 When the sources are unclear, such as two trackers that both look current, rank from the one that
 looks current, name both in the report, and ask which to use.
 
-Kind comes from labels. A `feature:<name>` label marks an issue as a feature as fully as `feature`
-does. Where a repo's labels are not `bug`, `feature` and `maintenance`, map them to those kinds and
-state the mapping in the report.
+Kind comes from labels, or from an issue type where the tracker sets one. `bug` and `maintenance`
+decide the kind wherever they appear. A `feature:<name>` label marks an issue as a feature as fully
+as `feature` does when the issue carries neither of them, and on an issue of any kind it names the
+feature the issue belongs to. Where a repo's labels or types are not `bug`, `feature` and
+`maintenance`, map them to those kinds and state the mapping in the report.
 
 An issue labelled `status:agent-working` already has an agent on it and is not ranked, unless the
 PR for it is closed, in which case report the label as stale. The `status:*` labels belong to the
@@ -94,11 +96,14 @@ kind, so a milestone of maintenance work does not make its issues rank as a star
 
 **Issues with no kind** rank by a kind you propose from the title, reading the body only when the
 title leaves it unclear, and the report marks that kind as proposed. Where the tracker records kind
-as an issue type rather than a label, such as GitHub's issue types or Jira's, propose the type. For
-each feature issue with no `feature:<name>` label, propose one of the `feature:*` labels the repo
-already defines, in place of `feature` where one fits. Propose `feature` only for a feature issue
-that fits none of them, and name it rather than inventing a label.
-At the end of the report, list each proposed kind and feature label, or propose closing the issue as
+as an issue type rather than a label, propose the type.
+
+**Feature labels.** Where the repo defines `feature:*` labels, as its label list shows, each feature
+issue without one gets a proposal: a `feature:<name>` label that fits, replacing a `feature` label
+the issue already has, or `feature` when none fits. The report names each issue that fits none
+rather than inventing a label.
+
+At the end of the report, list each proposed kind and label, or propose closing the issue as
 obsolete or as a duplicate, saying what you checked. Apply nothing until the user approves the
 batch.
 
