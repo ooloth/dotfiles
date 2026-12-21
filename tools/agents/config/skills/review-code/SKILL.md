@@ -1,7 +1,7 @@
 ---
 name: review-code
 description: Standalone code review for any scope — PR number, branch, file paths, or current changes. Synthesizes intent, runs up to 13 parallel specialized agents (fewer for a Markdown-only diff), plus one that checks rule consistency when instruction files change, one that checks, when the base branch has moved since the fork, whether the PR still relies on what it changed and where the PR's edits land, one that checks whether merging another open PR that shares its files, or adds or deletes files beside its own in ways that could collide, would undo its edits or break the merged tree, one that checks that every assertion the change removes from the tests is still made or dropped for a stated reason, one that checks every claim the change's prose makes against the system it describes, one that asks whether each piece of prose the change writes could be a type, a name, a check or nothing instead, one that checks that removed prose took nothing a reader needs, and one that runs a PR's own verification steps and the checks the PR's author would run, base against head, and presents a summary of what the change does, its approach scored against the other options, and actionable findings with a verdict. A dependency update (Dependabot, Renovate, any lockfile change) gets a check of each release it adopts instead. For PR scope, optionally posts the review to GitHub with inline comments.
-argument-hint: '[pr number, branch name, file paths, or nothing for current branch]'
+argument-hint: '[--depth quick|standard|deep] [pr number, branch name, file paths, or nothing for current branch]'
 allowed-tools: Bash Read Grep Glob Agent Write
 effort: high
 model: opus
@@ -10,6 +10,12 @@ model: opus
 ## Step 1: Determine scope
 
 Identify what to review and the exact diff command to pass agents.
+
+**Take `--depth` off the argument first.** `--depth quick`, `--depth standard` or `--depth deep`
+sets how many agents Step 3 launches, and the rest of the argument names the scope as the table
+below says. Any other value is an error: say which values exist and stop. With no `--depth`, the
+review runs at `deep`. Note the depth and whether it was given or defaulted, because Step 4 reports
+both.
 
 | Argument                      | File list                                       | Diff command                             |
 | ----------------------------- | ----------------------------------------------- | ---------------------------------------- |
@@ -318,6 +324,12 @@ or a record chose an option is reported beside the recommendation, never given a
 
 ## Step 3: Launch the agents in parallel
 
+**The depth from Step 1 decides which standing agents may run.** At `deep`, every standing agent
+whose rule below holds runs. At `standard`, Agents 1 to 13 and Agent 20 run under the same rules,
+and Agents 14 to 19 and 21 do not. At `quick`, only Agents 1, 2 and 5 run. Added agents are a
+`standard` and `deep` choice only. The rules below then apply within that set: a depth never starts
+an agent whose own rule says it does not run.
+
 Agents 1 to 13 always run, except that Agents 3, 8, 10 and 11 do not run when every reviewable
 file is Markdown: they judge code structure, tests, language idioms and failure paths, which a
 prose-only diff has none of. Agent 14 runs when the diff touches an agent instruction file, Agent 15
@@ -325,7 +337,8 @@ runs for PR scope when Step 1's `base_moved.py` exits 1, or exits 2 for a PR who
 `mergeable` is `CONFLICTING`,
 Agent 16 runs when Step 1's `overlapping_prs.py` exits 1, Agent 17 runs when the diff removes
 a test or an assertion, Agents 18 and 21 run when the diff adds or changes prose, Agent 19 runs
-when the diff removes prose, and Agent 20 runs for every PR scope that reaches this step.
+when the diff removes prose, and Agent 20 runs for every PR scope that reaches this step unless
+the change is docs-only or tests-only, as its section defines.
 Together these are the standing agents. You may add more in the same fan-out when this particular
 change raises a question none of these prompts ask.
 
@@ -1089,7 +1102,11 @@ For each issue: removed text (file:line at the base) | why a reader needs it | w
 approves a change whose stated proof was never run, or never could be.
 
 Runs for every PR scope that reaches Step 3, whatever the description holds, in any layout, from
-any author's template or none; a PR whose description gives no steps needs it most. Reading the
+any author's template or none; a PR whose description gives no steps needs it most. It does not run
+when the change is docs-only or tests-only. Docs-only means every reviewable file is prose, such as
+Markdown or reStructuredText, and none is an agent instruction file, since those are the code an
+agent runs. Tests-only means every reviewable file is a test file or a fixture a test reads. Agent
+8 still judges a tests-only change, and Agents 18 and 21 a docs-only one. Reading the
 code shows what the change should do; only running it shows what it does, and a description's steps
 and pasted output can come from another script, another run or another version of the UI. Agent 1
 asks whether the code matches the stated intent, and Agent 18 checks prose the diff changes. This
@@ -1390,6 +1407,9 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
 
 ### Agents
 
+**Depth:** [quick | standard | deep], [given with `--depth` | the default, since no `--depth` was
+given].
+
 - **[agent name]:** [the model chosen for it], [why that model]. [Only when it did not finish:
   errored or never ran, and why.] An Agent 14 not launched because the diff touches no agent
   instruction file is listed as "not applicable", and does not count as never ran. So is an
@@ -1399,7 +1419,9 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
   because the scope is not a PR, and an Agent 17 not launched because the diff
   removes no test or assertion, an Agent 18 or 21 not launched because the diff adds or changes no prose,
   an Agent 19 not launched because it removes none, and an Agent 20 not launched because the scope
-  is not a PR, or because Step 1a replaced Steps 2 to 3.5.
+  is not a PR, because the change is docs-only or tests-only, or because Step 1a replaced Steps 2
+  to 3.5. An agent the depth leaves out is listed as "not run at [depth]", and does not count as
+  never ran either.
 
 ### Prior reviews
 [Omit this section entirely if nobody else has reviewed or commented.]
@@ -1635,7 +1657,8 @@ On any answer other than "skip":
       diff touches an agent instruction file, Agent 15 when Step 3 says it runs, Agent 16
       when `overlapping_prs.py` exits 1, Agent 17 when the full PR diff removes a test or an
       assertion, Agents 18 and 21 when it adds or changes prose, Agent 19 when it removes prose,
-      Agent 20 for every PR) and any
+      Agent 20 for every PR that is not docs-only or tests-only, all within the first review's
+      depth) and any
       added ones over the whole PR diff, as Step 3
       always does.
     - **Exit 1 (the PR's own changes differ):** run Steps 2 to 4 again on the new head with every
@@ -1644,7 +1667,7 @@ On any answer other than "skip":
       instruction file, Agent 15 when Step 3 says it runs, Agent 16 when
       `overlapping_prs.py` exits 1, Agent 17 when the full PR diff removes a test or an assertion,
       Agents 18 and 21 when it adds or changes prose, Agent 19 when it removes prose, Agent 20 for
-      every PR)
+      every PR that is not docs-only or tests-only, all within the first review's depth)
       and any added ones. Give them the
       lines the script printed as
       the change to review, and the full PR diff for context. As Step 3 says, they get nothing
