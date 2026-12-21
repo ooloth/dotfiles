@@ -92,9 +92,13 @@ A started milestone or epic lifts only its feature work. Its bugs and maintenanc
 kind, so a milestone of maintenance work does not make its issues rank as a started feature.
 
 **Issues with no kind** rank by a kind you propose from the title, reading the body only when the
-title leaves it unclear, and the report marks that kind as proposed. At the end of the report, list
-each proposed kind, or propose closing the issue as obsolete or as a duplicate, saying what you
-checked. Apply nothing until the user approves the batch.
+title leaves it unclear, and the report marks that kind as proposed. Where the tracker records kind
+as an issue type rather than a label, such as GitHub's issue types or Jira's, propose the type. For
+each feature issue with no `feature:<name>` label, propose one of the `feature:*` labels the repo
+already defines, and name any feature issue that fits none of them rather than inventing a label.
+At the end of the report, list each proposed kind and feature label, or propose closing the issue as
+obsolete or as a duplicate, saying what you checked. Apply nothing until the user approves the
+batch.
 
 Who filed an issue does not affect its rank. Within a rank, weigh how often the problem affects
 someone and how bad it is when it does, against its size.
