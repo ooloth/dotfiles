@@ -83,7 +83,11 @@ files of the directory it began in, so a good result may come from what it inher
 from the change. A headless session refuses every command its allow rules do not cover, so a replay
 whose input needs such commands, such as reads of a production system, either lists the rules it
 ran with or says which commands were refused. A refused command shows only that the agent chose it,
-never that its result would have led to the right answer.
+never that its result would have led to the right answer. Where code starts the real session, such
+as a dashboard that launches it with a permission mode and pre-approved tools of its own, the replay
+starts with those same flags, because a stricter mode refuses what the real session allows, such as
+a skill the instructions require, and the replay then ends before it reaches the behaviour it was
+meant to show.
 
 **A claim about how an instruction will behave is replayed before it is argued
 from.**
