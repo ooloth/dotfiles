@@ -80,14 +80,14 @@ Only that session loads the changed files the way a future session will: by itse
 checkout, with nothing carried over from the session that made the change. An agent started from
 the session that made the change can carry that session's context, including the older instruction
 files of the directory it began in, so a good result may come from what it inherited rather than
-from the change. A headless session refuses every command its allow rules do not cover, so a replay
-whose input needs such commands, such as reads of a production system, either lists the rules it
-ran with or says which commands were refused. A refused command shows only that the agent chose it,
-never that its result would have led to the right answer. Where code starts the real session, such
-as a dashboard that launches it with a permission mode and pre-approved tools of its own, the replay
-starts with those same flags, because a stricter mode refuses what the real session allows, such as
-a skill the instructions require, and the replay then ends before it reaches the behaviour it was
-meant to show.
+from the change. A headless session in its default mode refuses every command its allow rules do
+not cover, so a replay whose input needs such commands, such as reads of a production system,
+either lists the rules it ran with or says which commands were refused. A refused command shows
+only that the agent chose it, never that its result would have led to the right answer. Where code
+starts the real session with a permission mode, allowed tools or settings of its own, the replay
+starts the same way and records the command it ran, and it blocks any write it must not make by a
+means shown to refuse that write, such as a read-only token, because a stricter mode can refuse a
+skill the instructions require and end the replay before the behaviour it was meant to show.
 
 **A claim about how an instruction will behave is replayed before it is argued
 from.**
