@@ -578,7 +578,10 @@ outside `.claude/worktrees/`, stays there. Otherwise, from the repo, run
 `git worktree add .claude/worktrees/<ticket> -b <branch> origin/<default>`, and move the session
 into that worktree with `EnterWorktree`, passing its path, so the session works from the worktree
 and never from the shared checkout. Claude Code enters a path under `.claude/worktrees/` without
-asking and asks before entering any other. A repo whose own instructions say how to prepare a new
+asking and asks before entering any other. A worktree of a repo other than the one the session
+started in is worked in by absolute path, because `EnterWorktree` accepts only worktrees of the
+launch repo, and the session reads that repo's context file in full before its first edit there,
+since nothing loads it. A repo whose own instructions say how to prepare a new
 checkout, such as linking private modules, is prepared that way before its first build. A worktree
 that only runs a check against some commit, such as a review's base and head, stays in a
 `mktemp -d` folder and is never entered, because none of the session's work is in it.
