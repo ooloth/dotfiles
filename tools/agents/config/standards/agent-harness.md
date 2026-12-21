@@ -74,20 +74,26 @@ agent that already behaves well without the change shows the change is not
 what produced the result. This is the closest an instruction file gets to a
 test, and instruction files are otherwise unverified.
 
-**A replay of a change to a project's instruction files runs in a new session started in the
-checkout that holds the change.**
+**A replay of a change to a project's instruction files runs in a new session, started the way the
+real session starts, in the checkout that holds the change.**
 Only that session loads the changed files the way a future session will: by itself, from the
 checkout, with nothing carried over from the session that made the change. An agent started from
 the session that made the change can carry that session's context, including the older instruction
 files of the directory it began in, so a good result may come from what it inherited rather than
-from the change. A headless session in its default mode refuses every command its allow rules do
-not cover, so a replay whose input needs such commands, such as reads of a production system,
-either lists the rules it ran with or says which commands were refused. A refused command shows
-only that the agent chose it, never that its result would have led to the right answer. Where code
-starts the real session with a permission mode, allowed tools or settings of its own, the replay
-starts the same way and records the command it ran, and it blocks any write it must not make by a
-means shown to refuse that write, such as a read-only token, because a stricter mode can refuse a
-skill the instructions require and end the replay before the behaviour it was meant to show.
+from the change. The replay runs under every condition that decides what the real session can do,
+read or reach, and no broader ones, such as its permission mode, allowed tools, settings from every
+source, sandbox, credentials and whether a person is there to answer. Starting it through the
+launcher that starts the real session, where one exists, matches these together. Where a condition
+cannot be matched, such as a session that runs only in the cloud, the replay records how it
+differs. A stricter launch can refuse a tool call the instructions need and end the replay before
+the behaviour under test, and a broader one can let through what the real session would refuse.
+
+A write or send the replay must not make, such as a comment on a real ticket, is refused by
+narrower credentials rather than a stricter launch, and a probe shows it refused before the replay
+starts, as the Should on the sandbox and permission rules around an unattended session describes.
+The replay records the command that started it, the settings sources it loaded, and every command
+its session refused, whatever refused it. A refused command shows only that the agent chose it,
+never that its result would have led to the right answer.
 
 **A claim about how an instruction will behave is replayed before it is argued
 from.**
@@ -131,9 +137,10 @@ every settings source merged: the user's broader allow rules combine with the fi
 a project's committed hooks run outside the sandbox, and a file that fails validation can be
 dropped without an error. Each of these leaves the written file looking correct while the rule it
 states is not in force. So before the session starts, a short probe with the same settings, folder
-and flags tries one action of each kind the rules forbid, such as a read, a write and a
-connection, and the session runs only when the probe's own transcript shows each one attempted and
-refused. A probe that skipped an action shows nothing about it, so it stops the session too.
+and flags tries each kind of action the rules forbid, such as a read, a write and a connection, by
+every route the session has to it, such as each credential that could make the write, and the
+session runs only when the probe's own transcript shows each one attempted and refused. A probe
+that skipped an action or a route shows nothing about it, so it stops the session too.
 
 **A file a later session resumes from holds what that session would otherwise get wrong or redo,
 and nothing else.**
