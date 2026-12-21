@@ -57,8 +57,9 @@ Find each source; none is assumed.
 When the sources are unclear, such as two trackers that both look current, rank from the one that
 looks current, name both in the report, and ask which to use.
 
-Kind comes from labels. Where a repo's labels are not `bug`, `feature` and `maintenance`, map them
-to those kinds and state the mapping in the report.
+Kind comes from labels. A `feature:<name>` label marks an issue as a feature as fully as `feature`
+does. Where a repo's labels are not `bug`, `feature` and `maintenance`, map them to those kinds and
+state the mapping in the report.
 
 An issue labelled `status:agent-working` already has an agent on it and is not ranked, unless the
 PR for it is closed, in which case report the label as stale. The `status:*` labels belong to the
@@ -95,7 +96,8 @@ kind, so a milestone of maintenance work does not make its issues rank as a star
 title leaves it unclear, and the report marks that kind as proposed. Where the tracker records kind
 as an issue type rather than a label, such as GitHub's issue types or Jira's, propose the type. For
 each feature issue with no `feature:<name>` label, propose one of the `feature:*` labels the repo
-already defines, and name any feature issue that fits none of them rather than inventing a label.
+already defines, in place of `feature` where one fits. Propose `feature` only for a feature issue
+that fits none of them, and name it rather than inventing a label.
 At the end of the report, list each proposed kind and feature label, or propose closing the issue as
 obsolete or as a duplicate, saying what you checked. Apply nothing until the user approves the
 batch.
