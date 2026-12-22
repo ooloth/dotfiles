@@ -686,7 +686,7 @@ it to a draft PR without stopping for me in between:
   subagent definitions, routines, `settings.json` and hooks, in any repo or under `~/.claude/` and
   `~/.agents/`, and a repo's invariants, standards and decision records: every `docs/invariants/`,
   `docs/guarantees/`, `docs/standards/`, `docs/decisions/` and `docs/adrs/` folder at any depth,
-  such as `neuro_usage_dashboard/docs/decisions/`, a top-level `adrs/` folder, and any other folder
+  such as `example_app/docs/decisions/`, a top-level `adrs/` folder, and any other folder
   the repo's context file says holds them. An entry in a repo's invariants or standards whose exact
   wording the approved design shows is approved with the design.
 - Posting anything that notifies other people, such as a comment, a review, a request for reviewers

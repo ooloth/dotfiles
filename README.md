@@ -73,9 +73,9 @@ code behaves rests on a run, or goes to the author as a question when it can't b
 Findings are labelled introduced or pre-existing by reading the base ref, not by impression.
 Except for a review of dependency updates alone, the report opens with a summary of the change and
 its approach scored against the other options, before any finding. It also says what was reviewed
-before the code, and where the code departs from the approved design. When the approach needs a
-rethink, the posted review says so and has no line comments, because they would be on code that is
-going away.
+before the code, and where the code departs from the approved design. After the findings, it lists
+which ones each reviewer found. When the approach needs a rethink, the posted review says so and has
+no line comments, because they would be on code that is going away.
 
 [review-converge](./tools/agents/config/skills/review-converge/SKILL.md) reviews and fixes in rounds
 until nothing auto-fixable is left, escalating only the decisions that need an author, and never
