@@ -516,9 +516,11 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
    - **A change gets one review round.** A session whose commits answer a review's findings starts
      no further review of them. Its fixes ship on its own checks and manual verification, because
      each fresh review finds something and so never ends the rounds by itself. Such a session still
-     makes step 11's offer and runs `wrap-up-session` in its last message. A rework along a
-     review's `rethink` verdict is the exception: it replaces the approach the review judged rather
-     than answering its findings, so it is a new change and gets its own review round.
+     makes step 11's offer and runs `wrap-up-session` in its last message. A rework along a review's
+     `rethink` verdict is the exception: it replaces the approach the review judged rather than
+     answering its findings, so it is a new change and gets its own review round. So is a redesign
+     a review calls **redesign in this change**: it replaces the structure the review's findings
+     came from rather than answering them one by one, so it gets its own review round too.
 10. Repeat for the remaining changes
 11. Before closing, ask: did this work establish an invariant that must always hold, or a reusable
     standard for approaching this kind of problem? If not, say nothing. If so, offer to record it in

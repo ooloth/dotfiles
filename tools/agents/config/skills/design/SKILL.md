@@ -129,7 +129,10 @@ Map the full progression of types from input to output in domain terms:
 ```
 Input: <RawType>
   ↓ <transformName>()
-<IntermediateType> { field: DomainType, // e.g. <one example value> }
+<IntermediateType> {
+    field: DomainType,  // e.g. <one example value>
+    ...
+}
   ↓ <transformName>()
 <FinalType> | <ErrorVariant> | <AlternativeOutcome>
 ```
@@ -155,9 +158,10 @@ For each step:
   the design says why recomputing it costs too much, as `data-integrity.md`'s Should on derived
   values says.
 - **Show every field with its type and one example value,** as the code will hold it, such as
-  `readiness: Readiness, // e.g. Blocked`, never a field name alone. A primitive that would need a
-  comment to say what it means, such as a `bool` standing for a state, is replaced by a domain type
-  before the design is presented, as `type-design.md`'s Must on primitives says.
+  `readiness: Readiness, // e.g. Blocked`, never a field name alone. The example is a sample value,
+  not an explanation. A primitive that would need a comment to say what it means, such as a `bool`
+  standing for a state, is replaced by a domain type before the design is presented, as
+  `type-design.md`'s Must on primitives says.
 - **State what becomes impossible after this step** — what invalid states the type structure rules
   out that the previous type permitted.
 - **Flag anything that requires runtime validation** — where the type system can't enforce a
@@ -191,7 +195,7 @@ with this, raise the conflict as an open decision instead of following either on
 **Check the names before going on.** Give a fresh agent on Opus only the progression's type and
 field names with their types and each enum's variants, with the example values and comments removed,
 and ask what each holds. Each answer it gets wrong or cannot give marks a name to fix now, before
-the assertions, tests and behaviour use it.
+the assertions, tests and behaviour use it. The design's Types section names each one it changed.
 
 ### Phase 4: Derive the Assertion Plan
 

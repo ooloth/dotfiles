@@ -1275,7 +1275,7 @@ Instructions:
 5. A cause is listed only against the findings it produces. A finding with another cause, or none, does not take its letter.
 6. For each cause, say whether a different structure inside the PR's chosen option removes it (design), or only a different option does (approach). An option is what the approach section's Options table compares: what gets built, and where. Replacing a component, a data shape or a mechanism while the chosen option stays, such as a hook in place of a list of patterns, is design, even when it could be drawn as another row. For an approach cause, name the option from the approach section that removes it, or describe one it lacks, and the property the PR's option fails because of it.
 7. Before saying a fix makes a category impossible, show it would: read or run enough to see it catches every finding it is credited with and does not fail on code that is fine, such as a check that would flag the tree as it stands. Where it would miss cases, say which, and call it narrower.
-8. For each design cause, find the open work that changes its choice: read the tracker's open tickets and the repository's open pull requests, read-only, such as with `gh issue list` and `gh pr list`, and read each one whose title or files touch the choice.
+8. For each design cause, find the open work that changes its choice: read the project's open tickets, through the skill the global CLAUDE.md names for its tracker (such as `use-gh` or `use-jira`), and the repository's open pull requests, read-only, and read each one whose title or files touch the choice. A choice the Recorded decisions line defers to other work is called **redesign in that work**, naming that work, and a call that would reverse a recorded decision names the record it challenges.
 
 Report, for each cause: a letter, its level (approach or design), the choice that allows it, the findings it produces (by number), and what would make the category impossible. An approach cause needs nothing more. For a design cause, add one call, with its reason, from the first of these questions that holds:
 1. Would removing the cause prevent no finding beyond these, because the category stops here? **Patch.**
@@ -1288,15 +1288,14 @@ How much work a redesign is never decides the call. Where a redesign would cost 
 Then list each finding with no cause, in one line each. If there is no cause, say so in one sentence and why.
 ```
 
-Check each cause against the code before keeping it, as Step 3.5 checks a finding. Check each
-design cause's call the same way: a patch by searching for another instance of the category, a
-redesign in this change by reading the choice at the Base ref with `git show <Base ref>:<path>`, and
-a redesign in that work by reading the ticket or PR it names, keeping it only when that work is open
+Check each cause against the code before keeping it, as Step 3.5 checks a finding. Check each design
+cause's call the same way: a patch by searching for another instance of the category, a redesign in
+this change by finding, in the diff, the code that makes the choice or that depends on it, and a
+redesign in that work by reading the ticket or PR it names, keeping it only when that work is open
 and changes the same choice. A call that does not hold moves to the next question that does. An
-approach
-cause goes into the Approach section: name it by its letter in Decided by, rescore the Options
-cells it touches, and change the verdict when the scores change. A design cause goes into the
-Design section, and moves the verdict from `sound` to `sound with gaps` only when a property the
+approach cause goes into the Approach section: name it by its letter in Decided by, rescore the
+Options cells it touches, and change the verdict when the scores change. A design cause goes into
+the Design section, and moves the verdict from `sound` to `sound with gaps` only when a property the
 approach lists fails because of it. Add each cause's letter to the findings it covers.
 
 ## Step 4: Present findings
@@ -1472,10 +1471,6 @@ there is no Approach verdict, and none of these rules applies.
   standard. Every row appears in exactly one line, and a line carries no evidence or detail, which
   stays in the rows below it.
 - A finding What each Approach verdict does puts in row 1 goes there whatever its severity.
-- A design cause called **redesign in this change** is a row of its own, above the findings it
-  covers, whose action is the redesign; each finding it covers keeps its row and names the cause. A
-  cause with any other call adds no row: its findings are patched, and the Design section names the
-  work or the follow-up.
 - An approach finding is graded like any other, by the tier of the claim it breaks. A `rethink`
   whose failed property no Must or ticket property binds is a `should` or a `?` row, not a `must`.
   A `better option exists` verdict adds no approach finding: the Approach section carries it.
@@ -1528,8 +1523,10 @@ the verdict a `should` would.
 When the user chooses Approve while findings are labelled `must`, the posted review calls
 none of them required.
 
-Outside PR scope, end the report as Step 5 ends one on the user's own PR: ask which findings to fix,
-and offer to draft a ticket for each cause called **redesign as a follow-up**.
+Outside PR scope, end the report by asking which findings to fix, recommending each design cause's
+call as the question on the user's own PR in Step 5 does, and offering to draft a ticket for each
+cause called **redesign as a follow-up**. A skill that runs this review and acts on its report
+itself, as `review-converge` does, is not asked.
 
 ## Step 5: Post review (PR scope only)
 
@@ -1537,38 +1534,37 @@ After presenting findings, if this is a PR and its author is the account `gh api
 returns, ask the user to indicate which changes to make locally or discuss further first and then
 stop and wait for a reply (skip the rest of this skill's instructions). Where the Design section
 calls a cause **redesign in this change**, the question recommends that redesign as the fix for the
-findings the cause produces, in place of a patch for each, and marks any other open work it names on
-the same choice as the global rule on another ticket's work asks, as in "(outside PROJ-123:
-PROJ-456)". A cause called **redesign in that work** is recommended as patches here, and the
-question names that work and what it changes. A cause called **redesign as a follow-up** is
-recommended as patches here, and the question offers to draft the follow-up ticket. Each time the
-review resumes on the user's reply, such as a request to reassess or an approval to fix, read the
-PR's `state`, `mergedAt`, `mergedBy`, `closedAt` and `headRefOid` again before anything else, and
-say first if it has merged, closed or moved since the last read, as Step 1 says for a PR that is not
-open. When the Approach verdict is conditional on an assumption, ask its `?` question first, because
-the answer can change everything after it. When reviewing the user's own PR, a gap in how the
-organization works is asked as a plain question about how the process works. The question may ask
-where it is written down, but a missing record is not by itself a finding or a prerequisite: whether
-the process holds decides the finding and the verdict, and the user's answer about the process can
-settle it. When the Approach verdict is handled as `rethink`, as What each Approach verdict does
-says, ask the **rethink choice** instead of which changes to make: one numbered question whose
-options are (a) rework the PR along the winning option, (b) keep the approach and fix the findings,
-or (c) close the PR, with (a) named as recommended. Leave out (a) when the winning option is no
-change, since it then means the same as (c), and recommend (c). Offering a list of fixes first would
-invite polishing code the review says should be reworked. An answer of (b) means the review goes on
-as if the verdict were `sound with gaps`: the findings are offered for fixing, and on a bot's PR
-posted as usual afterwards. The approach finding is dropped, because the user chose to keep the
-approach. After (a) or (c), post nothing and stop, because reworking or closing the PR is new work
-that waits for its own approval. Fixes the user approves are pushed only after the local
-verification in "Working Through to a Draft PR" in the global `CLAUDE.md`, `wrap-up-codebase`
-included. They go to the PR's branch only while the PR is open: read its `state` again just before
-the push, and when it has merged or closed since, push nothing and say so. They are pushed with `git
-push origin HEAD:<PR head branch>`, because a review opened in a worktree of its own, as `use-orca`
-opens one, has a branch of its own name, and pushing that branch never reaches the PR. Before that
-push, read each overlapping PR's head again with `git ls-remote origin refs/pull/<n>/head`. Run
-Agent 16 again on each PR whose head differs from the one its report names, and put what it finds to
-the user before pushing. A merge check describes only the heads it merged, and an overlapping PR can
-move while the fixes are made.
+findings the cause produces, in place of a patch for each, and names any other open work on the same
+choice, so a yes coordinates with that work rather than doing it. A cause called **redesign in that
+work** is recommended as patches here, and the question names that work and what it changes. A cause
+called **redesign as a follow-up** is recommended as patches here, and the question offers to draft
+the follow-up ticket. Each time the review resumes on the user's reply, such as a request to
+reassess or an approval to fix, read the PR's `state`, `mergedAt`, `mergedBy`, `closedAt` and
+`headRefOid` again before anything else, and say first if it has merged, closed or moved since the
+last read, as Step 1 says for a PR that is not open. When the Approach verdict is conditional on an
+assumption, ask its `?` question first, because the answer can change everything after it. When
+reviewing the user's own PR, a gap in how the organization works is asked as a plain question about
+how the process works. The question may ask where it is written down, but a missing record is not by
+itself a finding or a prerequisite: whether the process holds decides the finding and the verdict,
+and the user's answer about the process can settle it. When the Approach verdict is handled as
+`rethink`, as What each Approach verdict does says, ask the **rethink choice** instead of which
+changes to make: one numbered question whose options are (a) rework the PR along the winning option,
+(b) keep the approach and fix the findings, or (c) close the PR, with (a) named as recommended.
+Leave out (a) when the winning option is no change, since it then means the same as (c), and
+recommend (c). Offering a list of fixes first would invite polishing code the review says should be
+reworked. An answer of (b) means the review goes on as if the verdict were `sound with gaps`: the
+findings are offered for fixing, and on a bot's PR posted as usual afterwards. The approach finding
+is dropped, because the user chose to keep the approach. After (a) or (c), post nothing and stop,
+because reworking or closing the PR is new work that waits for its own approval. Fixes the user
+approves are pushed only after the local verification in "Working Through to a Draft PR" in the
+global `CLAUDE.md`, `wrap-up-codebase` included. They go to the PR's branch only while the PR is
+open: read its `state` again just before the push, and when it has merged or closed since, push
+nothing and say so. They are pushed with `git push origin HEAD:<PR head branch>`, because a review
+opened in a worktree of its own, as `use-orca` opens one, has a branch of its own name, and pushing
+that branch never reaches the PR. Before that push, read each overlapping PR's head again with `git
+ls-remote origin refs/pull/<n>/head`. Run Agent 16 again on each PR whose head differs from the one
+its report names, and put what it finds to the user before pushing. A merge check describes only the
+heads it merged, and an overlapping PR can move while the fixes are made.
 
 Otherwise, if a bot opened the PR (`author.is_bot`, such as Dependabot or Renovate), nobody will
 act on posted findings: a bot cannot read a review or push a fix. A bot's PR never gets Request
@@ -1579,37 +1575,36 @@ sub-bullets, one per finding with a bold lead naming the problem, so the body ho
 no finding appears in it twice.
 
 - **When the user can push to the repo** (`viewerPermission` is `ADMIN`, `MAINTAIN` or `WRITE`) and
-  there are findings, ask which to fix on the PR's branch, or the rethink choice when the Approach
-  verdict is handled as `rethink`. The answer naming the fixes also approves committing them and
-  pushing them to the PR's branch while the PR is open, with `git push origin HEAD:<PR head
-  branch>`, merging trunk in
-  first when the branch conflicts, never rebasing.
-  A fix that adopts a release the review has not checked, such as a newer version than the PR's,
-  checks that release from the registry before anything installs it: its hash, resolved host,
-  publisher, install scripts, new dependencies, `engines`, provenance and publish age, read from the
-  registry without installing it. Nothing installs that release until those checks pass. Recheck the
-  fix commits at the new head, even when the fixes edit source files. Before the push,
-  `review_dependency_bump.py` and `gh pr checks` still read the PR's old head, so do every check the
-  script makes on the fix commits by hand, for each lockfile entry they change: its hash and
-  resolved host against the registry, its publisher, install scripts, new dependencies, `engines`,
-  provenance and publish age, `npm ls` for every parent's range, `npm ci --dry-run --ignore-scripts`
-  with CI's npm, and the audit at the merge base and at the new head. Then make Step 1a's step 3
-  judgements on them, including the changelog for a runtime dependency. Run the project's checks and
-  tests, then `prove-it-works` on the fix commits' claim, so the changed system runs and not only
-  its tests. Step 1a keeps a release off this machine while it is being judged; once the user
-  approves fixing the PR and every release the fix adopts has passed those registry checks, its head
-  is the user's own change and runs here like one. Run `wrap-up-codebase` on the fix commits,
-  applying its fixes and putting its asks to the user, before anything is pushed. Check the
-  overlapping PRs' heads first, as the paragraph on the user's own PR says. Do not rerun the other
-  review agents: the commits answer this review's findings, and a change gets one review round. Once
-  pushed, run `review_dependency_bump.py` on the PR again and read `gh pr checks`, so the review of
-  the new head rests on the script's report, not only the checks by hand. The pushed head becomes
-  the saved state, along with its base and fresh runs of `base_moved.py` and `overlapping_prs.py`,
-  so the check before posting compares against the PR as pushed and finds no head move from the fix
-  commits or a trunk merge made for them. Then, unless the rethink choice ended the review, draft
-  the review of the new head and ask the posting question below. Its "yes" means Approve, or Comment
-  when the user leaves unfixed a `must` that counts toward the verdict, and that Comment names the
-  `must` in its body.
+  there are findings, ask which to fix on the PR's branch, recommending each design cause's call as
+  the question on the user's own PR does, or the rethink choice when the Approach verdict is handled
+  as `rethink`. The answer naming the fixes also approves committing them and pushing them to the
+  PR's branch while the PR is open, with `git push origin HEAD:<PR head branch>`, merging trunk in
+  first when the branch conflicts, never rebasing. A fix that adopts a release the review has not
+  checked, such as a newer version than the PR's, checks that release from the registry before
+  anything installs it: its hash, resolved host, publisher, install scripts, new dependencies,
+  `engines`, provenance and publish age, read from the registry without installing it. Nothing
+  installs that release until those checks pass. Recheck the fix commits at the new head, even when
+  the fixes edit source files. Before the push, `review_dependency_bump.py` and `gh pr checks` still
+  read the PR's old head, so do every check the script makes on the fix commits by hand, for each
+  lockfile entry they change: its hash and resolved host against the registry, its publisher,
+  install scripts, new dependencies, `engines`, provenance and publish age, `npm ls` for every
+  parent's range, `npm ci --dry-run --ignore-scripts` with CI's npm, and the audit at the merge base
+  and at the new head. Then make Step 1a's step 3 judgements on them, including the changelog for a
+  runtime dependency. Run the project's checks and tests, then `prove-it-works` on the fix commits'
+  claim, so the changed system runs and not only its tests. Step 1a keeps a release off this machine
+  while it is being judged; once the user approves fixing the PR and every release the fix adopts
+  has passed those registry checks, its head is the user's own change and runs here like one. Run
+  `wrap-up-codebase` on the fix commits, applying its fixes and putting its asks to the user, before
+  anything is pushed. Check the overlapping PRs' heads first, as the paragraph on the user's own PR
+  says. Do not rerun the other review agents: the commits answer this review's findings, and a
+  change gets one review round. Once pushed, run `review_dependency_bump.py` on the PR again and
+  read `gh pr checks`, so the review of the new head rests on the script's report, not only the
+  checks by hand. The pushed head becomes the saved state, along with its base and fresh runs of
+  `base_moved.py` and `overlapping_prs.py`, so the check before posting compares against the PR as
+  pushed and finds no head move from the fix commits or a trunk merge made for them. Then, unless
+  the rethink choice ended the review, draft the review of the new head and ask the posting question
+  below. Its "yes" means Approve, or Comment when the user leaves unfixed a `must` that counts
+  toward the verdict, and that Comment names the `must` in its body.
 - **When the user cannot push,** ask the posting question below. Its "yes" means Comment, with
   the findings in the body, or under `rethink` with only the approach part.
 
