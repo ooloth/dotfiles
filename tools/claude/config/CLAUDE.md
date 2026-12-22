@@ -815,8 +815,9 @@ Skip and say nothing if execution went smoothly.
 - `tmux` - use for background jobs instead of `run_in_background` or `&`, and to test interactive
   programs (TUIs, REPLs). This is often the only way to visually verify an interactive program
   without asking the user to do it:
-  - start: `tmux -L <name> new-session -d -s <name> -n <window> "cd <absolute dir> && <command>"`
-  - add a window: `tmux -L <name> new-window -t <name> -n <window> "cd <absolute dir> && <command>"`
+  - start:
+    `tmux -f /dev/null -L <name> new-session -d -s <name> -n <window> "cd <abs dir> && <command>"`
+  - add a window: `tmux -L <name> new-window -t <name> -n <window> "cd <abs dir> && <command>"`
   - type: `tmux -L <name> send-keys -t <name>:<window> "<keys>" Enter`
   - read the screen: `tmux -L <name> capture-pane -t <name>:<window> -p`
   - finish: `tmux -L <name> kill-server`
@@ -826,6 +827,9 @@ Skip and say nothing if execution went smoothly.
   removed worktree, every new window on it starts in an unreadable directory even with `-c <dir>`.
   A server of your own, started from a directory that will last, avoids that. The user watches
   with `tmux -L <name> attach -t <name>`.
+
+  Keep `-f /dev/null` in the start command. Without it the server loads my `tmux.conf`, whose
+  session-restore plugin can reopen my whole saved workspace, editors included, inside your server.
 
   Send one command per `send-keys`, and wait for it to finish before sending the next: keystrokes
   sent while a command runs can arrive garbled, such as several queued commands merging into one
