@@ -104,16 +104,10 @@ Your own list and the fresh subagent both look for:
   rewritten to say what is true now. A procedure a reader repeats, such as rebuilding an
   environment, is not one
 - Decision records, question files or standards that the change made stale
-- A decision record the change adds or edits that fails
-  `~/.claude/skills/write-decision-record/scripts/check_decision_record.py` (run it on each, with
-  `--repo` set to this repo), or that fails any of three questions the check can't answer: would
-  each sentence still be true after the code that carries the decision out was renamed, resized or
-  moved; could someone decide the title one way and another sentence under Decision the other way,
-  which makes that sentence a second decision; and does it say what the decision closes and what
-  concrete work reopening each closed option would take. For an edit to a record that step 5 of
-  `~/.claude/skills/write-decision-record/SKILL.md` says to skip the check for, don't run it, and
-  ask only the first two questions, only of the sentences the edit added or changed. Every finding
-  in a decision record is an ask, as the sort below says
+- A decision record the change adds or edits that has a problem when examined as **Examining a
+  record** in `~/.claude/skills/write-decision-record/SKILL.md` says. Every finding in a decision
+  record is an ask, as the sort below says. A record whose check was not run is named in the list's
+  first line, after the range, with the reason
 - Learnings that exist only in the conversation and belong in a project doc
 - A false claim kept with a correction further down, instead of replaced. The fix states the true
   thing where the topic is first raised, then searches the repo for the same claim elsewhere.

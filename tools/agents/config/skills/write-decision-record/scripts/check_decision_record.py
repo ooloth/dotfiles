@@ -5,9 +5,9 @@
 # ///
 """Say whether a decision record keeps to its template and names none of the code that carries it out.
 
-The write-decision-record skill runs this on records written in its template. A record that
-names a file, function or table goes stale at the next rename while the decision still holds, and
-a reader can't tell a stale record from a reopened decision, so these are found by checking:
+A record that names a file, function or table goes stale at the next rename while the decision still
+holds, and a reader can't tell a stale record from a reopened decision, so these are found by
+checking:
 
   The record
     starts with a `# ` title

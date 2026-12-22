@@ -23,19 +23,14 @@ while the decision still holds. The reasoning that produced the decision follows
    each test fails.
 3. **Write What this closes and Rejected before Why.** Writing the costs first keeps Why from
    becoming a case for a choice already made.
-4. Draft a new record from the template, in a file in a folder from `mktemp -d` when it needs
-   approval before it lands, or in place when the approved design already shows its wording. An
-   edit keeps the shape the record already has.
-5. **Run the check** on a new record, and on an edited one that was in this template before the
-   edit. Fix everything it prints, running it again until it exits 0:
-   `uv run <this skill's folder>/scripts/check_decision_record.py <record.md> --repo <repo>`.
-   Exit 1 lists what to fix. Exit 2 means a check could not run, which is never a pass. `--repo`
-   is the repo whose code the record governs; it may be left out when the record is already in it.
-   Skip the check for an edit to a record in another shape, such as one with no **What this
-   closes** before the edit, because it fails on parts the edit never touched.
-6. Read the record once more against the voice rules: the check catches names of code, not every
-   fact that can change. For an edit to a record in another shape, read only the sentences the
-   edit added or changed.
+4. Draft a new record from the template, and an edit in the shape the record already has, unless
+   the edit is there to move the record into the template. Draft in a file in a folder from
+   `mktemp -d` when the wording needs approval before it lands, or in place when the approved design
+   already shows it.
+5. **Examine the draft** as **Examining a record** below says. Fix each problem the check prints and
+   each question answered no, then examine it again, until neither is left.
+6. Read what you wrote once more against the voice rules, which cover more than the examination
+   does.
 
 ## Template
 
@@ -63,6 +58,40 @@ reopening each would take. Say which direction is cheap to reverse and which is 
 
 The check requires these sections, in this order, and no others. A note that fits none of them,
 such as a list of costs, belongs in What this closes.
+
+## Examining a record
+
+A record is in the template when it has a line starting `**What this closes`. How it is examined
+depends on the change made to it:
+
+| The change                                   | Check   | Questions | Asked of         |
+| -------------------------------------------- | ------- | --------- | ---------------- |
+| A new record                                 | run     | 1, 2, 3   | the whole record |
+| An edit, in the template before or after it  | run     | 1, 2, 3   | the whole record |
+| Any other edit that changes what is decided  | not run | 1, 2, 3   | the changed text |
+| Any other edit                               | not run | 1, 2      | the changed text |
+
+An addendum that extends or narrows the decision changes what is decided. A status line naming the
+record that replaces this one does not, because the new record holds that decision.
+
+**The check** is
+`uv run <this skill's folder>/scripts/check_decision_record.py <record.md> --repo <repo>`. Exit 0 is
+a pass. Exit 1 lists the problems. Exit 2 means it could not run, which is never a pass. `--repo` is
+the repo whose code the record governs; it may be left out when the record is already in it. The
+check is not run on a record outside the template, because it fails on parts the edit never touched.
+
+**The questions** are ones the check can't answer. Each no is a problem, quoted with its sentence:
+
+1. Would each sentence still be true after the code that carries the decision out was renamed,
+   resized or moved?
+2. Is each choice it states part of the decision in the title, so that nobody could decide the title
+   one way and that choice the other way?
+3. Does it say what the decision closes, and what concrete work reopening each closed option would
+   take?
+
+**The result** gives the check's outcome beside the problems: passed, failed, or "not checked" with
+the reason, such as a record outside the template or exit 2. Without that line, a skipped check
+reads as a pass.
 
 ## Voice rules
 
