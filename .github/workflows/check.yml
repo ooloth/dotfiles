@@ -1,7 +1,8 @@
 name: Check
 
-# Every push and pull request runs every check, so CI matches `bash scripts/check.bash`. The steps
-# run in the same order, fastest first, and a failed step skips the slower ones after it.
+# Every push to main and pull request against it runs every check, so CI matches
+# `bash scripts/check.bash`. The steps run in the same order, fastest first, and a failed step skips
+# the slower ones after it.
 on:
   push:
     branches: [main]
