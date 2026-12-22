@@ -389,7 +389,8 @@ nothing, or could not run and why.
 
 **Have the design reviewed before you present it.** Read "Have the approach reviewed before you
 present it" in `<skill-base-dir>/../discuss/SKILL.md` and do the same for the design, starting the
-reviewer in the same message as the name check so the two waits overlap. The reviewer does what
+reviewer in the same message as the name check so the two waits overlap. When there are no names to
+check, start the reviewer alone. The reviewer does what
 `<skill-base-dir>/review-design.md` says. Its prompt needs no mark on the draft's path, because it
 writes no list first. Its folder holds `ticket.md`, which includes the approved approach, and
 `design.md`. A finding that the approach itself is wrong goes to the user as the first open
@@ -461,15 +462,15 @@ sees how the change fits together to solve the problem:
 
 Write for someone who wants to see how the change fits together to solve the problem, so they can
 read the diff with that picture in mind. The story is the change itself: how input becomes outcome,
-and what can no longer go wrong. The tests and tooling around it are not the story. Everything you
-did to work the design out stays in this session. Say each thing once, plainly, and stop when the
-picture is clear. Every section answers why, not only what: why this progression beat the others,
-why each assertion can't be a type, why each behaviour needs a test, and why that technique. A
-reader shown only the conclusions can't check the decision. The opening paragraph says how the
-pieces fit, not what each file changes. A Technique cell names the technique and nothing else, and
-the reasons under the table say why it fits the behaviour, never how a test is set up. A section
-with nothing to say is one line saying so, so the design's length follows the size of the change.
-Nothing appears outside the sections above.
+and what can no longer go wrong. The tests and tooling around it are not the story. Apart from the
+`Reviewed before the code` section, everything you did to work the design out stays in this session.
+Say each thing once, plainly, and stop when the picture is clear. Every section answers why, not
+only what: why this progression beat the others, why each assertion can't be a type, why each
+behaviour needs a test, and why that technique. A reader shown only the conclusions can't check the
+decision. The opening paragraph says how the pieces fit, not what each file changes. A Technique
+cell names the technique and nothing else, and the reasons under the table say why it fits the
+behaviour, never how a test is set up. A section with nothing to say is one line saying so, so the
+design's length follows the size of the change. Nothing appears outside the sections above.
 
 In the terminal, follow it with `## Open decisions ❓`: naming or structural choices the user should
 weigh in on before implementation, including any mechanism Phase 5 found this slice does not own.
@@ -486,7 +487,7 @@ open decision settled during design goes in the section it affects, with its rea
 it, then post it once the user approves. If answers to the open decisions change the text, show the
 changed text and offer to post that instead. When the work is not on a ticket, no comment is
 written, and the Expected effect subsection and the opening paragraph's cost estimate go in the PR's
-description, or in the commit message where the repo lands work by merge. On a
-ticket or off one, a settled decision that something else will be built on also goes through the
-project's decision process, as the global `CLAUDE.md` says.
-Then proceed with the first slice.
+description, or in the commit message where the repo lands work by merge. The `Reviewed before the
+code` section goes in the first commit's message. On a ticket or off one, a settled decision that
+something else will be built on also goes through the project's decision process, as the global
+`CLAUDE.md` says. Then proceed with the first slice.

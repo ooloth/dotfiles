@@ -258,8 +258,9 @@ Build a context block that every agent receives. Gather from these sources in pr
    take the one for this PR or branch, leave out any that a later one replaces, and head the file
    with which one it is and which of its parts this change builds. Then add every ticket comment, PR
    description passage and commit message that records a change to it. Give the path to Agent 1
-   alone. Leave out each `Reviewed before the code` section, keep those in this session for Step 4,
-   and put them in no agent's prompt, for the reason Step 1 gives for earlier reviews.
+   alone. Leave out each `Reviewed before the code` section, and any sentence of a commit message
+   that records such a review, keep those in this session for Step 4, and put them in no agent's
+   prompt, for the reason Step 1 gives for earlier reviews.
 3. **Decision records the PR, its tickets or the diff cite** — each cited record in full
    (`DECISIONS.md` entries, ADRs, `docs/decisions/`), read at the PR's head commit, including any
    record the diff amends. Carry its decision, rejected options and revisit triggers into Recorded
@@ -464,10 +465,10 @@ Then compare the code with the design it was approved on: [path of the approved 
 - Take each thing the design states in turn, within the parts this change builds: each type and its
   fields, each function, each assertion and where it sits, each failure, what each prompt or message
   says, each test, each file and each observable behaviour.
-- A departure is a place where the code does something else or leaves it out, and nothing in that
-  file records the change. Say what the design said, what the code does and the property it breaks.
-  One that breaks a property is a finding. Put the rest in a single finding whose fix is to record
-  them.
+- A departure is a place where the code does something else or leaves it out, and nothing in the
+  design's file records the change. Say what the design said, what the code does and the property it
+  breaks. One that breaks a property is a finding. Put the rest in a single finding whose fix is to
+  record them.
 - Never drop or soften an earlier finding because the design chose what it is about. Keep it, and
   say the design chose it.
 
@@ -1232,9 +1233,9 @@ author is the user.
 - A finding whose fix adds prose is checked the same way: when a type, a name, an assertion, a
   test, a lint rule, a script or a pointer to the one place that already says it could carry the
   point, the fix becomes that.
-- A finding that a `Reviewed before the code` section says was declined stays a finding. It names
-  the reason it was declined and says why that reason does not hold here, or it is listed under
-  **Dropped** with that reason.
+- A finding a `Reviewed before the code` section says was declined is listed under **Dropped** with
+  that reason when the reason still holds. Otherwise it stays a finding and says why the reason does
+  not hold here.
 - Drop findings you cannot verify and that are speculative rather than grounded in the diff, and
   list each one under **Dropped** in Step 4. A claim you could not run is not speculative: it is a
   `?` row, as the paragraph above says.
@@ -1459,12 +1460,15 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
   is not a PR, or because Step 1a replaced Steps 2 to 3.5.
 
 ### Prior reviews
+[Omit this section on Step 1a's path when nobody else has reviewed or commented.]
+
 - **Before the code:** [for the approach and for the design: "reviewed", with what the review
   covered, what it did not check and what was added after it, or "no review recorded" and where
-  you looked. This line stays in the report and never goes in a posted body. Step 1a's path leaves
-  it out.]
+  you looked. This line stays in the report and never goes in the review Step 5 posts. Step 1a's
+  path leaves it out.]
 - **[reviewer] ([date]), [their claim in a few words]:** [agreed | disputed | answered | not
-  checked]. [Your evidence in one sentence. Left out when nobody else has reviewed or commented.]
+  checked]. [Your evidence in one sentence.] [Leave out this bullet when nobody else has
+  reviewed or commented.]
 
 ### Looks Good
 [One sentence, or on Step 1a's path the short list it describes: the specific choice the author

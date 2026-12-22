@@ -25,9 +25,10 @@ diffs to set aside. The diff command is `git diff <base> <head>`.
 Make a review root with `mktemp -d` inside the scratchpad. Save into `<root>/sources/` the ticket
 body and every comment (through `use-jira` or `use-gh`), the decision records the ticket names, and
 the invariants docs for the paths the diff touches. Use each record as it stands at the head
-commit. Copy them as they are, with no summary. The PR description is the author's framing, not a
-source. Never write an intent block: reviewers given the author's summary judge the code against the
-summary.
+commit. Copy them as they are, with no summary, leaving out only each `Reviewed before the code`
+section, because a reviewer handed an earlier verdict tends to confirm it. The PR description is the
+author's framing, not a source. Never write an intent block: reviewers given the author's summary
+judge the code against the summary.
 
 ## 3. Derive the attack questions from the promises, not from the code
 

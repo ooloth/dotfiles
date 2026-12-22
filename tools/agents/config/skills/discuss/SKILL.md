@@ -320,14 +320,14 @@ approach above as the ticket comment when the work is on a ticket, and to run `/
 Write for someone who opens the ticket with no context and a few seconds to spare: a teammate, or
 the user in three months. They came for the decision: what was chosen, what it had to achieve, and
 why it beat the alternatives. Everything you did to reach it, such as the runs, the commands, the
-line numbers and the dead ends, was for you, not them, and stays in this session. The exception is
-what a later PR on this ticket needs, which item 9 carries. Say each thing
-once, in the plainest words that carry it, and stop when the decision is clear. A sentence that
-would not change what the reader understands, or what they would want to check, does not belong. The
-opening paragraph says what the approach does, not the evidence for it. A property says what must be
-true, not how it is checked or which files are involved. A section with nothing to say is one line
-saying so, or is left out where its item above says "only when", so the approach's length follows
-the size of the change. Nothing appears outside the sections above.
+line numbers and the dead ends, was for you, not them, and stays in this session. The exceptions are
+what a later PR on this ticket needs, which item 9 carries, and what the review found, which item 10
+carries. Say each thing once, in the plainest words that carry it, and stop when the decision is
+clear. A sentence that would not change what the reader understands, or what they would want to
+check, does not belong. The opening paragraph says what the approach does, not the evidence for it.
+A property says what must be true, not how it is checked or which files are involved. A section with
+nothing to say is one line saying so, or is left out where its item above says "only when", so the
+approach's length follows the size of the change. Nothing appears outside the sections above.
 
 When the work is on a ticket, the comment is the approach above without the open decisions and the
 approval request. Offer to post it, then post it once the user approves.

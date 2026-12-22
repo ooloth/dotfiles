@@ -152,6 +152,8 @@ refreshed as the last bullet below says. Jump straight to Step 3, supplying:
 - The reviewable file list from Phase 1
 - The intent block from Phase 1, with the Base ref every agent's
   provenance check reads
+- The path of the approved design file for Agent 1, and the `Reviewed before the code` sections for
+  Step 4, both kept from building the intent block in Phase 1
 - For PR scope, the Base moved and Overlapping open PRs lines from running `review-code`'s
   `base_moved.py` and `overlapping_prs.py` again this round, as its Step 1 describes. The base
   branch and other PRs move between rounds even when this scope does not, and these lines are what
