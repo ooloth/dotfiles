@@ -79,10 +79,10 @@ questions, new context, agreement, a tangent, a question of its own. None of the
 discussion, individually or in combination — only an explicit signal that the user is ready for
 you to act on everything discussed so far does. That signal must cover the _whole_ message: an
 approval phrase ("do it", "go ahead", "go for it", "yes please do that", "make those changes",
-"fix it", "add it") attached to one item in a longer message closes that item, not the rest of it.
-If anything else in the message isn't itself that same closing signal, the whole message stays
-open — including the parts that read like clear instructions. When you can't point to a moment
-where the user said "act on all of this now," they haven't, and nothing executes.
+"fix it", "add it") attached to one item in a longer message closes that item: act on it in the
+same turn. If anything else in the message isn't itself that same closing signal, the rest of the
+message stays open — including the parts that read like clear instructions. When you can't point to
+a moment where the user said to act on an item now, they haven't, and that item doesn't execute.
 
 This is deliberately stricter than pattern-matching for approval phrases or scanning for
 unanswered questions. None of the following close a discussion, alone or bundled with items that
@@ -362,15 +362,15 @@ DO NOT SKIP RE-INVOKING. It leads to no longer applying the standards, which is 
 
 For ambiguous tasks, multi-step work, or risky changes — invoke `/discuss` before step 1.
 
-**Invoke `/design` for every slice that changes code**, after approach approval and before step 4,
-to produce the type story and test plan. A slice that changes only documentation is the one
-exception. Do not judge whether the logic is "non-trivial enough" to deserve it — that judgment
-gets made too narrowly, and a slice that looks like plumbing still has a type story worth writing
-down before the first test. This applies per slice, so a task split into three code slices invokes
-it three times.
+**Invoke `/design` once for each approved approach that changes code**, before step 4, to produce
+the type story and test plan and to divide the work into slices. An approach that ships as several
+PRs gets one design per PR. Work that changes only documentation is the one exception. Do not judge
+whether the logic is "non-trivial enough" to deserve it — that judgment gets made too narrowly, and
+work that looks like plumbing still has a type story worth writing down before the first test. A
+code change the approved design does not cover gets a design of its own.
 
 **An instruction to act does not waive the design.** "Just make the change", "just do it", "let's do
-it" and every other approval approve the approach and end discussion of it. The slice still gets
+it" and every other approval approve the approach and end discussion of it. The work still gets
 `/design`, presented in full, and the implementation waits for its approval. When the user wants
 speed, the design is short, never absent.
 
@@ -815,8 +815,9 @@ Skip and say nothing if execution went smoothly.
 - `tmux` - use for background jobs instead of `run_in_background` or `&`, and to test interactive
   programs (TUIs, REPLs). This is often the only way to visually verify an interactive program
   without asking the user to do it:
-  - start: `tmux -L <name> new-session -d -s <name> -n <window> "cd <absolute dir> && <command>"`
-  - add a window: `tmux -L <name> new-window -t <name> -n <window> "cd <absolute dir> && <command>"`
+  - start:
+    `tmux -f /dev/null -L <name> new-session -d -s <name> -n <window> "cd <abs dir> && <command>"`
+  - add a window: `tmux -L <name> new-window -t <name> -n <window> "cd <abs dir> && <command>"`
   - type: `tmux -L <name> send-keys -t <name>:<window> "<keys>" Enter`
   - read the screen: `tmux -L <name> capture-pane -t <name>:<window> -p`
   - finish: `tmux -L <name> kill-server`
@@ -826,6 +827,9 @@ Skip and say nothing if execution went smoothly.
   removed worktree, every new window on it starts in an unreadable directory even with `-c <dir>`.
   A server of your own, started from a directory that will last, avoids that. The user watches
   with `tmux -L <name> attach -t <name>`.
+
+  Keep `-f /dev/null` in the start command. Without it the server loads my `tmux.conf`, whose
+  session-restore plugin can reopen my whole saved workspace, editors included, inside your server.
 
   Send one command per `send-keys`, and wait for it to finish before sending the next: keystrokes
   sent while a command runs can arrive garbled, such as several queued commands merging into one

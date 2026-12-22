@@ -415,6 +415,8 @@ sees how the change fits together to solve the problem:
      each failure variant keeps for replay.
    - **Files:** every file the slice adds, moves or deletes, at its full path, so the layout is
      approved with the design.
+   - **Slices:** the commits that build this design, in order, one line each, saying what each
+     delivers and how it is verified. A design built in one commit says so.
 4. `## Assertions 🛡️`: open with what the types cannot enforce. Then one item per constraint: what
    is checked, which mechanism (boundary validation for input from outside the code, an assertion
    for what only a bug can break, a recorded-signal check for what spans runs or processes), and

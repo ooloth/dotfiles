@@ -1,6 +1,6 @@
 ---
 name: wrap-up-codebase
-description: Find everything in the repo that a change made untrue or that would mislead the next agent, and sort each finding into a fix, a question for the user, or a dismissal. Changes nothing itself; the caller acts on the list. Run it once before opening a draft PR or asking for the merge signal that lands a branch, once per session before asking for the commit signal on the session's last change on a default branch, and from wrap-up.
+description: Find everything in the repo that a change made untrue or that would mislead the next agent, and sort each finding into a fix, a question for the user, or a dismissal. Changes nothing itself; the caller acts on the list. Run it once before every push of new work to a feature branch, once before starting the review of a branch that lands by merge, once per session before asking for the commit signal on the session's last change on a default branch, and from wrap-up.
 effort: high
 model: opus
 ---
@@ -11,8 +11,10 @@ acts on the list it returns, because what to do with a fix depends on who is wai
 ## The change
 
 On a feature branch, in any repo, the change is the branch against the default branch
-(`git diff <default>...HEAD`). On a default branch, it is the working tree against `HEAD` plus any
-commits this session made. Name the range you used in the list's first line.
+(`git diff <default>...HEAD`). Before a later push to a branch already pushed, it is only the
+commits about to be pushed (`git diff origin/<branch>...HEAD`). On a default branch, it is the
+working tree against `HEAD` plus any commits this session made. Name the range you used in the
+list's first line.
 
 ## Scope
 
