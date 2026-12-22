@@ -248,7 +248,8 @@ it, not whose change owns it.
 - Every escalated item must present ≥2 concrete lettered action options, each with a clear
   outcome. If you find yourself writing an option like "(a) No action — just confirming
   awareness", the item is not a genuine escalation. Give it one line under that round in the
-  report's **Changes made** section instead, starting `Noted, no action:`.
+  report's **Changes made** section instead, starting `Noted, no action:`. A decision record
+  Agent 18 reports as not checked gets such a line too, with the reason.
 - Mark your recommended option `(recommended)`.
 
 **Splitting rule:** If a finding contains both a mechanical sub-fix and a design sub-question,

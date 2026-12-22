@@ -28,7 +28,8 @@ while the decision still holds. The reasoning that produced the decision follows
    `mktemp -d` when the wording needs approval before it lands, or in place when the approved design
    already shows it.
 5. **Examine the draft** as **Examining a record** below says. Fix each problem the check prints and
-   each question answered no, then examine it again, until neither is left.
+   each question answered no, then examine it again, until the check exits 0, where its case runs
+   it, and no question is answered no.
 6. Read what you wrote once more against the voice rules, which cover more than the examination
    does.
 
@@ -71,20 +72,21 @@ depends on the change made to it:
 | Any other edit that changes what is decided  | not run | 1, 2, 3   | the changed text |
 | Any other edit                               | not run | 1, 2      | the changed text |
 
-An addendum that extends or narrows the decision changes what is decided. A status line naming the
-record that replaces this one does not, because the new record holds that decision.
+An addendum that extends or narrows the decision changes what is decided. A status line marking the
+record superseded or retired does not, because the new record holds the decision or there is nothing
+left to decide.
 
 **The check** is
 `uv run <this skill's folder>/scripts/check_decision_record.py <record.md> --repo <repo>`. Exit 0 is
 a pass. Exit 1 lists the problems. Exit 2 means it could not run, which is never a pass. `--repo` is
 the repo whose code the record governs; it may be left out when the record is already in it. The
-check is not run on a record outside the template, because it fails on parts the edit never touched.
+last two cases skip the check because it fails on parts the edit never touched.
 
 **The questions** are ones the check can't answer. Each no is a problem, quoted with its sentence:
 
 1. Would each sentence still be true after the code that carries the decision out was renamed,
    resized or moved?
-2. Is each choice it states part of the decision in the title, so that nobody could decide the title
+2. Is each choice it makes part of the decision in the title, so that nobody could decide the title
    one way and that choice the other way?
 3. Does it say what the decision closes, and what concrete work reopening each closed option would
    take?
