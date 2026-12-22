@@ -1,6 +1,6 @@
 ---
 name: write-decision-record
-description: Template, voice rules and a check for writing or revising a decision record (an ADR) in any repo's `docs/decisions/`, `docs/adrs/` or equivalent folder. Use it for every new record and every edit to an existing one, after `uphold-standards` has loaded `decision-making.md`. The record states one decision, what it closes and what reopening it would cost, worded so it stays true while the code that carries it out is renamed, moved or resized.
+description: Template, voice rules and three questions for writing or revising a decision record (an ADR) in any repo's `docs/decisions/`, `docs/adrs/` or equivalent folder. Use it for every new record and every edit to an existing one, after `uphold-standards` has loaded `decision-making.md`. The record states one decision, what it closes and what reopening it would cost, worded so it stays true while the code that carries it out is renamed, moved or resized.
 allowed-tools: [Bash, Read, Write, Glob, Grep]
 ---
 
@@ -27,11 +27,8 @@ while the decision still holds. The reasoning that produced the decision follows
    the edit is there to move the record into the template. Draft in a file in a folder from
    `mktemp -d` when the wording needs approval before it lands, or in place when the approved design
    already shows it.
-5. **Examine the draft** as **Examining a record** below says. Fix each problem the check prints and
-   each question answered no, then examine it again, until the check exits 0, where its case runs
-   it, and no question is answered no.
-6. Read what you wrote once more against the voice rules, which cover more than the examination
-   does.
+5. **Examine the draft** as **Examining a record** below says, and fix each question answered no.
+6. Read what you wrote once more against the voice rules, which cover more than the questions do.
 
 ## Template
 
@@ -57,43 +54,22 @@ reopening each would take. Say which direction is cheap to reverse and which is 
 **Revisit when** <an observable condition, never a date>.
 ```
 
-The check requires these sections, in this order, and no others. A note that fits none of them,
-such as a list of costs, belongs in What this closes.
+The record has these sections, in this order, and no others. A note that fits none of them, such as
+a list of costs, belongs in What this closes.
 
 ## Examining a record
 
-A record is in the template when it has a line starting `**What this closes`. How it is examined
-depends on the change made to it:
-
-| The change                                   | Check   | Questions | Asked of         |
-| -------------------------------------------- | ------- | --------- | ---------------- |
-| A new record                                 | run     | 1, 2, 3   | the whole record |
-| An edit, in the template before or after it  | run     | 1, 2, 3   | the whole record |
-| Any other edit that changes what is decided  | not run | 1, 2, 3   | the changed text |
-| Any other edit                               | not run | 1, 2      | the changed text |
-
-An addendum that extends or narrows the decision changes what is decided. A status line marking the
-record superseded or retired does not, because the new record holds the decision or there is nothing
-left to decide.
-
-**The check** is
-`uv run <this skill's folder>/scripts/check_decision_record.py <record.md> --repo <repo>`. Exit 0 is
-a pass. Exit 1 lists the problems. Exit 2 means it could not run, which is never a pass. `--repo` is
-the repo whose code the record governs; it may be left out when the record is already in it. The
-last two cases skip the check because it fails on parts the edit never touched.
-
-**The questions** are ones the check can't answer. Each no is a problem, quoted with its sentence:
+Ask these of a new record as a whole, and of an edited one only about the words the edit added or
+changed. Each no is a problem, reported with its sentence:
 
 1. Would each sentence still be true after the code that carries the decision out was renamed,
    resized or moved?
 2. Is each choice it makes part of the decision in the title, so that nobody could decide the title
-   one way and that choice the other way?
+   one way and that choice the other way? In an addendum, a choice that changes the terms of that
+   decision is part of it, and a choice about a separate matter is not.
 3. Does it say what the decision closes, and what concrete work reopening each closed option would
-   take?
-
-**The result** gives the check's outcome beside the problems: passed, failed, or "not checked" with
-the reason, such as a record outside the template or exit 2. Without that line, a skipped check
-reads as a pass.
+   take? Ask an edit this only when it changes what is decided or moves the record into the
+   template.
 
 ## Voice rules
 
@@ -127,7 +103,7 @@ repo's wrap width. No em dashes, metaphors or closing flourishes.
 
 ## Example (illustrative)
 
-Before. The check refuses it for a path and a table name, and the bundle test finds other
+Before. Question 1 refuses it for a path and a table name, and the bundle test finds other
 decisions bundled into it: the access library, the change log and the migration scheme.
 
 > **Decision.** Invoices live in one SQLite file on the host, opened only by `billing/db.py`

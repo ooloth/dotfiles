@@ -106,8 +106,7 @@ Your own list and the fresh subagent both look for:
 - Decision records, question files or standards that the change made stale
 - A decision record the change adds or edits that has a problem when examined as **Examining a
   record** in `~/.claude/skills/write-decision-record/SKILL.md` says. Every finding in a decision
-  record is an ask, as the sort below says. A record whose check outcome is "not checked" is named
-  in the list's first line, after the range, with the reason
+  record is an ask, as the sort below says
 - Learnings that exist only in the conversation and belong in a project doc
 - A false claim kept with a correction further down, instead of replaced. The fix states the true
   thing where the topic is first raised, then searches the repo for the same claim elsewhere.

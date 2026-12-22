@@ -1038,7 +1038,7 @@ Instructions:
 5. For each absolute claim (only, every, never, no, nothing, always, the one), search for the exception: another path, mode, environment or input for which it does not hold. An absolute claim is the kind most often false with nothing to show it.
 6. For each procedure, walk it as its reader would: the state each step assumes, whether a step can act on the wrong row, environment or person, and what the reader is told when a result is not the one expected. Check each step's condition against the rest of the same doc and the docs it links, for a case described there that the condition also matches. A step that asks the reader to change data gives the statement to run.
 7. A claim made false by the change's own code counts here only when the change also wrote the claim; a claim elsewhere that the code change makes false is Agent 12's and 13's question.
-8. For each decision record the change adds or edits (in `docs/decisions/`, `docs/adrs/`, a top-level `adrs/`, or wherever the repo's context file says records live), examine it as **Examining a record** in `~/.claude/skills/write-decision-record/SKILL.md` says. Report each problem as an issue, and give each record's check outcome on a line of its own after the claims found true: passed, failed, or not checked and why.
+8. For each decision record the change adds or edits (in `docs/decisions/`, `docs/adrs/`, a top-level `adrs/`, or wherever the repo's context file says records live), examine it as **Examining a record** in `~/.claude/skills/write-decision-record/SKILL.md` says. Report each problem as an issue.
 
 For each issue: file:line | the claim as written | the source that decides it (`file::symbol`, command and its output, or quoted documentation) | false, unverified, or copied (true now, but restating its source) and why | the fix. Then the claims found true, one line each with their source, or, when there are more than 20, their count per file.
 ```
@@ -1364,8 +1364,7 @@ cause is left to the Approach section. Name no step of this skill. When the caus
 for, one line saying why: fewer than two findings, or the agent errored.]
 
 ### Verdict: [Approve | Request Changes | Comment]
-[One sentence on what to do next. Then, when Agent 18 reports a decision record as not checked, one
-sentence naming the record and why.]
+[One sentence on what to do next]
 
 ### What you'd notice
 [One line per group of findings that share what a person would notice in the running system or
