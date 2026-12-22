@@ -15,7 +15,7 @@ Identify what to review and the exact diff command to pass agents.
 | ----------------------------- | ----------------------------------------------- | ---------------------------------------- |
 | PR number or URL              | `gh pr diff <n> -R <owner>/<repo> --name-only` | `gh pr diff <n> -R <owner>/<repo>`       |
 | Branch name                   | `git diff <branch>...HEAD --name-only`          | `git diff <branch>...HEAD`               |
-| Commits (hashes or a range)   | `git diff <oldest>^ <newest> --name-only`       | `git diff <oldest>^ <newest>`, or `git show <hash> <hash> …` when the commits are not consecutive |
+| Commits (hashes or a range)   | `git diff <oldest>^ <newest> --name-only`, or `git show --name-only --format= <hash> <hash> …` when the commits are not consecutive | `git diff <oldest>^ <newest>`, or `git show <hash> <hash> …` when the commits are not consecutive |
 | File path(s)                  | use provided paths                              | `git diff HEAD -- <files>`               |
 | None, on feature branch       | `git diff main...HEAD --name-only`              | `git diff main...HEAD`                   |
 | None, on main, staged         | `git diff --staged --name-only`                 | `git diff --staged`                      |
