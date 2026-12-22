@@ -99,7 +99,8 @@ If design has to stop, the approach comment stays on the ticket and the stop com
 
 ## 4. Post the design
 
-Post the design comment, following "How the comments read" below. Keep the approach comment's
+Run the name check that opens the `design` skill's Phase 7 on the reconciled design, then post the
+design comment, following "How the comments read" below. Keep the approach comment's
 property numbering.
 
 ## How the comments read

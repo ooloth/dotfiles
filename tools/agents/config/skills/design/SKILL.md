@@ -129,7 +129,10 @@ Map the full progression of types from input to output in domain terms:
 ```
 Input: <RawType>
   ↓ <transformName>()
-<IntermediateType> { field: DomainType, ... }
+<IntermediateType> {
+    field: DomainType,  // e.g. <one example value>
+    ...
+}
   ↓ <transformName>()
 <FinalType> | <ErrorVariant> | <AlternativeOutcome>
 ```
@@ -146,9 +149,14 @@ For each step:
   whether it is generic (`Map<String, Any>`, `ProcessedData`, `Result2`) or borrowed from a data
   structure or from what the code does with the value (`Item`, `Entry`, `Node`, `Record`,
   `Container`, `Wrapper`, `Info`, `Manager`, `Handler`). A reader should understand what the type
-  represents from its name alone, in the words they would use about it. Seen 2026-12-20 in hub,
-  where a design's first names were `GoalContainer`, `GoalNode::Container` and `Arrangement` while
-  the approach above it spoke of epics, parents, sub-issues and steps.
+  represents from its name alone, in the words they would use about it.
+- **Search the repo for a type or field that already holds the same fact before adding one,** by the
+  nouns listed above and by what the value is computed from, and reuse it or say why the new one
+  holds a different fact. A derived value is stored only under the exception `data-integrity.md`'s
+  Should on derived values allows, and the design names it.
+- **Show every field with its type and one example value,** as the template does, never a field name
+  alone. The example is a sample value, not an explanation. A primitive standing for a state meets
+  `type-design.md`'s Must on primitives before the design is presented.
 - **State what becomes impossible after this step** — what invalid states the type structure rules
   out that the previous type permitted.
 - **Flag anything that requires runtime validation** — where the type system can't enforce a
@@ -371,6 +379,13 @@ verification outline: `prove-it-works` takes its rows as the claims to prove, an
 
 ### Phase 7: Present and Stop
 
+**Check the names first.** Give a fresh agent on Opus the progression's type and field names with
+their types and each enum's variants, with the example values and comments removed, in its prompt,
+and tell it to answer from those alone, reading no files, since the repo would show it the real
+types. Ask what each holds. Each answer it gets wrong or cannot give marks a name to fix everywhere
+the design uses it. Tell the user in the session whether the check renamed anything, renamed
+nothing, or could not run and why.
+
 Present the design, written the same way in the terminal and in the ticket comment, so a reader
 sees how the change fits together to solve the problem:
 
@@ -394,9 +409,10 @@ sees how the change fits together to solve the problem:
      `Leaves behind` cell is ✅ when the option adds nothing a maintainer keeps in mind that a
      property does not need, and otherwise ❌ followed by what it adds.
    - **Decided by …:** why the chosen progression beat each of the others.
-   - **Progression:** the chosen type story as a code block, with a domain-named type at each stage
-     and the transformation between them. Then a list of what each step rules out, each ending with
-     the properties it delivers, such as `(P1, P4)`, and what each failure variant keeps for replay.
+   - **Progression:** the chosen type story as a code block, with a domain-named type at each stage,
+     and every field shown as Phase 3 asks, and the transformation between them. Then a list of what
+     each step rules out, each ending with the properties it delivers, such as `(P1, P4)`, and what
+     each failure variant keeps for replay.
    - **Files:** every file the slice adds, moves or deletes, at its full path, so the layout is
      approved with the design.
 4. `## Assertions 🛡️`: open with what the types cannot enforce. Then one item per constraint: what

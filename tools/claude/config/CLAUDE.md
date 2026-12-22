@@ -500,9 +500,9 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      the PR and the review skill it runs (`review-code`, `review-adversarial`, …): a Rex tab as
      `PR 123 (alice): review-code`, with the PR author's login in the parentheses, and a tmux
      window or an Orca worktree as `pr-573-review-code`. A review of commits with no PR is named
-     after the newest one's short hash, as `0a6bc5c-review-code`. Give the reviewer the PR, or
-     in a repo that lands work by merge the branch and its range against `origin/<default>`, and
-     nothing from this session.
+     after the newest one's short hash, as `0a6bc5c-review-code`. Give the reviewer the PR, or in a
+     repo that lands work by merge the branch and its range against `origin/<default>`, and nothing
+     from this session.
    - **Starting the review ends this session's part in the work.** This session does not read,
      verify, summarise or relay the reviewer's findings, and does not wait for them. A session
      driving a goal with `achieve-goal` keeps driving the goal's other steps, and still hands every
@@ -516,9 +516,12 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
    - **A change gets one review round.** A session whose commits answer a review's findings starts
      no further review of them. Its fixes ship on its own checks and manual verification, because
      each fresh review finds something and so never ends the rounds by itself. Such a session still
-     makes step 11's offer and runs `wrap-up-session` in its last message. A rework along a
-     review's `rethink` verdict is the exception: it replaces the approach the review judged rather
-     than answering its findings, so it is a new change and gets its own review round.
+     makes step 11's offer and runs `wrap-up-session` in its last message. A rework along a review's
+     `rethink` verdict is the exception: it replaces the approach the review judged rather than
+     answering its findings, so it is a new change and gets its own review round. So is a redesign I
+     choose for a cause a review calls **redesign in this change**: it replaces the structure the
+     review's findings came from rather than answering them one by one. Each such round starts only
+     on my choice, so I bound the chain of rounds.
 10. Repeat for the remaining changes
 11. Before closing, ask: did this work establish an invariant that must always hold, or a reusable
     standard for approaching this kind of problem? If not, say nothing. If so, offer to record it in
@@ -629,7 +632,9 @@ once I give the signal, merges: from a worktree of a freshly fetched `origin/<de
 remove that worktree and fast-forward the main checkout with
 `git -C <main checkout> pull --ff-only`. The merge does not go through `/commit`, and `--no-ff`
 makes it a commit even when the default branch has not moved. Never rebase the branch onto the
-default branch to land it, for the reason Shell gives.
+default branch to land it, for the reason Shell gives. When I answer the findings by choosing a
+rework, along a `rethink` verdict or a redesign, the review session stops without merging, and the
+rework's own review is the one that merges.
 
 ## Working Through to a Draft PR
 
