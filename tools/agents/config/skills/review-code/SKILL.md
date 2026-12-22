@@ -1275,7 +1275,7 @@ Instructions:
 5. A cause is listed only against the findings it produces. A finding with another cause, or none, does not take its letter.
 6. For each cause, say whether a different structure inside the PR's chosen option removes it (design), or only a different option does (approach). An option is what the approach section's Options table compares: what gets built, and where. Replacing a component, a data shape or a mechanism while the chosen option stays, such as a hook in place of a list of patterns, is design, even when it could be drawn as another row. For an approach cause, name the option from the approach section that removes it, or describe one it lacks, and the property the PR's option fails because of it.
 7. Before saying a fix makes a category impossible, show it would: read or run enough to see it catches every finding it is credited with and does not fail on code that is fine, such as a check that would flag the tree as it stands. Where it would miss cases, say which, and call it narrower.
-8. For each design cause, find the open work that changes its choice: read the project's open tickets, through the skill for its tracker, such as `use-gh`, `use-jira` or `use-linear`, and the repository's open pull requests, read-only, and read each one whose title or files touch the choice. A choice the Recorded decisions line defers to other work is called **redesign in that work**, naming that work, even where question 2 below holds, unless the review finds a reason the deferral did not weigh. Then the call is the one the questions give, and like any call that would reverse a recorded decision, it names the record it challenges and that reason.
+8. For each design cause, find the open work that changes its choice: read the project's open tickets, through the skill for its tracker, such as `use-gh`, `use-jira` or `use-linear`, and the repository's open pull requests, read-only, and read each one whose title or files touch the choice. A choice the Recorded decisions line defers to other work is called **redesign in that work**, naming that work, even where question 2 below holds, unless the review finds a reason the deferral did not weigh, such as a case the deferred work does not cover. Another instance of what the deferral already accepted is not such a reason. Then the call is the one the questions give, and like any call that would reverse a recorded decision, it names the record it challenges and that reason.
 
 Report, for each cause: a letter, its level (approach or design), the choice that allows it, the findings it produces (by number), and what would make the category impossible. An approach cause needs nothing more. For a design cause, add one call, with its reason, from the first of these questions that holds:
 1. Would removing the cause prevent no finding beyond these, because the category stops here? **Patch.**
@@ -1598,15 +1598,16 @@ no finding appears in it twice.
   anything is pushed. Check the overlapping PRs' heads first, as the paragraph on the user's own PR
   says. Do not rerun the other review agents: the commits answer this review's findings, and a
   change gets one review round. A redesign the user chose for a cause called **redesign in this
-  change** is the exception the global `CLAUDE.md` names: once it is pushed, start the review of its
-  commits as that file says. Once pushed, run `review_dependency_bump.py` on the PR again and read
-  `gh pr checks`, so the review of the new head rests on the script's report, not only the checks by
-  hand. The pushed head becomes the saved state, along with its base and fresh runs of
-  `base_moved.py` and `overlapping_prs.py`, so the check before posting compares against the PR as
-  pushed and finds no head move from the fix commits or a trunk merge made for them. Then, unless
-  the rethink choice ended the review, draft the review of the new head and ask the posting question
-  below. Its "yes" means Approve, or Comment when the user leaves unfixed a `must` that counts
-  toward the verdict, and that Comment names the `must` in its body.
+  change** is the exception the global `CLAUDE.md` names: once the review of the new head is posted,
+  or the user declines to post it, start the review of the redesign's commits as that file says.
+  Once pushed, run `review_dependency_bump.py` on the PR again and read `gh pr checks`, so the
+  review of the new head rests on the script's report, not only the checks by hand. The pushed head
+  becomes the saved state, along with its base and fresh runs of `base_moved.py` and
+  `overlapping_prs.py`, so the check before posting compares against the PR as pushed and finds no
+  head move from the fix commits or a trunk merge made for them. Then, unless the rethink choice
+  ended the review, draft the review of the new head and ask the posting question below. Its "yes"
+  means Approve, or Comment when the user leaves unfixed a `must` that counts toward the verdict,
+  and that Comment names the `must` in its body.
 - **When the user cannot push,** ask the posting question below. Its "yes" means Comment, with
   the findings in the body, or under `rethink` with only the approach part.
 

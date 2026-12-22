@@ -500,9 +500,9 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      the PR and the review skill it runs (`review-code`, `review-adversarial`, …): a Rex tab as
      `PR 123 (alice): review-code`, with the PR author's login in the parentheses, and a tmux
      window or an Orca worktree as `pr-573-review-code`. A review of commits with no PR is named
-     after the newest one's short hash, as `0a6bc5c-review-code`. Give the reviewer the PR, or
-     in a repo that lands work by merge the branch and its range against `origin/<default>`, and
-     nothing from this session.
+     after the newest one's short hash, as `0a6bc5c-review-code`. Give the reviewer the PR, or in a
+     repo that lands work by merge the branch and its range against `origin/<default>`, or for a
+     redesign's own round the hashes of its commits, and nothing from this session.
    - **Starting the review ends this session's part in the work.** This session does not read,
      verify, summarise or relay the reviewer's findings, and does not wait for them. A session
      driving a goal with `achieve-goal` keeps driving the goal's other steps, and still hands every
