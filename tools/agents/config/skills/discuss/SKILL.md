@@ -14,9 +14,10 @@ model: opus
 ## Your task
 
 This is a discussion/strategy skill. Do not make side-effecting changes while using it: no edits,
-writes, mutating shell commands, commits, posted comments, or ticket creation. Read-only exploration
-is allowed when needed. Do not plan fine implementation details (type design, commit-level slices,
-tests) — that belongs to `/design`, which runs after the user approves the approach.
+writes, mutating shell commands, commits, posted comments, or ticket creation. Files in a folder
+from `mktemp -d` are fine. Read-only exploration is allowed when needed. Do not plan fine
+implementation details (type design, commit-level slices, tests) — that belongs to `/design`, which
+runs after the user approves the approach.
 
 ### Phase 1: Load Context Progressively
 
@@ -242,6 +243,30 @@ Before presenting, review what you are about to claim:
    fact. If the user states how something works and the codebase disagrees, the contradiction
    becomes an open question — not a quietly resolved assumption in either direction.
 
+**Have the approach reviewed before you present it,** because its author can't see what it leaves
+out. In a new folder from `mktemp -d`, write:
+
+- `ticket.md`: the ticket and its parent with every comment, as the tracker returned them, or the
+  user's request when there is no ticket. Then the user's answers from this session, in their words.
+  Leave out any `Reviewed before the code` section.
+- `approach.md`: the approach as you would present it, open decisions included.
+
+Start one subagent on Opus as soon as both are written, and make the three checks above while it
+runs. Its prompt holds four things, in this order: that it does what
+`<skill-base-dir>/review-approach.md` says, the path of `ticket.md`, the path of the code, and the
+path of `approach.md`, marked "open this only at step 2, once `mine.md` is written". Without that
+mark, a reviewer opens every path at once and its own list copies the approach. Leave out your
+reasons, doubts and conclusions, because a reviewer told what you think tends to confirm it.
+
+Check each finding by reading or running what it cites. Then change the approach, rescoring the
+options it touches, or decline it with your reason. One that turns on what the user prefers becomes
+an open decision. Present the approach once, corrected. When the reviewer fails, start it again
+once. When it fails again, present the approach and say in its last section that nobody reviewed it
+and why.
+
+An approach is reviewed once. The user's answers and edits start no second review, and choosing a
+different option does.
+
 End with the approach, written the same way in the terminal and in the ticket comment, so a reader
 sees what was chosen first and how it was chosen right after:
 
@@ -281,6 +306,12 @@ sees what was chosen first and how it was chosen right after:
    users see now, what this work changes for it, and how it touches related tickets. Each fact
    names the file or record it comes from, and a fact nobody has observed is written as an open
    question.
+10. `## Reviewed before the code 🔎`: one line saying an independent review read the approach before
+    approval, or that none did and why. Then one line for each finding that changed the approach,
+    saying what changed, one line for each finding declined, with the reason, one line for what the
+    review did not check, and one line for anything added after it that it never saw. The review
+    that follows the code reads this section. When the work is not on a ticket, it goes in the
+    message of the work's first commit, as plain sentences.
 
 In the terminal, follow it with `## Open decisions ❓`, only those that block correct implementation,
 numbered, each with a recommended answer, and then the approval request, offering to post the

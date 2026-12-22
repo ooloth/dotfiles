@@ -13,7 +13,8 @@ model: opus
 ## Your task
 
 This is a design skill. Do not make side-effecting changes: no edits, writes, mutating shell
-commands, commits, or ticket creation. Read-only exploration is allowed.
+commands, commits, or ticket creation. Files in a folder from `mktemp -d` are fine. Read-only
+exploration is allowed.
 
 ### Phase 1: Understand the Scope
 
@@ -386,6 +387,14 @@ types. Ask what each holds. Each answer it gets wrong or cannot give marks a nam
 the design uses it. Tell the user in the session whether the check renamed anything, renamed
 nothing, or could not run and why.
 
+**Have the design reviewed before you present it.** Read "Have the approach reviewed before you
+present it" in `<skill-base-dir>/../discuss/SKILL.md` and do the same for the design, starting the
+reviewer in the same message as the name check so the two waits overlap. The reviewer does what
+`<skill-base-dir>/review-design.md` says. Its prompt needs no mark on the draft's path, because it
+writes no list first. Its folder holds `ticket.md`, which includes the approved approach, and
+`design.md`. A finding that the approach itself is wrong goes to the user as the first open
+decision, because they have already approved it.
+
 Present the design, written the same way in the terminal and in the ticket comment, so a reader
 sees how the change fits together to solve the problem:
 
@@ -448,6 +457,7 @@ sees how the change fits together to solve the problem:
 9. `## Deferred ⏳`, only when the design found something worth doing that this work does not do,
    such as a bug found on the way: what it is, the evidence for it, and why it falls outside this
    work.
+10. `## Reviewed before the code 🔎`: as the `discuss` skill describes it, for the design.
 
 Write for someone who wants to see how the change fits together to solve the problem, so they can
 read the diff with that picture in mind. The story is the change itself: how input becomes outcome,
