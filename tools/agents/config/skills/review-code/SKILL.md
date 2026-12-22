@@ -1421,7 +1421,7 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
   because the scope is not a PR, and an Agent 17 not launched because the diff
   removes no test or assertion, an Agent 18 or 21 not launched because the diff adds or changes no prose,
   an Agent 19 not launched because it removes none, and an Agent 20 not launched because the scope
-  is not a PR, or because Step 1a replaced Steps 2 to 3.6.
+  is not a PR, or because Step 1a ran in place of the agents.
 - **This session ([rows]):** [what it ran or read that found them] [Leave this line out when it
   would hold no rows.]
 
@@ -1444,8 +1444,8 @@ come back clean.]
 ```
 
 **What each Approach verdict does.** Every rule in Steps 4 and 5 that depends on the Approach
-verdict follows this list, and so does `review-converge`. When Step 1a replaces Steps 2 to 3.6,
-there is no Approach verdict, and none of these rules applies.
+verdict follows this list, and so does `review-converge`. When Step 1a runs in place of the
+agents, there is no Approach verdict, and none of these rules applies.
 
 - **`sound`:** no approach finding, and Step 5 posts as usual.
 - **`sound with gaps`:** each gap is an ordinary finding, and Step 5 posts as usual.

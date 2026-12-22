@@ -1,8 +1,7 @@
 name: Check
 
-# Every push to main and pull request against it runs every check, so CI matches
-# `bash scripts/check.bash`. The steps run in the same order, fastest first, and a failed step skips
-# the slower ones after it.
+# Runs the same five scripts as `bash scripts/check.bash`, in the same order, one step each, so a
+# failure names its category (decision 005).
 on:
   push:
     branches: [main]
