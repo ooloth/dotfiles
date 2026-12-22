@@ -129,7 +129,7 @@ Map the full progression of types from input to output in domain terms:
 ```
 Input: <RawType>
   ↓ <transformName>()
-<IntermediateType> { field: DomainType, ... }
+<IntermediateType> { field: DomainType, // e.g. <one example value> }
   ↓ <transformName>()
 <FinalType> | <ErrorVariant> | <AlternativeOutcome>
 ```
@@ -149,10 +149,11 @@ For each step:
   represents from its name alone, in the words they would use about it. Seen 2026-12-20 in hub,
   where a design's first names were `GoalContainer`, `GoalNode::Container` and `Arrangement` while
   the approach above it spoke of epics, parents, sub-issues and steps.
-- **Search the repo for a type or field that already holds the same fact before adding one,** by
-  the nouns listed above and by what the value is computed from, and reuse it or say why the new one
-  holds a different fact. A value that can be computed from another is not stored beside it, as
-  `data-integrity.md`'s Must on derived values says.
+- **Search the repo for a type or field that already holds the same fact before adding one,** by the
+  nouns listed above and by what the value is computed from, and reuse it or say why the new one
+  holds a different fact. A value that can be computed from another is not stored beside it unless
+  the design says why recomputing it costs too much, as `data-integrity.md`'s Should on derived
+  values says.
 - **Show every field with its type and one example value,** as the code will hold it, such as
   `readiness: Readiness, // e.g. Blocked`, never a field name alone. A primitive that would need a
   comment to say what it means, such as a `bool` standing for a state, is replaced by a domain type
@@ -186,6 +187,11 @@ part of the system and the file names one concept or step within it, so `billing
 says where invoice totals are computed, and `src/total.rs` beside fifty unrelated files says
 nothing. Where the repo's instructions or its current tree say to add files flat and that conflicts
 with this, raise the conflict as an open decision instead of following either one silently.
+
+**Check the names before going on.** Give a fresh agent on Opus only the progression's type and
+field names with their types and each enum's variants, with the example values and comments removed,
+and ask what each holds. Each answer it gets wrong or cannot give marks a name to fix now, before
+the assertions, tests and behaviour use it.
 
 ### Phase 4: Derive the Assertion Plan
 
@@ -378,11 +384,6 @@ verification outline: `prove-it-works` takes its rows as the claims to prove, an
 `write-pr-description` shows each row's behaviour in its words and order.
 
 ### Phase 7: Present and Stop
-
-When the design has a Progression, give a fresh agent on Opus only its type and field names with
-their types, with the example values and comments removed, and ask what each holds and which values
-it can take. Each answer it gets wrong or cannot give marks a name to fix before the design is
-shown.
 
 Present the design, written the same way in the terminal and in the ticket comment, so a reader
 sees how the change fits together to solve the problem:

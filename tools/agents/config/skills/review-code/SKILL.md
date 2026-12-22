@@ -511,7 +511,7 @@ What is the minimum code that correctly solves the stated problem? Compare it to
 - Problems being solved that were never stated — hypothetical future requirements, speculative flexibility
 - Existing utilities, patterns, or libraries in the project or standard library that would make this trivial
 - Complexity whose justification isn't obvious to a competent reader of the problem statement
-- A type, enum variant or field that restates a fact an existing one already holds, found by searching the repo for its name and for what its value is computed from
+- A type, enum variant or field that restates a fact an existing one already holds, found by searching the repo for the nouns it stands for and for what its value is computed from
 
 Ground every observation in the actual code and the problem being solved. Don't flag superficial rewrites.
 
@@ -1240,8 +1240,7 @@ This step runs when at least two findings survived Step 3.5. Launch one agent on
 cause it misses leaves every finding as a patch and nothing shows the gap. Pass it the diff
 command, the Base ref, Agent 2's approach section as corrected in Step 3.5, the verified findings
 with their numbers, the intent block's Recorded decisions and Overlapping open PRs lines, and the
-lines Step 3 passes every agent, and tell it that it may read the tracker's open tickets, read-only,
-to find work that changes a cause's choice. Pass nothing else from this session: a
+lines Step 3 passes every agent. Pass nothing else from this session: a
 fresh context is the point, since this question is the one a session at the end of a long review
 skips.
 
@@ -1251,6 +1250,8 @@ Question: Which choices make these findings possible, and what would make each w
 Context:
 Diff command: [the diff command]
 Base ref: [the Base ref]
+Recorded decisions: [the intent block's Recorded decisions line]
+Overlapping open PRs: [the intent block's Overlapping open PRs line]
 
 Approach section:
 [Agent 2's approach section, as corrected in Step 3.5]
@@ -1274,21 +1275,25 @@ Instructions:
 5. A cause is listed only against the findings it produces. A finding with another cause, or none, does not take its letter.
 6. For each cause, say whether a different structure inside the PR's chosen option removes it (design), or only a different option does (approach). An option is what the approach section's Options table compares: what gets built, and where. Replacing a component, a data shape or a mechanism while the chosen option stays, such as a hook in place of a list of patterns, is design, even when it could be drawn as another row. For an approach cause, name the option from the approach section that removes it, or describe one it lacks, and the property the PR's option fails because of it.
 7. Before saying a fix makes a category impossible, show it would: read or run enough to see it catches every finding it is credited with and does not fail on code that is fine, such as a check that would flag the tree as it stands. Where it would miss cases, say which, and call it narrower.
+8. For each design cause, find the open work that changes its choice: read the tracker's open tickets and the repository's open pull requests, read-only, such as with `gh issue list` and `gh pr list`, and read each one whose title or files touch the choice.
 
-Report, for each cause: a letter, its level (approach or design), the choice that allows it, the findings it produces (by number), what would make the category impossible, and one call, with the reason. Decide the call by these questions, in order, and take the first that holds:
+Report, for each cause: a letter, its level (approach or design), the choice that allows it, the findings it produces (by number), and what would make the category impossible. An approach cause needs nothing more. For a design cause, add one call, with its reason, from the first of these questions that holds:
 1. Would removing the cause prevent no finding beyond these, because the category stops here? **Patch.**
-2. Does this change make the choice, or build more on it? **Redesign in this change**, because a shortcut taken here is paid again by everything built on it. Name any other open ticket or PR that changes the same choice, so the two are coordinated.
-3. Is another open ticket or PR changing the same type, field or rule? **Redesign in that work**, naming its ticket key or PR and what it changes. Work that only adds another use of the choice is not changing it.
-4. Otherwise the choice predates the change, which only meets it. **Redesign as a follow-up**, offered as a ticket, so the change stays within its scope and the category is still recorded.
+2. Does this change make the choice, or build more on it by adding code that depends on it, such as a new caller, case or copy? **Redesign in this change**, because a shortcut taken here is paid again by everything built on it. Name any open ticket or PR that changes the same choice, so the two are coordinated.
+3. Is another open ticket or PR changing the same choice? **Redesign in that work**, naming its ticket key or PR and what it changes. Work that only adds another use of the choice is not changing it.
+4. Otherwise the change only meets the choice: it edits code beside it without adding to what depends on it. **Redesign as a follow-up**, offered as a ticket, so the change stays within its scope and the category is still recorded.
 
-How much work a redesign is never decides the call.
+How much work a redesign is never decides the call. Where a redesign would cost more than the harm its category does, the call stays a redesign and its reason gives both, for the user to weigh, as the global rule on tradeoffs asks.
 
 Then list each finding with no cause, in one line each. If there is no cause, say so in one sentence and why.
 ```
 
-Check each cause against the code before keeping it, as Step 3.5 checks a finding. Read each
-ticket or PR a **redesign in that work** call names, and keep the call only when that work is open
-and changes the same choice. Otherwise take the next question that holds. An approach
+Check each cause against the code before keeping it, as Step 3.5 checks a finding. Check each
+design cause's call the same way: a patch by searching for another instance of the category, a
+redesign in this change by reading the choice at the Base ref with `git show <Base ref>:<path>`, and
+a redesign in that work by reading the ticket or PR it names, keeping it only when that work is open
+and changes the same choice. A call that does not hold moves to the next question that does. An
+approach
 cause goes into the Approach section: name it by its letter in Decided by, rescore the Options
 cells it touches, and change the verdict when the scores change. A design cause goes into the
 Design section, and moves the verdict from `sound` to `sound with gaps` only when a property the
@@ -1467,6 +1472,10 @@ there is no Approach verdict, and none of these rules applies.
   standard. Every row appears in exactly one line, and a line carries no evidence or detail, which
   stays in the rows below it.
 - A finding What each Approach verdict does puts in row 1 goes there whatever its severity.
+- A design cause called **redesign in this change** is a row of its own, above the findings it
+  covers, whose action is the redesign; each finding it covers keeps its row and names the cause. A
+  cause with any other call adds no row: its findings are patched, and the Design section names the
+  work or the follow-up.
 - An approach finding is graded like any other, by the tier of the claim it breaks. A `rethink`
   whose failed property no Must or ticket property binds is a `should` or a `?` row, not a `must`.
   A `better option exists` verdict adds no approach finding: the Approach section carries it.
@@ -1519,43 +1528,47 @@ the verdict a `should` would.
 When the user chooses Approve while findings are labelled `must`, the posted review calls
 none of them required.
 
+Outside PR scope, end the report as Step 5 ends one on the user's own PR: ask which findings to fix,
+and offer to draft a ticket for each cause called **redesign as a follow-up**.
+
 ## Step 5: Post review (PR scope only)
 
 After presenting findings, if this is a PR and its author is the account `gh api user -q .login`
 returns, ask the user to indicate which changes to make locally or discuss further first and then
 stop and wait for a reply (skip the rest of this skill's instructions). Where the Design section
 calls a cause **redesign in this change**, the question recommends that redesign as the fix for the
-findings the cause produces, in place of a patch for each. A cause called **redesign in that work**
-is recommended as patches here, and the question names that work and what it changes. A cause
-called **redesign as a follow-up** is recommended as patches here, and the question offers to draft
-the follow-up ticket. Each time the review resumes
-on the user's reply, such as a request to reassess or an approval to fix, read the PR's `state`,
-`mergedAt`, `mergedBy`, `closedAt` and `headRefOid` again before anything else, and say first if it
-has merged, closed or moved since the last read, as Step 1 says for a PR that is not open. When the
-Approach verdict is conditional on an assumption, ask its `?` question first, because the answer can
-change everything after it. When reviewing the user's own PR, a gap in how the organization works is
-asked as a plain question about how the process works. The question may ask where it is written
-down, but a missing record is not by itself a finding or a prerequisite: whether the process holds
-decides the finding and the verdict, and the user's answer about the process can settle it. When the
-Approach verdict is handled as `rethink`, as What each Approach verdict does says, ask the **rethink
-choice** instead of which changes to make: one numbered question whose options are (a) rework the PR
-along the winning option, (b) keep the approach and fix the findings, or (c) close the PR, with (a)
-named as recommended. Leave out (a) when the winning option is no change, since it then means the
-same as (c), and recommend (c). Offering a list of fixes first would invite polishing code the
-review says should be reworked. An answer of (b) means the review goes on as if the verdict were
-`sound with gaps`: the findings are offered for fixing, and on a bot's PR posted as usual
-afterwards. The approach finding is dropped, because the user chose to keep the approach. After (a)
-or (c), post nothing and stop, because reworking or closing the PR is new work that waits for its
-own approval. Fixes the user approves are pushed only after the local verification in "Working
-Through to a Draft PR" in the global `CLAUDE.md`, `wrap-up-codebase` included. They go to the PR's
-branch only while the PR is open: read its `state` again just before the push, and when it has
-merged or closed since, push nothing and say so. They are pushed with `git push origin HEAD:<PR head
-branch>`, because a review opened in a worktree of its own, as `use-orca` opens one, has a branch of
-its own name, and pushing that branch never reaches the PR. Before that push, read each overlapping
-PR's head again with `git ls-remote origin refs/pull/<n>/head`. Run Agent 16 again on each PR whose
-head differs from the one its report names, and put what it finds to the user before pushing. A
-merge check describes only the heads it merged, and an overlapping PR can move while the fixes are
-made.
+findings the cause produces, in place of a patch for each, and marks any other open work it names on
+the same choice as the global rule on another ticket's work asks, as in "(outside PROJ-123:
+PROJ-456)". A cause called **redesign in that work** is recommended as patches here, and the
+question names that work and what it changes. A cause called **redesign as a follow-up** is
+recommended as patches here, and the question offers to draft the follow-up ticket. Each time the
+review resumes on the user's reply, such as a request to reassess or an approval to fix, read the
+PR's `state`, `mergedAt`, `mergedBy`, `closedAt` and `headRefOid` again before anything else, and
+say first if it has merged, closed or moved since the last read, as Step 1 says for a PR that is not
+open. When the Approach verdict is conditional on an assumption, ask its `?` question first, because
+the answer can change everything after it. When reviewing the user's own PR, a gap in how the
+organization works is asked as a plain question about how the process works. The question may ask
+where it is written down, but a missing record is not by itself a finding or a prerequisite: whether
+the process holds decides the finding and the verdict, and the user's answer about the process can
+settle it. When the Approach verdict is handled as `rethink`, as What each Approach verdict does
+says, ask the **rethink choice** instead of which changes to make: one numbered question whose
+options are (a) rework the PR along the winning option, (b) keep the approach and fix the findings,
+or (c) close the PR, with (a) named as recommended. Leave out (a) when the winning option is no
+change, since it then means the same as (c), and recommend (c). Offering a list of fixes first would
+invite polishing code the review says should be reworked. An answer of (b) means the review goes on
+as if the verdict were `sound with gaps`: the findings are offered for fixing, and on a bot's PR
+posted as usual afterwards. The approach finding is dropped, because the user chose to keep the
+approach. After (a) or (c), post nothing and stop, because reworking or closing the PR is new work
+that waits for its own approval. Fixes the user approves are pushed only after the local
+verification in "Working Through to a Draft PR" in the global `CLAUDE.md`, `wrap-up-codebase`
+included. They go to the PR's branch only while the PR is open: read its `state` again just before
+the push, and when it has merged or closed since, push nothing and say so. They are pushed with `git
+push origin HEAD:<PR head branch>`, because a review opened in a worktree of its own, as `use-orca`
+opens one, has a branch of its own name, and pushing that branch never reaches the PR. Before that
+push, read each overlapping PR's head again with `git ls-remote origin refs/pull/<n>/head`. Run
+Agent 16 again on each PR whose head differs from the one its report names, and put what it finds to
+the user before pushing. A merge check describes only the heads it merged, and an overlapping PR can
+move while the fixes are made.
 
 Otherwise, if a bot opened the PR (`author.is_bot`, such as Dependabot or Renovate), nobody will
 act on posted findings: a bot cannot read a review or push a fix. A bot's PR never gets Request
@@ -1805,8 +1818,8 @@ On any answer other than "skip":
   redesign, and one called **redesign as a follow-up** is offered as a ticket after posting, as the
   ticket offer below says. The rest of the comment, and the body, stay as they would be without the
   cause. GitHub accepts inline comments only on lines the diff shows. The reviewer files no ticket
-  for a gap the author can fix, except the winning option of a `better option exists` verdict, as
-  the ticket offer below says.
+  for a gap the author can fix, except the winning option of a `better option exists` verdict and a
+  cause called **redesign as a follow-up**, as the ticket offer below says.
 - Pin the review to the saved head: the one from Step 1, or the head a fix push or a head move has
   since made the saved state. The comments then stay on the code you reviewed, and the check above
   makes sure it is still the PR's head.
@@ -1842,15 +1855,15 @@ uv run <skill-base-dir>/scripts/post_review.py <pr-number> <review.json> --repo 
 - Post it by running the same command with `--post` added. Without `--post` the script posts
   nothing. `--repo` is required, so the review cannot land on a same-numbered PR in whatever repo
   the shell is in.
-- **After posting, offer tickets for gaps the author cannot fix in this PR, and for a better option
-  the author may not take up:** a gap is one that needs another repository, another team's code, or
-  a decision the author cannot make. Left to the author, such a gap has no owner, and the review
-  comment is buried once the PR merges. Anything under Deferred counts as such a gap, and so does
-  each cause called **redesign as a follow-up**. The winning option of a `better option exists`
-  verdict is offered too, so the option stays open if the author does not take it up in this PR.
-  Name each finding the offer covers, so the user can decline one at a time. Search the tracker
-  first: when an open ticket already owns the area, offer a comment on it instead of a new ticket.
-  Draft with `write-ticket-description`, and post nothing until the user approves the wording.
+- **After posting, offer tickets for gaps the author cannot fix in this PR, for a better option the
+  author may not take up, and for a redesign the review leaves as a follow-up:** a gap is one that
+  needs another repository, another team's code, or a decision the author cannot make. Left to the
+  author, such a gap has no owner, and the review comment is buried once the PR merges. Anything
+  under Deferred counts as such a gap. The winning option of a `better option exists` verdict is
+  offered too, so the option stays open if the author does not take it up in this PR. Name each
+  finding the offer covers, so the user can decline one at a time. Search the tracker first: when an
+  open ticket already owns the area, offer a comment on it instead of a new ticket. Draft with
+  `write-ticket-description`, and post nothing until the user approves the wording.
 
 **Audience:** The review body is read by GitHub users who only know what's in the PR diff —
 they have no context from this review session. Write for that audience.
