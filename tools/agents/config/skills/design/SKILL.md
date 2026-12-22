@@ -149,6 +149,17 @@ For each step:
   represents from its name alone, in the words they would use about it. Seen 2026-12-20 in hub,
   where a design's first names were `GoalContainer`, `GoalNode::Container` and `Arrangement` while
   the approach above it spoke of epics, parents, sub-issues and steps.
+- **Search the repo for a type or field that already holds the same fact before adding one,** by
+  the nouns listed above and by what the value is computed from. Reuse it, or say why the new one
+  holds a different fact. A value derived from another, such as a yes or no worked out from an
+  urgency, is named by its source, or the source itself is kept, so a reader can tell what it rests
+  on.
+- **Show every field with its type and an example value,** as the code will hold it, such as
+  `readiness: Readiness, // Ready | Blocked`, never a field name alone. A field whose value would be
+  a `bool`, a bare `String` or a number standing for a state breaks `type-design.md`'s Must on
+  primitives, and is fixed before the design is presented.
+- **A type that only wraps another type with one more fact is folded into it as a field,** unless a
+  property the design lists needs the two apart.
 - **State what becomes impossible after this step** — what invalid states the type structure rules
   out that the previous type permitted.
 - **Flag anything that requires runtime validation** — where the type system can't enforce a
@@ -370,6 +381,10 @@ verification outline: `prove-it-works` takes its rows as the claims to prove, an
 `write-pr-description` shows each row's behaviour in its words and order.
 
 ### Phase 7: Present and Stop
+
+Before presenting, give a fresh agent only the Progression and ask it what each type and field
+holds and which values it can take. Each answer it gets wrong or cannot give marks a name or a
+field to fix before the design is shown.
 
 Present the design, written the same way in the terminal and in the ticket comment, so a reader
 sees how the change fits together to solve the problem:
