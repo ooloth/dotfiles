@@ -23,14 +23,19 @@ while the decision still holds. The reasoning that produced the decision follows
    each test fails.
 3. **Write What this closes and Rejected before Why.** Writing the costs first keeps Why from
    becoming a case for a choice already made.
-4. Draft the record from the template, in a file in a folder from `mktemp -d` when it needs
-   approval before it lands, or in place when the approved design already shows its wording.
-5. **Run the check** and fix everything it prints, running it again until it exits 0:
+4. Draft a new record from the template, in a file in a folder from `mktemp -d` when it needs
+   approval before it lands, or in place when the approved design already shows its wording. An
+   edit keeps the shape the record already has.
+5. **Run the check** on a new record, and on an edited one that was in this template before the
+   edit. Fix everything it prints, running it again until it exits 0:
    `uv run <this skill's folder>/scripts/check_decision_record.py <record.md> --repo <repo>`.
    Exit 1 lists what to fix. Exit 2 means a check could not run, which is never a pass. `--repo`
    is the repo whose code the record governs; it may be left out when the record is already in it.
+   Skip the check for an edit to a record in another shape, such as one with no **What this
+   closes** before the edit, because it fails on parts the edit never touched.
 6. Read the record once more against the voice rules: the check catches names of code, not every
-   fact that can change.
+   fact that can change. For an edit to a record in another shape, read only the sentences the
+   edit added or changed.
 
 ## Template
 

@@ -108,8 +108,10 @@ Your own list and the fresh subagent both look for:
   each sentence still be true after the code that carries the decision out was renamed, resized or
   moved; could someone decide the title one way and another sentence under Decision the other way,
   which makes that sentence a second decision; and does it say what the decision closes and what
-  concrete work reopening each closed option would take. Every finding in a decision record is an
-  ask, as the sort below says
+  concrete work reopening each closed option would take. For an edit to a record that step 5 of
+  `~/.claude/skills/write-decision-record/SKILL.md` says to skip the check for, don't run it, and
+  ask only the first two questions, only of the sentences the edit added or changed. Every finding
+  in a decision record is an ask, as the sort below says
 - Learnings that exist only in the conversation and belong in a project doc
 - A false claim kept with a correction further down, instead of replaced. The fix states the true
   thing where the topic is first raised, then searches the repo for the same claim elsewhere.
