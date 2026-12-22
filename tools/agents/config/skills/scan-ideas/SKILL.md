@@ -54,8 +54,9 @@ instead of the top few, so the checks `next` runs only on its candidates run her
    list, with the evidence and a recommendation to redefine or cancel it. So does everything else
    `next` reports for cleanup: a branch whose PR closed unmerged, a `status:agent-working` label
    whose PR is closed, and a question file nothing needs
-3. An item with no kind label is ranked by the kind you propose for it, and also appears in a
-   needs-a-kind list with that proposal. An item an agent is working on, by a
+3. An item with no kind is ranked by the kind you propose for it, and also appears in a
+   needs-a-label list with that proposal. So does each feature label `next` would propose. An item
+   an agent is working on, by a
    `status:agent-working` label with its PR still open, goes in an in-progress list and is not
    ranked
 4. When every item is in the ranking, the stale list or the in-progress list, this phase is done
@@ -63,7 +64,7 @@ instead of the top few, so the checks `next` runs only on its candidates run her
 ### Phase 4: Present your findings
 
 1. Present the prioritized findings to the user, ensuring a summary table is included near the end
-   of your response for clarity. Show the stale, needs-a-kind and in-progress lists separately,
+   of your response for clarity. Show the stale, needs-a-label and in-progress lists separately,
    each item with its evidence, so the user can overrule any of them
 2. Generate a self-contained HTML slide deck of the prioritized findings:
    - Make a new folder with `mktemp -d`, so the report leaves nothing in the repo
