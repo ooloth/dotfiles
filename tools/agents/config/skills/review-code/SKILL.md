@@ -1197,8 +1197,9 @@ author is the user.
   **Dropped** in Step 4.
 - Correct claims that are partially right — state what's actually true.
 - Merge duplicate findings — when multiple agents flag the same issue, keep the most precise version
-  with the highest tier any of them reported, and note the convergence. When their provenance
-  labels differ, run the provenance check yourself and keep the label it gives.
+  with the highest tier any of them reported, and the name of every agent that reported it, for
+  Step 4's Agents section. When their provenance labels differ, run the provenance check yourself
+  and keep the label it gives.
 - When the merged findings propose different fixes, keep the one that deletes text, points at one
   place or adds a check over one that writes the same text in several places, unless only the
   added text closes the finding. A statement that a rule requires to be complete, such as who can
@@ -1411,7 +1412,7 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
 
 ### Agents
 
-- **[agent name]:** [the model chosen for it], [why that model]. [Only when it did not finish:
+- **[agent name] ([the rows it found, such as "rows 1, 4", or "none" when it ran and found nothing]):** [the model chosen for it], [why that model]. [Only when it did not finish:
   errored or never ran, and why.] An Agent 14 not launched because the diff touches no agent
   instruction file is listed as "not applicable", and does not count as never ran. So is an
   Agent 3, 8, 10 or 11 not launched because every reviewable file is Markdown, an
@@ -1421,6 +1422,8 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
   removes no test or assertion, an Agent 18 or 21 not launched because the diff adds or changes no prose,
   an Agent 19 not launched because it removes none, and an Agent 20 not launched because the scope
   is not a PR, or because Step 1a replaced Steps 2 to 3.5.
+- **This session ([rows]):** [what it ran or read that found them] [Leave this line out when it
+  would hold no rows.]
 
 ### Prior reviews
 [Omit this section entirely if nobody else has reviewed or commented.]
@@ -1520,6 +1523,12 @@ The rest of a comment, and the body, stay as they would be without the cause.
 - Use hedging language within the prose when confidence is less than certain — don't assert facts
   you haven't confirmed. A claim about how the code behaves that Step 3.5 checked is stated as
   run, or asked as a `?` row when it could not be run, never hedged.
+- The Agents section credits each row to every agent that reported it, and every row has at least
+  one name. A name is the agent's heading in Step 3 without its number, such as `Correctness`,
+  whatever its call was named, and an agent run in shares is one name. An agent you added is
+  `Added: <its topic in two or three words>`. A row no agent reported, such as one from Step 1a's
+  script or your own check, is credited to `This session`. An agent that did not run, or that names
+  design causes, gets no rows and no "none".
 - Open design questions (`?`) get the (a)/(b) tradeoff format instead of prose. A `?` row for a
   claim Step 3.5 could not run is prose: what you checked and what you are asking.
 - A finding located outside the PR's diff carries `(outside the diff)` after its location in the
