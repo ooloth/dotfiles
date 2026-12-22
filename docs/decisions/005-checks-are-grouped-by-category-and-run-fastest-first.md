@@ -26,7 +26,8 @@ scripts share, and `link-scripts.bash` is the `link.bash` check that `tests.bash
 the first that fails. Measured on 2026-10-20: formatting 0.1 s, docs 0.1 s, types 0.3 s, linting
 2.3 s with shellcheck running eight files at a time (13.7 s one at a time), and tests about
 110 s. `check` from the repo root runs it. `.github/workflows/check.yml` runs the same five
-scripts as five steps of one job, in the same order, on every push and pull request.
+scripts as five steps of one job, in the same order, on every push to `main` and every pull request
+against it.
 
 This is this repo's documented exception to the deployment standard's Should that CI calls the same
 command a developer runs. The five steps in `check.yml` repeat `check.bash`'s list, so a change to
@@ -48,9 +49,9 @@ checker's own tests in `scripts/checks/tests/`.
 
 ## Risk
 
-Every push runs every check, about 2 minutes on a warm machine and more in CI, including the
-skills' tests when no skill changed. The order is measured on this laptop, so CI's order may not
-be strictly fastest first.
+Every push to `main` and every pull request against it runs every check, about 2 minutes on a warm
+machine and more in CI, including the skills' tests when no skill changed. The order is measured on
+this laptop, so CI's order may not be strictly fastest first.
 
 ## Revisit when
 
