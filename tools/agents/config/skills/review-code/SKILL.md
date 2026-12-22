@@ -350,7 +350,8 @@ exception to the global rule that a review runs on Opus: their misses are silent
 decides whether Sonnet finds as much as Opus there. Run an added agent on Opus when a miss in its
 answer would be silent, such as an answer that nothing outside the diff is affected, or when
 answering takes reasoning. Run it on Sonnet only when it checks the diff against standards files it
-loads and neither Opus test applies. Keep each reason, because Step 4 reports both.
+loads and neither Opus test applies. Keep an added agent's model and its reason,
+because Step 4 reports both.
 
 Pass each agent:
 
@@ -1412,8 +1413,16 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
 
 ### Agents
 
-- **[agent name] ([the rows it found, such as "rows 1, 4", or "none" when it finished and no row is its own; no parentheses when it errored or was not launched]):** [the model chosen for it], [why that model]. [Only when it did not finish:
-  errored or never ran, and why.] An Agent 14 not launched because the diff touches no agent
+[Leave out each line below that would be empty.]
+
+- **Found something:** [each agent with the rows it found, such as "Correctness (rows 1, 4), Doc
+  Claims (row 2)", and last "This session (row 3)" with what it ran or read that found the row]
+- **Found nothing:** [each agent that finished and has no row credited to it]
+- **Did not finish:** [each agent that errored or never ran, and why. An agent run in shares is
+  here when any share did not finish, naming that share, and is never under Found nothing then.]
+- **Models:** [the model and why, only for an agent you added or one that ran on a model other than
+  the one its heading names]
+- **Not applicable:** [each agent not launched because its condition does not hold, and why.] An Agent 14 not launched because the diff touches no agent
   instruction file is listed as "not applicable", and does not count as never ran. So is an
   Agent 3, 8, 10 or 11 not launched because every reviewable file is Markdown, an
   Agent 15 not launched because the Base moved line lists no commit and no conflict, an Agent 16
@@ -1422,8 +1431,6 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
   removes no test or assertion, an Agent 18 or 21 not launched because the diff adds or changes no prose,
   an Agent 19 not launched because it removes none, and an Agent 20 not launched because the scope
   is not a PR, or because Step 1a replaced Steps 2 to 3.5.
-- **This session ([rows]):** [what it ran or read that found them] [Leave this line out when it
-  would hold no rows.]
 
 ### Prior reviews
 [Omit this section entirely if nobody else has reviewed or commented.]
