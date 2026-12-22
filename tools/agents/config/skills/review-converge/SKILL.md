@@ -207,12 +207,6 @@ is worth raising, because the change is what puts it in front of a user. Say so 
 (`surfaced by this change: <how>`). It still does not get auto-fixed and still does not become a
 lettered escalation — the user decides whether to pull it in.
 
-**Then act on design causes.** A finding this change introduced, whose cause `review-code`'s Design
-section calls **redesign in this change**, is not auto-fixed on its own: the redesign is escalated
-once, with those findings, so the fix replaces the category rather than each instance. A
-pre-existing finding under such a cause stays out of the loop, as above. Findings under any other
-call are classified as usual.
-
 Then partition what remains — the `[introduced]` findings only:
 
 **Auto-fix** — there is one clearly correct answer. This includes:
@@ -499,17 +493,6 @@ All changes are uncommitted. Run `git diff` to review before committing.
 
 ---
 
-## Follow-up redesigns
-
-Causes `review-code` called **redesign as a follow-up**, each with the findings it covers and the
-choice a ticket would redesign.
-
-- [letter]: [the choice] — findings [numbers]
-
-(None)
-
----
-
 ## Questions
 
 Reply by number, e.g. "1b, 2 yes". I'll apply your decisions and do one final pass.
@@ -522,8 +505,6 @@ Reply by number, e.g. "1b, 2 yes". I'll apply your decisions and do one final pa
 2. Should I fix the pre-existing issues listed above? [only when that section has entries]
 3. Should I write the coverage-gap tests listed above? [only when that section has entries]
 4. Should I add the documentation listed under Documentation gaps? [only when that section has
-   entries]
-5. Should I draft a ticket for each follow-up redesign listed above? [only when that section has
    entries]
 ````
 

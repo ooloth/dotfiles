@@ -189,19 +189,14 @@ below, saying in its first line that the review judged the approach needs a reth
 finding was fixed, record the same in `run.md`, and go to step 9. Reworking or closing the PR is
 left to the user at the draft PR.
 
-Otherwise, send every other finding to the builder in the reviewer's words. Send the Design section
-with them. A cause it calls **redesign in this change** is not built here, and its findings are not
-sent to the builder: the redesign and those findings are recorded in `run.md` and in the review
-comment as a decision for the user at the draft PR, as a rethink is, because a redesign made now
-would ship with no review of its own and can reach code another ticket owns. A cause called
-**redesign in that work** or **redesign as a follow-up** is recorded the same way, naming the work
-or the ticket to draft. A finding that the approach or design should change is a change to the plan:
-post the ticket comment the global `CLAUDE.md` asks for, saying what changes and which step of the
-chain it changes. A finding the builder shows to be wrong, with a command it ran, is left unchanged,
-with that evidence beside it. Run the checks and step 6's proof again. Run `wrap-up-codebase` on the
-fix commits, as the global `CLAUDE.md` does before every push, send its fixes to the builder, and
-settle each of its asks under "Decisions nobody made". Then push. The review gets one round, as the
-global `CLAUDE.md` says, so no review follows the fixes.
+Otherwise, send every finding to the builder in the reviewer's words. A finding that the approach
+or design should change is a change to the plan: post the ticket comment the global `CLAUDE.md`
+asks for, saying what changes and which step of the chain it changes. A finding
+the builder shows to be wrong, with a command it ran, is left unchanged, with that evidence beside
+it. Run the checks and step 6's proof again. Run `wrap-up-codebase` on the fix commits, as the
+global `CLAUDE.md` does before every push, send its fixes to the builder, and settle each of its
+asks under "Decisions nobody made". Then push. The review gets one round, as the global
+`CLAUDE.md` says, so no review follows the fixes.
 
 Then post one comment on the PR headed `Automated review`, holding the report inside a collapsed
 `<details>` block, with the commit that fixed each finding below it.
