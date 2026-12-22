@@ -350,7 +350,8 @@ exception to the global rule that a review runs on Opus: their misses are silent
 decides whether Sonnet finds as much as Opus there. Run an added agent on Opus when a miss in its
 answer would be silent, such as an answer that nothing outside the diff is affected, or when
 answering takes reasoning. Run it on Sonnet only when it checks the diff against standards files it
-loads and neither Opus test applies. Keep each reason, because Step 4 reports both.
+loads and neither Opus test applies. Keep an added agent's model and its reason,
+because Step 4 reports both.
 
 Pass each agent:
 
@@ -1197,8 +1198,9 @@ author is the user.
   **Dropped** in Step 4.
 - Correct claims that are partially right — state what's actually true.
 - Merge duplicate findings — when multiple agents flag the same issue, keep the most precise version
-  with the highest tier any of them reported, and note the convergence. When their provenance
-  labels differ, run the provenance check yourself and keep the label it gives.
+  with the highest tier any of them reported, and the name of every agent that reported it, for
+  Step 4's Agents section. When their provenance labels differ, run the provenance check yourself
+  and keep the label it gives.
 - When the merged findings propose different fixes, keep the one that deletes text, points at one
   place or adds a check over one that writes the same text in several places, unless only the
   added text closes the finding. A statement that a rule requires to be complete, such as who can
@@ -1411,8 +1413,16 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
 
 ### Agents
 
-- **[agent name]:** [the model chosen for it], [why that model]. [Only when it did not finish:
-  errored or never ran, and why.] An Agent 14 not launched because the diff touches no agent
+[Leave out each line below that would be empty.]
+
+- **Found something:** [each agent with the rows it found, such as "Correctness (rows 1, 4), Doc
+  Claims (row 2)", and last "This session (row 3)" with what it ran or read that found the row]
+- **Found nothing:** [each agent that finished and has no row credited to it]
+- **Did not finish:** [each agent that errored or never ran, and why. An agent run in shares is
+  here when any share did not finish, naming that share, and is never under Found nothing then.]
+- **Models:** [the model and why, only for an agent you added or one that ran on a model other than
+  the one its heading names]
+- **Not applicable:** [each agent not launched because its condition does not hold, and why.] An Agent 14 not launched because the diff touches no agent
   instruction file is listed as "not applicable", and does not count as never ran. So is an
   Agent 3, 8, 10 or 11 not launched because every reviewable file is Markdown, an
   Agent 15 not launched because the Base moved line lists no commit and no conflict, an Agent 16
@@ -1520,6 +1530,12 @@ The rest of a comment, and the body, stay as they would be without the cause.
 - Use hedging language within the prose when confidence is less than certain — don't assert facts
   you haven't confirmed. A claim about how the code behaves that Step 3.5 checked is stated as
   run, or asked as a `?` row when it could not be run, never hedged.
+- The Agents section credits each row to every agent that reported it, and every row has at least
+  one name. A name is the agent's heading in Step 3 without its number, such as `Correctness`,
+  whatever its call was named, and an agent run in shares is one name. An agent you added is
+  `Added: <its topic in two or three words>`. A row no agent reported, such as one from Step 1a's
+  script or your own check, is credited to `This session`. The agent that names design causes is
+  `Design Causes`, and its only row is an approach finding that one of its causes led to.
 - Open design questions (`?`) get the (a)/(b) tradeoff format instead of prose. A `?` row for a
   claim Step 3.5 could not run is prose: what you checked and what you are asking.
 - A finding located outside the PR's diff carries `(outside the diff)` after its location in the
