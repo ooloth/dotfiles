@@ -511,6 +511,7 @@ What is the minimum code that correctly solves the stated problem? Compare it to
 - Problems being solved that were never stated — hypothetical future requirements, speculative flexibility
 - Existing utilities, patterns, or libraries in the project or standard library that would make this trivial
 - Complexity whose justification isn't obvious to a competent reader of the problem statement
+- A type, enum variant or field that restates a fact an existing one already holds, found by searching the repo for its name and for what its value is computed from
 
 Ground every observation in the actual code and the problem being solved. Don't flag superficial rewrites.
 
@@ -543,7 +544,6 @@ Instructions:
 3. Run the diff command from Context to read what changed.
 4. Read related unchanged files to understand existing structural patterns and conventions.
 5. Ask of every decision the change makes: is it made from conditions spread across handlers, flags, `Option`s read as state or early returns, where one function returning an explicit outcome type would make the combinations nobody listed impossible? Name the implicit state machine and the enum it would become.
-6. For each type, enum variant and field the change adds, search the repo for one that already holds the same fact, by its name and by what its value is computed from, such as a flag a caller already derives or a state another module already names. Name each one the addition restates, and say which of the two should stay.
 
 For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | specific alternative
 If structure is sound, report "Structure and internal organisation look solid."
@@ -1239,7 +1239,9 @@ cause that only another option removes.
 This step runs when at least two findings survived Step 3.5. Launch one agent on Opus, because a
 cause it misses leaves every finding as a patch and nothing shows the gap. Pass it the diff
 command, the Base ref, Agent 2's approach section as corrected in Step 3.5, the verified findings
-with their numbers, and the lines Step 3 passes every agent. Pass nothing else from this session: a
+with their numbers, the intent block's Recorded decisions and Overlapping open PRs lines, and the
+lines Step 3 passes every agent, and tell it that it may read the tracker's open tickets, read-only,
+to find work that changes a cause's choice. Pass nothing else from this session: a
 fresh context is the point, since this question is the one a session at the end of a long review
 skips.
 
@@ -1273,16 +1275,20 @@ Instructions:
 6. For each cause, say whether a different structure inside the PR's chosen option removes it (design), or only a different option does (approach). An option is what the approach section's Options table compares: what gets built, and where. Replacing a component, a data shape or a mechanism while the chosen option stays, such as a hook in place of a list of patterns, is design, even when it could be drawn as another row. For an approach cause, name the option from the approach section that removes it, or describe one it lacks, and the property the PR's option fails because of it.
 7. Before saying a fix makes a category impossible, show it would: read or run enough to see it catches every finding it is credited with and does not fail on code that is fine, such as a check that would flag the tree as it stands. Where it would miss cases, say which, and call it narrower.
 
-Report, for each cause: a letter, its level (approach or design), the choice that allows it, the findings it produces (by number), what would make the category impossible, and one of three calls, with the reason:
-- **redesign now**: the category recurs or is easy to reintroduce, and no other open work changes the same choice.
-- **redesign with #N**: another open ticket or PR changes the same type, field or rule, so making the redesign here would settle that work's answer before it is designed. Name the ticket or PR and what it changes.
-- **patch**: the category does not recur, so removing the cause would prevent no finding beyond these.
-How much work the redesign is never decides the call. Its size sets when the work is scheduled, never whether it is recommended.
+Report, for each cause: a letter, its level (approach or design), the choice that allows it, the findings it produces (by number), what would make the category impossible, and one call, with the reason. Decide the call by these questions, in order, and take the first that holds:
+1. Would removing the cause prevent no finding beyond these, because the category stops here? **Patch.**
+2. Does this change make the choice, or build more on it? **Redesign in this change**, because a shortcut taken here is paid again by everything built on it. Name any other open ticket or PR that changes the same choice, so the two are coordinated.
+3. Is another open ticket or PR changing the same type, field or rule? **Redesign in that work**, naming its ticket key or PR and what it changes. Work that only adds another use of the choice is not changing it.
+4. Otherwise the choice predates the change, which only meets it. **Redesign as a follow-up**, offered as a ticket, so the change stays within its scope and the category is still recorded.
+
+How much work a redesign is never decides the call.
 
 Then list each finding with no cause, in one line each. If there is no cause, say so in one sentence and why.
 ```
 
-Check each cause against the code before keeping it, as Step 3.5 checks a finding. An approach
+Check each cause against the code before keeping it, as Step 3.5 checks a finding. Read each
+ticket or PR a **redesign in that work** call names, and keep the call only when that work is open
+and changes the same choice. Otherwise take the next question that holds. An approach
 cause goes into the Approach section: name it by its letter in Decided by, rescore the Options
 cells it touches, and change the verdict when the scores change. A design cause goes into the
 Design section, and moves the verdict from `sound` to `sound with gaps` only when a property the
@@ -1518,10 +1524,11 @@ none of them required.
 After presenting findings, if this is a PR and its author is the account `gh api user -q .login`
 returns, ask the user to indicate which changes to make locally or discuss further first and then
 stop and wait for a reply (skip the rest of this skill's instructions). Where the Design section
-calls a cause **redesign now**, the question offers that redesign as the recommended fix for the
-findings the cause produces, ahead of patching them one by one, as a posted comment does. Only a
-cause called **redesign with #N** is recommended as a patch here with the redesign left to that
-work, and the question names the ticket or PR and what it changes. Each time the review resumes
+calls a cause **redesign in this change**, the question recommends that redesign as the fix for the
+findings the cause produces, in place of a patch for each. A cause called **redesign in that work**
+is recommended as patches here, and the question names that work and what it changes. A cause
+called **redesign as a follow-up** is recommended as patches here, and the question offers to draft
+the follow-up ticket. Each time the review resumes
 on the user's reply, such as a request to reassess or an approval to fix, read the PR's `state`,
 `mergedAt`, `mergedBy`, `closedAt` and `headRefOid` again before anything else, and say first if it
 has merged, closed or moved since the last read, as Step 1 says for a PR that is not open. When the
@@ -1788,17 +1795,18 @@ On any answer other than "skip":
   report.
 - Otherwise, collect every finding whose line is in the PR's diff as an inline comment, except on a
   bot's PR, where it goes in the body. When the Design section gives a finding a cause called
-  **redesign now**, its comment's point paragraph offers two fixes, so the ask stays one clear
-  choice: the fix at this line, then, as the paragraph's second sentence, the redesign that would
-  make it impossible, such as "Or could each request's launch be one `LaunchPhase` value, which
-  would also stop three similar problems?". Each comment names the redesign in its own words and
-  counts what else it removes, never pointing at another comment, so it reads without jumping
+  **redesign in this change**, its comment's point paragraph offers two fixes, so the ask stays one
+  clear choice: the fix at this line, then, as the paragraph's second sentence, the redesign that
+  would make it impossible, such as "Or could each request's launch be one `LaunchPhase` value,
+  which would also stop three similar problems?". Each comment names the redesign in its own words
+  and counts what else it removes, never pointing at another comment, so it reads without jumping
   elsewhere. The redesign is offered as the better fix, never deferred or ranked below the patch. A
-  cause called **redesign with #N** names that ticket in its comment instead of offering the
-  redesign. The rest of the comment, and the body, stay as they would be without the cause. GitHub
-  accepts inline comments only on lines the diff shows. The reviewer files no ticket for a gap the
-  author can fix, except the winning option of a `better option exists` verdict, as the ticket offer
-  below says.
+  cause called **redesign in that work** names that work in its comment instead of offering the
+  redesign, and one called **redesign as a follow-up** is offered as a ticket after posting, as the
+  ticket offer below says. The rest of the comment, and the body, stay as they would be without the
+  cause. GitHub accepts inline comments only on lines the diff shows. The reviewer files no ticket
+  for a gap the author can fix, except the winning option of a `better option exists` verdict, as
+  the ticket offer below says.
 - Pin the review to the saved head: the one from Step 1, or the head a fix push or a head move has
   since made the saved state. The comments then stay on the code you reviewed, and the check above
   makes sure it is still the PR's head.
@@ -1837,12 +1845,12 @@ uv run <skill-base-dir>/scripts/post_review.py <pr-number> <review.json> --repo 
 - **After posting, offer tickets for gaps the author cannot fix in this PR, and for a better option
   the author may not take up:** a gap is one that needs another repository, another team's code, or
   a decision the author cannot make. Left to the author, such a gap has no owner, and the review
-  comment is buried once the PR merges. Anything under Deferred counts as such a gap. The winning
-  option of a `better option exists` verdict is offered too, so the option stays open if the author
-  does not take it up in this PR. Name each finding the offer covers, so the user can decline one at
-  a time. Search the tracker first: when an open ticket already owns the area, offer a comment on it
-  instead of a new ticket. Draft with `write-ticket-description`, and post nothing until the user
-  approves the wording.
+  comment is buried once the PR merges. Anything under Deferred counts as such a gap, and so does
+  each cause called **redesign as a follow-up**. The winning option of a `better option exists`
+  verdict is offered too, so the option stays open if the author does not take it up in this PR.
+  Name each finding the offer covers, so the user can decline one at a time. Search the tracker
+  first: when an open ticket already owns the area, offer a comment on it instead of a new ticket.
+  Draft with `write-ticket-description`, and post nothing until the user approves the wording.
 
 **Audience:** The review body is read by GitHub users who only know what's in the PR diff —
 they have no context from this review session. Write for that audience.

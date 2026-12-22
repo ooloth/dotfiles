@@ -150,16 +150,13 @@ For each step:
   where a design's first names were `GoalContainer`, `GoalNode::Container` and `Arrangement` while
   the approach above it spoke of epics, parents, sub-issues and steps.
 - **Search the repo for a type or field that already holds the same fact before adding one,** by
-  the nouns listed above and by what the value is computed from. Reuse it, or say why the new one
-  holds a different fact. A value derived from another, such as a yes or no worked out from an
-  urgency, is named by its source, or the source itself is kept, so a reader can tell what it rests
-  on.
-- **Show every field with its type and an example value,** as the code will hold it, such as
-  `readiness: Readiness, // Ready | Blocked`, never a field name alone. A field whose value would be
-  a `bool`, a bare `String` or a number standing for a state breaks `type-design.md`'s Must on
-  primitives, and is fixed before the design is presented.
-- **A type that only wraps another type with one more fact is folded into it as a field,** unless a
-  property the design lists needs the two apart.
+  the nouns listed above and by what the value is computed from, and reuse it or say why the new one
+  holds a different fact. A value that can be computed from another is not stored beside it, as
+  `data-integrity.md`'s Must on derived values says.
+- **Show every field with its type and one example value,** as the code will hold it, such as
+  `readiness: Readiness, // e.g. Blocked`, never a field name alone. A primitive that would need a
+  comment to say what it means, such as a `bool` standing for a state, is replaced by a domain type
+  before the design is presented, as `type-design.md`'s Must on primitives says.
 - **State what becomes impossible after this step** — what invalid states the type structure rules
   out that the previous type permitted.
 - **Flag anything that requires runtime validation** — where the type system can't enforce a
@@ -382,9 +379,10 @@ verification outline: `prove-it-works` takes its rows as the claims to prove, an
 
 ### Phase 7: Present and Stop
 
-Before presenting, give a fresh agent only the Progression and ask it what each type and field
-holds and which values it can take. Each answer it gets wrong or cannot give marks a name or a
-field to fix before the design is shown.
+When the design has a Progression, give a fresh agent on Opus only its type and field names with
+their types, with the example values and comments removed, and ask what each holds and which values
+it can take. Each answer it gets wrong or cannot give marks a name to fix before the design is
+shown.
 
 Present the design, written the same way in the terminal and in the ticket comment, so a reader
 sees how the change fits together to solve the problem:
@@ -409,9 +407,10 @@ sees how the change fits together to solve the problem:
      `Leaves behind` cell is ✅ when the option adds nothing a maintainer keeps in mind that a
      property does not need, and otherwise ❌ followed by what it adds.
    - **Decided by …:** why the chosen progression beat each of the others.
-   - **Progression:** the chosen type story as a code block, with a domain-named type at each stage
-     and the transformation between them. Then a list of what each step rules out, each ending with
-     the properties it delivers, such as `(P1, P4)`, and what each failure variant keeps for replay.
+   - **Progression:** the chosen type story as a code block, with a domain-named type at each stage,
+     and every field shown as Phase 3 asks, and the transformation between them. Then a list of what
+     each step rules out, each ending with the properties it delivers, such as `(P1, P4)`, and what
+     each failure variant keeps for replay.
    - **Files:** every file the slice adds, moves or deletes, at its full path, so the layout is
      approved with the design.
 4. `## Assertions 🛡️`: open with what the types cannot enforce. Then one item per constraint: what
