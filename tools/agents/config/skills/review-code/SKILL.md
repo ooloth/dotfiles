@@ -1412,7 +1412,7 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
 
 ### Agents
 
-- **[agent name] ([the rows it found, such as "rows 1, 4", or "none" when it ran and found nothing]):** [the model chosen for it], [why that model]. [Only when it did not finish:
+- **[agent name] ([the rows it found, such as "rows 1, 4", or "none" when it finished and no row is its own; no parentheses when it errored or was not launched]):** [the model chosen for it], [why that model]. [Only when it did not finish:
   errored or never ran, and why.] An Agent 14 not launched because the diff touches no agent
   instruction file is listed as "not applicable", and does not count as never ran. So is an
   Agent 3, 8, 10 or 11 not launched because every reviewable file is Markdown, an
@@ -1527,8 +1527,8 @@ The rest of a comment, and the body, stay as they would be without the cause.
   one name. A name is the agent's heading in Step 3 without its number, such as `Correctness`,
   whatever its call was named, and an agent run in shares is one name. An agent you added is
   `Added: <its topic in two or three words>`. A row no agent reported, such as one from Step 1a's
-  script or your own check, is credited to `This session`. An agent that did not run, or that names
-  design causes, gets no rows and no "none".
+  script or your own check, is credited to `This session`. The agent that names design causes is
+  `Design Causes`, and its only row is an approach finding that one of its causes led to.
 - Open design questions (`?`) get the (a)/(b) tradeoff format instead of prose. A `?` row for a
   claim Step 3.5 could not run is prose: what you checked and what you are asking.
 - A finding located outside the PR's diff carries `(outside the diff)` after its location in the
