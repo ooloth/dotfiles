@@ -35,6 +35,10 @@ uv run scripts/checks/docs.py                 # Markdown prose wraps at 100 colu
 uv run --locked pytest [<file>...]            # the same tests, without link.bash, xdist or --exact
 ```
 
+On a Mac the tests also need Homebrew's bash, which `tools/bash/Brewfile` installs, or
+`brew install bash`. The tests of how `tools/bash/utils.bash` stops run it as well as `/bin/bash`,
+and they fail without it.
+
 The tests run across every core with pytest-xdist and print the ten slowest, and `check` prints
 how long each category took. `pytest.toml` sets what pytest collects and how it imports, so
 `uv run pytest` collects the same tests `tests.bash` does. Without `--locked`, `uv run` rewrites a
