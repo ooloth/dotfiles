@@ -521,7 +521,8 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      answering its findings, so it is a new change and gets its own review round. So is a redesign a
      review calls **redesign in this change**: it replaces the structure the review's findings came
      from rather than answering them one by one, so it gets its own review round too, covering the
-     redesign's commits alone.
+     redesign's commits alone and named after the newest one's short hash. In a repo that lands work
+     by merge, that review's session is the one that merges.
 10. Repeat for the remaining changes
 11. Before closing, ask: did this work establish an invariant that must always hold, or a reusable
     standard for approaching this kind of problem? If not, say nothing. If so, offer to record it in

@@ -415,7 +415,8 @@ sees how the change fits together to solve the problem:
    - **Progression:** the chosen type story as a code block, with a domain-named type at each stage,
      and every field shown as Phase 3 asks, and the transformation between them. Then a list of what
      each step rules out, each ending with the properties it delivers, such as `(P1, P4)`, and what
-     each failure variant keeps for replay.
+     each failure variant keeps for replay. When the naming check renamed anything, a last line
+     lists each old name and the name that replaced it.
    - **Files:** every file the slice adds, moves or deletes, at its full path, so the layout is
      approved with the design.
 4. `## Assertions 🛡️`: open with what the types cannot enforce. Then one item per constraint: what

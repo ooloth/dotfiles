@@ -1275,7 +1275,7 @@ Instructions:
 5. A cause is listed only against the findings it produces. A finding with another cause, or none, does not take its letter.
 6. For each cause, say whether a different structure inside the PR's chosen option removes it (design), or only a different option does (approach). An option is what the approach section's Options table compares: what gets built, and where. Replacing a component, a data shape or a mechanism while the chosen option stays, such as a hook in place of a list of patterns, is design, even when it could be drawn as another row. For an approach cause, name the option from the approach section that removes it, or describe one it lacks, and the property the PR's option fails because of it.
 7. Before saying a fix makes a category impossible, show it would: read or run enough to see it catches every finding it is credited with and does not fail on code that is fine, such as a check that would flag the tree as it stands. Where it would miss cases, say which, and call it narrower.
-8. For each design cause, find the open work that changes its choice: read the project's open tickets, through the skill the global CLAUDE.md names for its tracker (such as `use-gh` or `use-jira`), and the repository's open pull requests, read-only, and read each one whose title or files touch the choice. A choice the Recorded decisions line defers to other work is called **redesign in that work**, naming that work, and a call that would reverse a recorded decision names the record it challenges.
+8. For each design cause, find the open work that changes its choice: read the project's open tickets, through the skill for its tracker, such as `use-gh`, `use-jira` or `use-linear`, and the repository's open pull requests, read-only, and read each one whose title or files touch the choice. A choice the Recorded decisions line defers to other work is called **redesign in that work**, naming that work, even where question 2 below holds, unless the review finds a reason the deferral did not weigh. Then the call is the one the questions give, and like any call that would reverse a recorded decision, it names the record it challenges and that reason.
 
 Report, for each cause: a letter, its level (approach or design), the choice that allows it, the findings it produces (by number), and what would make the category impossible. An approach cause needs nothing more. For a design cause, add one call, with its reason, from the first of these questions that holds:
 1. Would removing the cause prevent no finding beyond these, because the category stops here? **Patch.**
@@ -1445,12 +1445,12 @@ there is no Approach verdict, and none of these rules applies.
 - **`better option exists`:** no approach finding; the Approach section carries the winning option
   and what switching to it would cost. Any gaps in the PR's own option are ordinary findings. Step
   5 posts as usual. `review-converge` notes it in its report.
-- **`rethink`:** the approach finding is row 1 whatever its severity. Wherever Step 5 would ask
-  which findings to fix, on the user's own PR or a bot's PR the user can push to, it asks the
-  rethink choice instead. Every posted review is the body alone, with no inline comments, and its
-  event follows the approach finding alone, since no other finding is posted: Request Changes when
-  it is a `must` that counts toward the verdict and the PR is not a bot's, otherwise Comment.
-  `review-converge` stops fixing.
+- **`rethink`:** the approach finding is row 1 whatever its severity. Wherever this review would ask
+  which findings to fix, outside PR scope, on the user's own PR or on a bot's PR the user can push
+  to, it asks the rethink choice instead. Every posted review is the body alone, with no inline
+  comments, and its event follows the approach finding alone, since no other finding is posted:
+  Request Changes when it is a `must` that counts toward the verdict and the PR is not a bot's,
+  otherwise Comment. `review-converge` stops fixing.
 - **Conditional, such as `sound with gaps if A1 holds, rethink if not`:** the assumption's `?`
   finding is row 1, ahead of the approach finding. On the user's own PR and on a bot's PR, Step 5
   asks it before anything else, and the verdict is then the branch the answer picks. For any other
@@ -1533,8 +1533,8 @@ itself, as `review-converge` does, is neither asked which findings to fix nor of
 After presenting findings, if this is a PR and its author is the account `gh api user -q .login`
 returns, ask the user to indicate which changes to make locally or discuss further first and then
 stop and wait for a reply (skip the rest of this skill's instructions). Where the Design section
-calls a cause **redesign in this change**, the question recommends that redesign as the fix for the
-findings the cause produces, in place of a patch for each, and names any other open work on the same
+calls a cause **redesign in this change**, the question recommends that redesign in place of a patch
+for each finding the cause produces, and names any other open work on the same
 choice, so a yes coordinates with that work rather than doing it. A cause called **redesign in that
 work** is recommended as patches here, and the question names that work and what it changes. A cause
 called **redesign as a follow-up** is recommended as patches here, and the question offers to draft
@@ -1597,9 +1597,11 @@ no finding appears in it twice.
   `wrap-up-codebase` on the fix commits, applying its fixes and putting its asks to the user, before
   anything is pushed. Check the overlapping PRs' heads first, as the paragraph on the user's own PR
   says. Do not rerun the other review agents: the commits answer this review's findings, and a
-  change gets one review round. Once pushed, run `review_dependency_bump.py` on the PR again and
-  read `gh pr checks`, so the review of the new head rests on the script's report, not only the
-  checks by hand. The pushed head becomes the saved state, along with its base and fresh runs of
+  change gets one review round. A redesign the user chose for a cause called **redesign in this
+  change** is the exception the global `CLAUDE.md` names: once it is pushed, start the review of its
+  commits as that file says. Once pushed, run `review_dependency_bump.py` on the PR again and read
+  `gh pr checks`, so the review of the new head rests on the script's report, not only the checks by
+  hand. The pushed head becomes the saved state, along with its base and fresh runs of
   `base_moved.py` and `overlapping_prs.py`, so the check before posting compares against the PR as
   pushed and finds no head move from the fix commits or a trunk merge made for them. Then, unless
   the rethink choice ended the review, draft the review of the new head and ask the posting question
@@ -1855,7 +1857,8 @@ uv run <skill-base-dir>/scripts/post_review.py <pr-number> <review.json> --repo 
   needs another repository, another team's code, or a decision the author cannot make. Left to the
   author, such a gap has no owner, and the review comment is buried once the PR merges. Anything
   under Deferred counts as such a gap. The winning option of a `better option exists` verdict is
-  offered too, so the option stays open if the author does not take it up in this PR. Name each
+  offered too, so the option stays open if the author does not take it up in this PR. A follow-up
+  ticket the question on which findings to fix already offered is not offered again. Name each
   finding the offer covers, so the user can decline one at a time. Search the tracker first: when an
   open ticket already owns the area, offer a comment on it instead of a new ticket. Draft with
   `write-ticket-description`, and post nothing until the user approves the wording.
