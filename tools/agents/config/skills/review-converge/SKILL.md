@@ -182,6 +182,11 @@ could not run).
   and handle the verdict as that branch, citing the query's output in the report.
 - **`sound with gaps`:** its gaps are classified like any other finding.
 - **`better option exists`:** record it on the report's `Approach:` line, not escalated.
+- **Design causes:** a finding whose cause the Design section calls **redesign in this change** is
+  not auto-fixed on its own. The redesign is escalated once, with the findings it covers, so the fix
+  replaces the category rather than each instance. Findings whose cause is called **redesign in that
+  work**, **redesign as a follow-up** or **patch** are classified as usual, and a follow-up's ticket
+  is listed in the report as one to draft.
 
 Filter out any finding already escalated or noted in a prior round. A finding that matches one
 auto-fixed in a prior round goes to Step C. Then partition the remaining findings.

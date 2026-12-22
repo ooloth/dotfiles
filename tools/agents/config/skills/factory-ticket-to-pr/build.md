@@ -189,14 +189,15 @@ below, saying in its first line that the review judged the approach needs a reth
 finding was fixed, record the same in `run.md`, and go to step 9. Reworking or closing the PR is
 left to the user at the draft PR.
 
-Otherwise, send every finding to the builder in the reviewer's words. A finding that the approach
-or design should change is a change to the plan: post the ticket comment the global `CLAUDE.md`
-asks for, saying what changes and which step of the chain it changes. A finding
-the builder shows to be wrong, with a command it ran, is left unchanged, with that evidence beside
-it. Run the checks and step 6's proof again. Run `wrap-up-codebase` on the fix commits, as the
-global `CLAUDE.md` does before every push, send its fixes to the builder, and settle each of its
-asks under "Decisions nobody made". Then push. The review gets one round, as the global
-`CLAUDE.md` says, so no review follows the fixes.
+Otherwise, send every finding to the builder in the reviewer's words. Send the Design section with
+them, and a cause it calls **redesign in this change** as one change to make in place of a fix for
+each of its findings. A finding that the approach or design should change is a change to the plan:
+post the ticket comment the global `CLAUDE.md` asks for, saying what changes and which step of the
+chain it changes. A finding the builder shows to be wrong, with a command it ran, is left unchanged,
+with that evidence beside it. Run the checks and step 6's proof again. Run `wrap-up-codebase` on the
+fix commits, as the global `CLAUDE.md` does before every push, send its fixes to the builder, and
+settle each of its asks under "Decisions nobody made". Then push. The review gets one round, as the
+global `CLAUDE.md` says, so no review follows the fixes.
 
 Then post one comment on the PR headed `Automated review`, holding the report inside a collapsed
 `<details>` block, with the commit that fixed each finding below it.
