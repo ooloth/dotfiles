@@ -1526,7 +1526,7 @@ none of them required.
 Outside PR scope, end the report by asking which findings to fix, recommending each design cause's
 call as the question on the user's own PR in Step 5 does, and offering to draft a ticket for each
 cause called **redesign as a follow-up**. A skill that runs this review and acts on its report
-itself, as `review-converge` does, is not asked.
+itself, as `review-converge` does, is neither asked which findings to fix nor offered tickets.
 
 ## Step 5: Post review (PR scope only)
 
