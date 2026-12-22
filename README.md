@@ -40,12 +40,14 @@ loads the standards four times.
 [discuss](./tools/agents/config/skills/discuss/SKILL.md) explores a problem and decides what to do
 without changing anything. Every claim is either verified, with the check named, or tagged as an
 assumption. Where my description of the system and the code disagree, that becomes an open question
-rather than being quietly resolved in either direction.
+rather than being quietly resolved in either direction. A fresh reviewer checks each approach before
+it is shown.
 
 [design](./tools/agents/config/skills/design/SKILL.md) works out the type progression, assertion
 plan and test plan before anything is implemented. A constraint that can be asserted at runtime is
 asserted _and_ tested, never one instead of the other: a test covers the inputs its author
-imagined, an assertion covers the inputs production supplies.
+imagined, an assertion covers the inputs production supplies. A fresh reviewer checks each design
+before it is shown.
 
 [next](./tools/agents/config/skills/next/SKILL.md) recommends one to three things to work on next in
 any repo and stops, for when I have no goal in mind or have lost track of where I was. It ranks by
@@ -70,7 +72,8 @@ before it reaches me, and a claim that fails is struck rather than softened. A c
 code behaves rests on a run, or goes to the author as a question when it can't be run.
 Findings are labelled introduced or pre-existing by reading the base ref, not by impression.
 Except for a review of dependency updates alone, the report opens with a summary of the change and
-its approach scored against the other options, before any finding. When the approach needs a
+its approach scored against the other options, before any finding. It also says what was reviewed
+before the code, and where the code departs from the approved design. When the approach needs a
 rethink, the posted review says so and has no line comments, because they would be on code that is
 going away.
 

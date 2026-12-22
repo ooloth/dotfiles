@@ -252,6 +252,14 @@ Build a context block that every agent receives. Gather from these sources in pr
    recorded in comments, and a default read omits them. GitHub:
    `gh issue view <n> -R <owner>/<repo> --json title,body,comments`. Jira: invoke `use-jira` and
    request the `comment` field.
+
+   **Save the approved design for Agent 1.** Copy the approach and the design this change builds,
+   word for word, to a file in a new `mktemp -d` directory. A ticket can hold several designs, so
+   take the one for this PR or branch, leave out any that a later one replaces, and head the file
+   with which one it is and which of its parts this change builds. Then add every ticket comment, PR
+   description passage and commit message that records a change to it. Give the path to Agent 1
+   alone. Leave out each `Reviewed before the code` section, keep those in this session for Step 4,
+   and put them in no agent's prompt, for the reason Step 1 gives for earlier reviews.
 3. **Decision records the PR, its tickets or the diff cite** — each cited record in full
    (`DECISIONS.md` entries, ADRs, `docs/decisions/`), read at the PR's head commit, including any
    record the diff amends. Carry its decision, rejected options and revisit triggers into Recorded
@@ -446,6 +454,21 @@ Look for gaps between stated intent and actual implementation:
 Also check for drift:
 - Does the code do things unrelated to the stated intent? (scope creep, unrelated refactoring bundled in)
 - Are commit messages consistent with what the diff actually changes?
+
+Then compare the code with the design it was approved on: [path of the approved design file, or
+"none recorded"]
+- With none recorded, say so in one line and skip this.
+- First save every finding so far to a file in a folder from `mktemp -d`, and only then open the
+  design, because a reader who knows the design excuses what it chose. Name that file in your report.
+- Take each thing the design states in turn, within the parts this change builds: each type and its
+  fields, each function, each assertion and where it sits, each failure, what each prompt or message
+  says, each test, each file and each observable behaviour.
+- A departure is a place where the code does something else or leaves it out, and nothing in that
+  file records the change. Say what the design said, what the code does and the property it breaks.
+  One that breaks a property is a finding. Put the rest in a single finding whose fix is to record
+  them.
+- Never drop or soften an earlier finding because the design chose what it is about. Keep it, and
+  say the design chose it.
 
 For each gap: what the stated intent says | what the implementation actually does | what's missing or misaligned
 If implementation matches intent: report "Implementation aligns with stated intent."
@@ -1113,7 +1136,7 @@ Instructions:
 2. Run only what the rule you were given on running a PR's code allows. When it allows nothing, report which steps you would have run and why you did not.
 3. Check out the PR's head and its base in detached worktrees of your own: run `mktemp -d`, then `git worktree add --detach <that folder>/head <the PR's headRefOid>` and `git worktree add --detach <that folder>/base <Base ref from Context>` as separate commands, and remove both when done. Install what the repo's docs say. Run locally only: never reach a deployed environment, send real email or messages, or write to anything shared.
 4. Run each verification step the description gives, exactly as written and in order, saving each one's output in your folder. Compare each result with what the step expects and with any output pasted under it. Output whose format the step could not print (other labels, other variable names, other addresses) came from somewhere else: report it.
-5. Then do what `prove-it-works` would do if you were the PR's author. Its claims are the rows of the design's Observable behaviour table, from the ticket, where there is one. Without one, list the behaviour the change adds and keeps from the ticket's Ideal state and approach and from the diff. Then run the PR's base and head side by side to find what else changes. Run each row you can as a reviewer could. This finds what the PR's own steps cannot: a behaviour no claim mentions, and a claim with no step. Where a step needs a browser, another machine or a deployed system, say which and what it would show.
+5. Then do what `prove-it-works` would do if you were the PR's author. Its claims are the rows of the design's Observable behaviour table, from the ticket, where there is one. Without one, list the behaviour the change adds and keeps from the ticket's Ideal state and approach and from the diff. Skip any `Reviewed before the code` section on the ticket. Then run the PR's base and head side by side to find what else changes. Run each row you can as a reviewer could. This finds what the PR's own steps cannot: a behaviour no claim mentions, and a claim with no step. Where a step needs a browser, another machine or a deployed system, say which and what it would show.
 6. A step that fails because its text is wrong is a finding with the corrected step. A claim the run does not bear out is a finding with the output. A behaviour the run shows that no claim and no design row mentions is a finding: a bug to fix, or a design change for the author to record.
 
 For each issue: the step or claim as written | what you ran | what it printed, quoted from your saved output | why it does not hold | the fix. Then the steps that held, one line each with the file holding their output.
@@ -1207,6 +1230,9 @@ author is the user.
 - A finding whose fix adds prose is checked the same way: when a type, a name, an assertion, a
   test, a lint rule, a script or a pointer to the one place that already says it could carry the
   point, the fix becomes that.
+- A finding that a `Reviewed before the code` section says was declined stays a finding. It names
+  the reason it was declined and says why that reason does not hold here, or it is listed under
+  **Dropped** with that reason.
 - Drop findings you cannot verify and that are speculative rather than grounded in the diff, and
   list each one under **Dropped** in Step 4. A claim you could not run is not speculative: it is a
   `?` row, as the paragraph above says.
@@ -1423,10 +1449,12 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
   is not a PR, or because Step 1a replaced Steps 2 to 3.5.
 
 ### Prior reviews
-[Omit this section entirely if nobody else has reviewed or commented.]
-
+- **Before the code:** [for the approach and for the design: "reviewed", with what the review
+  covered, what it did not check and what was added after it, or "no review recorded" and where
+  you looked. This line stays in the report and never goes in a posted body. Step 1a's path leaves
+  it out.]
 - **[reviewer] ([date]), [their claim in a few words]:** [agreed | disputed | answered | not
-  checked]. [Your evidence in one sentence.]
+  checked]. [Your evidence in one sentence. Left out when nobody else has reviewed or commented.]
 
 ### Looks Good
 [One sentence, or on Step 1a's path the short list it describes: the specific choice the author
