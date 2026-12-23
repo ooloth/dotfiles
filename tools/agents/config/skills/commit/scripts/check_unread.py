@@ -16,8 +16,7 @@ repository or exists neither at HEAD nor on disk, which is never a reason to ski
 
 For an edit in place, a test that reads the file's content without naming it is not counted: one
 that walks a folder, globs Markdown files, or builds the name from a variable. Nor is a name built
-at run time some other way, for any change. That is why CI still runs every test once the commit is
-pushed.
+at run time some other way, for any change. That is why CI still runs every test.
 
 A comment that cites a file by bare name ("per CLAUDE.md") is not a read. A file name in quotes
 is, because that is how code opens a file.
