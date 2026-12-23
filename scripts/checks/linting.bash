@@ -11,8 +11,8 @@
 # that #127 reviews and nothing runs yet, sources it.
 # Skills: every shared skill's SKILL.md frontmatter parses and keeps the session loading it on Opus
 # at high effort or above, no file in a skill names a fixed temp path, no skill script opens a
-# Claude tab without --unattended, and no instruction file but create-pr's opens a PR
-# (tools/agents/check-skills.py).
+# Claude tab without --unattended, no instruction file but create-pr's opens a PR, and every skill
+# or standards file they name exists (tools/agents/check-skills.py).
 # Skill-script allow rules: every Bash allow rule in tools/claude/config/settings.json that names a
 # skill script is written `Bash(uv run ~/.claude/skills/<skill>/scripts/<file> *)`, and every skill
 # writes that script's command the same way (tools/agents/check-skill-rules.py).
