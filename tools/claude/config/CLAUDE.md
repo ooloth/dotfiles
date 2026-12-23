@@ -814,8 +814,9 @@ Skip and say nothing if execution went smoothly.
   Ask only when the wait outlasts what the session can keep alive, or when the measurement could be
   taken sooner by a different method, such as replaying requests instead of waiting for traffic.
 - `tmux` - use for background jobs instead of `run_in_background` or `&`, and to test interactive
-  programs (TUIs, REPLs). This is often the only way to visually verify an interactive program
-  without asking the user to do it:
+  programs (TUIs, REPLs). This is about Bash commands, not agents. A command that hits its timeout
+  keeps running in the background, so don't start a second copy. Tmux is often the only way to
+  visually verify an interactive program without asking the user to do it:
   - start:
     `tmux -f /dev/null -L <name> new-session -d -s <name> -n <window> "cd <abs dir> && <command>"`
   - add a window: `tmux -L <name> new-window -t <name> -n <window> "cd <abs dir> && <command>"`

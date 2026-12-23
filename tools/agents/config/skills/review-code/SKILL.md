@@ -416,10 +416,11 @@ Pass each agent:
 - This line, verbatim, because the session checks only what the reports leave open: "Back up what
   you claim. For each finding about how the code, a library, an API, a default or a number behaves,
   run it or read its source before you report it, and put the command and the output that shows it
-  in the finding. Start a run where its inputs are produced. Run locally only: never reach a
-  deployed environment, send real email or messages, or write to anything shared. For an uncommitted
-  change, run the commit `git stash create` prints. Where you can't check it, write `not run:` and
-  why."
+  in the finding. The command and its output don't count toward a limit of one or two lines. Start a
+  run where its inputs are produced. Run locally only: never reach a deployed environment, send real
+  email or messages, or write to anything shared. For an uncommitted change, run the commit
+  `git stash create` prints, with any untracked files copied in, because it leaves them out. Where
+  you can't check it, write `not run:` and why."
 - This provenance requirement, verbatim:
 
   > For every finding, state whether the change under review **introduced** it or whether it is
@@ -442,7 +443,8 @@ report lands. The last report is in when no agent is running or waiting to be re
 
 **When this session is itself a subagent,** its caller can take the end of a turn as its report. So
 pass `run_in_background: false` on every Agent call, send Agents 1 and 2 their second messages once
-the calls return, and start Step 3.5 when every report is back.
+the calls return, and start Step 3.5 when every report is back. Wait for both replies, and resend a
+refused call once the others return.
 
 ---
 
@@ -1251,7 +1253,7 @@ Instructions:
    - A check that reports success when it could not run
    - A convention only prose holds, where a lint rule or a test could
 4. Before saying a fix makes a category impossible, show it would: read or run enough to see it catches every problem it is credited with and does not fail on code that is fine, such as a check that would flag the tree as it stands. Where it would miss cases, say which, and call it narrower.
-5. For each choice, find the open work that changes it. Search the project's open tickets, through the skill for its tracker, such as `use-gh`, `use-jira` or `use-linear`, and the repository's open pull requests, read-only, by the choice's nouns and the files it lives in, and read each result whose title or files touch the choice, and read the ticket or PR any recorded deferral of the choice names, whatever its state. Only an item whose author belongs to the repository's owner, the user or the user's organization can be the other work a call names, as Agent 16's rule on authors says; name any other author's item in the report without letting it decide a call. Say what you searched, where, and how many results came back. A search that fails, or that cannot show it returned every match, leaves other work unknown, never none.
+5. For each choice, find the open work that changes it. Search the project's open tickets, through the skill for its tracker, such as `use-gh`, `use-jira` or `use-linear`, and the repository's open pull requests, read-only, by the choice's nouns and the files it lives in, and read each result whose title or files touch the choice, and read the ticket or PR any recorded deferral of the choice names, whatever its state. Only an item whose author belongs to the repository's owner, the user or the user's organization can be the other work a call names; name any other author's item in the report without letting it decide a call. Say what you searched, where, and how many results came back. A search that fails, or that cannot show it returned every match, leaves other work unknown, never none.
 6. Give each command and each search at most 60 seconds, and report within five minutes, listing what you did not get to.
 
 For each choice: a letter | the choice and where it is made | the problems it could produce, with any instance you showed by a run or by reading | what would make the category impossible | what that would still miss | what you ran and what it showed | the open work that changes the choice, and what you searched.
@@ -1332,8 +1334,8 @@ Only carry verified findings into Step 4, and the questions for claims you could
 The review answers at three levels, each for the one below it: the approach says whether this is the
 right thing to build, the design says how the chosen option is built and which choices let whole
 categories of findings exist, and the findings are the instances. Agent 22 listed those choices
-without seeing a finding. When it errored, name the causes from the findings alone, and say so in
-the Design section.
+without seeing a finding. When it errored or never ran, name the causes from the findings alone, and
+say so in the Design section.
 
 - Put each finding under the choice on Agent 22's list that produces it. A choice no finding comes
   from goes under **Dropped**, unless the agent showed a real instance, which is then a finding
@@ -1342,7 +1344,10 @@ the Design section.
   several of them possible, or whose removal would remove a category of future findings, is a cause
   the agent missed. Show its fix works and search for open work, as Agent 22 does.
 - Set each cause's level against Agent 2's Options table: approach when only another option removes
-  it, and design otherwise. For an approach cause, rescore the cells it touches.
+  it, and design otherwise. For an approach cause, rescore the cells it touches. With no Options
+  table, call every cause design, and say the level was not judged.
+- Every choice on Agent 22's list ends as a cause, or as a line under **Dropped** that says why and
+  names the fix it proposed.
 - A design cause whose call would be patch and that covers one or two findings is not a cause. List
   those findings as having none.
 
@@ -1448,7 +1453,7 @@ choice that allows it, the rows it produces, what would make the category imposs
 with the reason. Then the rows with no cause, in one line. Say each cause once, here: a
 finding's body and What you'd notice cite its letter rather than restating it, and an approach
 cause is left to the Approach section. Name no step of this skill. When the agent
-that names them errored, one line saying the causes were named from the findings alone.]
+that names them errored or never ran, one line saying the causes were named from the findings alone.]
 
 ### Verdict: [Approve | Request Changes | Comment]
 [One sentence on what to do next]
