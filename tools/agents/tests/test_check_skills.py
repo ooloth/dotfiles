@@ -118,6 +118,75 @@ class FixedTmpPaths(unittest.TestCase):
         self.assertEqual(run.status, 0, run.stdout)
 
 
+class MissingFiles(unittest.TestCase):
+    """An agent sent to a file that isn't there skips the step or guesses at it."""
+
+    def test_a_path_to_a_missing_file_fails_naming_file_line_and_path(self) -> None:
+        run = run_checker(skill("Fine.\nRead `~/.claude/skills/exmaple/SKILL.md` first.\n"))
+        self.assertEqual(run.status, 1, run.stdout)
+        self.assertIn(
+            "example/SKILL.md:7: names ~/.claude/skills/exmaple/SKILL.md, which", run.stdout
+        )
+
+    def test_both_prefixes_and_both_folders_are_checked(self) -> None:
+        for path in (
+            "~/.claude/skills/gone/SKILL.md",
+            "~/.agents/skills/gone/SKILL.md",
+            "~/.claude/standards/gone.md",
+            "~/.agents/standards/gone.md",
+        ):
+            with self.subTest(path=path):
+                run = run_checker(skill(f"See {path}.\n"))
+                self.assertEqual(run.status, 1, run.stdout)
+                self.assertIn(f"names {path}, which", run.stdout)
+
+    def test_a_path_in_an_instruction_file_outside_the_skills_is_checked(self) -> None:
+        run = run_checker(
+            skill("Fine.\n"), extra={"CLAUDE.md": "See `~/.agents/standards/gone.md`.\n"}
+        )
+        self.assertEqual(run.status, 1, run.stdout)
+        self.assertIn("config/CLAUDE.md:1: names ~/.agents/standards/gone.md, which", run.stdout)
+
+    def test_a_path_to_a_file_or_folder_that_exists_passes(self) -> None:
+        for text in (
+            "Read `~/.claude/skills/example/SKILL.md`.",
+            "Read ~/.agents/skills/example/SKILL.md.",
+            "Look in `~/.claude/skills/example/`.",
+            "Look in ~/.claude/skills/example.",
+            "Look in `~/.claude/skills/`.",
+        ):
+            with self.subTest(text=text):
+                run = run_checker(skill(text + "\n"))
+                self.assertEqual(run.status, 0, run.stdout)
+
+    def test_a_placeholder_passes(self) -> None:
+        for path in (
+            "~/.agents/standards/<theme>.md",
+            "~/.claude/skills/<skill>/scripts/<file>",
+            "~/.claude/skills/gone-<name>/SKILL.md",
+            "~/.claude/skills/*/SKILL.md",
+            "~/.claude/skills/...",
+        ):
+            with self.subTest(path=path):
+                run = run_checker(skill(f"Read `{path}`.\n"))
+                self.assertEqual(run.status, 0, run.stdout)
+
+    def test_a_path_named_in_an_archived_file_passes(self) -> None:
+        run = run_checker(
+            skill("Fine.\n"),
+            extra={"@archive/skills/old/SKILL.md": "Run `~/.claude/skills/old/run.py`.\n"},
+        )
+        self.assertEqual(run.status, 0, run.stdout)
+
+    def test_a_path_to_a_gitignored_file_fails_though_it_is_on_disk(self) -> None:
+        files = skill("Read `~/.claude/skills/synced/theirs/SKILL.md`.\n") | {
+            "synced/theirs/SKILL.md": FRONTMATTER + "Fine.\n"
+        }
+        run = run_checker(files, gitignore="skills/synced/\n")
+        self.assertEqual(run.status, 1, run.stdout)
+        self.assertIn("names ~/.claude/skills/synced/theirs/SKILL.md, which", run.stdout)
+
+
 class WhichFilesAreChecked(unittest.TestCase):
     """Git decides, so a gitignored skill, such as a synced third-party one, is never checked."""
 
