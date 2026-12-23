@@ -233,13 +233,21 @@ as a named test user in one step, such as a development-only route, and the proj
 file says how to use it. The shortcut exists only in development builds, and a check that runs
 fails if it is reachable in any deployed environment.
 
-**An agent asked for an independent view records its own before it is given what could anchor it.**
-A reviewer that reads a draft first reports a copy of the draft's list as its own, and one that
-knows a design excuses what the design chose. Saying the review is independent does not prevent
-this, and neither does asking for the reviewer's own list, because an agent given every path at once
-opens them all at once. So the prompt marks the anchoring material to be opened only once the
-agent's own view is saved to a file, and a replay's transcript shows the file was written first.
-What the author thinks of the work, and what an earlier reviewer found, are left out altogether.
+**An agent asked to form a view of its own is given anyone else's only once its own is saved.**
+An agent that has read an answer tends to repeat it or excuse it, and its report may not say so.
+Calling the review independent does not prevent this, and neither does asking for the agent's own
+list first, because an agent that holds a path can open it at any time. What the agent was asked
+decides what it is given and when, by the first of these that fits:
+
+- **Never:** a verdict on the work that it was not asked to check, such as the author's confidence
+  in it or an earlier reviewer's findings.
+- **Once its own view is saved to a file:** an answer to a question it must first answer itself, or
+  an argument for that answer, such as a draft's options and the reasons for its choice. The first
+  message neither holds nor names this material, and a second message sends it once the file
+  exists. Where no second message can be sent, the prompt marks the material's path to be opened
+  only after that file is written.
+- **From the start:** everything else it needs, including the thing it was asked to judge, such as
+  a draft to attack or a finding to check, and the requirements it judges that thing against.
 
 ## Consider
 
@@ -275,6 +283,7 @@ two from drifting.
 
 - `CLAUDE.md`, `AGENTS.md`, and any equivalent project context files
 - `.claude/`, `.agents/`, and equivalent harness config directories
+- Skills, subagent definitions, routines, and any prompt that starts another agent
 - `README.md` at the repo root
 - Files under `docs/` or equivalent documentation directories
 
