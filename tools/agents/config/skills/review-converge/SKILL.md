@@ -115,11 +115,11 @@ note that and skip the quality gate step each round.
 
 Build the **intent block** as `review-code`'s Step 2 describes, from the sources it lists there.
 Step A skips `review-code`'s Step 1, so for PR scope run the comment fetch that Step 1 runs, and
-take the Dry-run output line from it. Build the block once: only its Base moved and Overlapping
-open PRs lines change between rounds, as Step A says. When the sources and the diff still leave
-the problem unclear, its Problem line says "intent unclear" rather than inventing one. This is the
-one place the block departs from Step 2's "never leave this block generic", because a guessed
-problem would send `review-code`'s Agent 2 checking a premise nobody stated.
+take the Dry-run output line from it. Build the block once: only its Reviewed head, Base moved and
+Overlapping open PRs lines change between rounds, as Step A says. When the sources and the diff
+still leave the problem unclear, its Problem line says "intent unclear" rather than inventing one.
+This is the one place the block departs from Step 2's "never leave this block generic", because a
+guessed problem would send `review-code`'s Agent 2 checking a premise nobody stated.
 
 Also read `~/.agents/standards/README.md` and load the standards files most relevant to the
 change scope. These standards are passed to every subagent alongside the intent block and
@@ -145,8 +145,8 @@ Round N/5: reviewing...
 
 Invoke the `review-code` skill directly in the main conversation (via the Skill tool, not the Agent
 tool). Skip `review-code`'s Steps 1 and 2 — scope, diff command, and intent are already established
-in Phase 1. Only the intent block's Base moved and Overlapping open PRs lines change between rounds,
-refreshed as the last bullet below says. Jump straight to Step 3, supplying:
+in Phase 1. Only the intent block's Reviewed head, Base moved and Overlapping open PRs lines change
+between rounds, refreshed as the bullets below say. Jump straight to Step 3, supplying:
 
 - The diff command from Phase 1
 - The reviewable file list from Phase 1
@@ -154,6 +154,12 @@ refreshed as the last bullet below says. Jump straight to Step 3, supplying:
   provenance check reads
 - The path of the approved designs file, which `review-code`'s Step 2 saves while Phase 1 builds the
   intent block, or that no design is recorded
+- The Reviewed head line, from a new snapshot commit every round, whatever the scope, made with the
+  command in `review-code`'s Step 1. Each round reviews the tree with the earlier rounds'
+  uncommitted fixes in it, which no existing commit holds.
+- The review checkout, made and built as that Step 1 says before the first round. Before each later
+  round, move it to the new snapshot with `git -C <path> checkout --detach <Reviewed head>`, which
+  keeps its build.
 - For PR scope, the Base moved and Overlapping open PRs lines from running `review-code`'s
   `base_moved.py` and `overlapping_prs.py` again this round, as its Step 1 describes. The base
   branch and other PRs move between rounds even when this scope does not, and these lines are what

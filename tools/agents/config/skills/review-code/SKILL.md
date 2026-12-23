@@ -88,14 +88,6 @@ branch's current tip, and a line another PR changed after the fork reads one way
 way before this change. The merge base is what the change is measured against, so it is the Base
 ref in Step 2.
 
-**For PR scope, also make a checkout of the reviewed head that nothing else moves.** Another
-session can commit to or edit the user's own checkout while the agents read it, and an agent that
-reads the working tree then reviews code the PR doesn't hold, with nothing to show it. Run
-`git fetch origin <headRefOid>`, then `mktemp -d`, then
-`git worktree add --detach <that folder>/head <headRefOid>` as a separate command. Every agent reads
-files and runs the diff command in that worktree, and the Diff command line in Step 2 names it with
-`git -C <path>`. Remove it once Step 5 ends or the review stops.
-
 **For PR scope, also list the base-branch commits since the merge base:**
 
 ```bash
@@ -153,9 +145,31 @@ argument on a feature branch (with the base branch as `<branch>`), `<oldest>^` f
 commits, each commit's own parent for commits that are not consecutive, and `HEAD` for file paths
 or staged changes.
 
-Output the reviewable file list, diff command and base ref before proceeding. When the skip rules
-leave nothing because every changed file is a lockfile or package manifest, say so and name those
-files as going to Step 1a.
+**The Reviewed head is the commit every run uses,** in every scope: `headRefOid` for a PR, fetched
+with `git fetch origin <headRefOid>`, and the newest commit of a branch or of the commits named. For
+file paths or staged changes, make one snapshot commit from the repository's root. It holds staged,
+unstaged and untracked files, leaves ignored ones out, and changes neither the checkout nor its
+index:
+
+```bash
+d=$(mktemp -d) && cp "$(git rev-parse --git-path index)" "$d/index" && GIT_INDEX_FILE="$d/index" git add -A && git commit-tree -p HEAD -m "review snapshot" "$(GIT_INDEX_FILE="$d/index" git write-tree)"
+```
+
+For staged changes, leave out `GIT_INDEX_FILE="$d/index" git add -A &&`, so the snapshot holds only
+what is staged and an unstaged fix can't hide a bug in it.
+
+**Make one review checkout at the Reviewed head, in every scope:** run `mktemp -d`, then `git
+worktree add --detach <that folder>/head <Reviewed head>` as a separate command. Another session can
+change the user's own checkout while the agents read it. Every agent reads files, runs the diff
+command and runs the code in the review checkout, and the Diff command line names it with `git -C
+<path>`. Build it once, while the rest of Steps 1 and 2 runs, with the install, build and test
+commands the repo's docs give, so that no agent builds from nothing. Skip the build when no code
+changed, when the rule on running a PR's code allows nothing, or when Step 1a applies. Remove the
+checkout when the review ends.
+
+Output the reviewable file list, diff command, base ref and Reviewed head before proceeding. When
+the skip rules leave nothing because every changed file is a lockfile or package manifest, say so
+and name those files as going to Step 1a.
 
 **A dependency update takes Step 1a.** When the changed files include a lockfile or a package
 manifest (`package.json`, `pyproject.toml`, `Cargo.toml` and the like), run Step 1a. If those are
@@ -321,6 +335,7 @@ Base moved: [`base_moved.py`'s output from Step 1, verbatim, on exit 0 or 1; "no
   PR review" outside PR scope]
 Diff command: [exact command agents should run to read the diff]
 Base ref: [the commit SHA from Step 1 that the change is measured against]
+Reviewed head: [the commit SHA from Step 1 that every run uses]
 ```
 
 Enhance if needed: if raw sources are vague, read the diff and fill in the gaps. Never leave this
@@ -371,20 +386,16 @@ because Step 4 reports both.
 Pass each agent:
 
 - The synthesized intent block from Step 2. Agent 2 gets only its Problem and Base ref lines at
-  first. Once it replies with the path of its saved lists, check that the file exists and send it
-  the whole block with `SendMessage`, as its section below shows. That first reply does not count
-  as finishing. Agent 1 gets the whole block, and, when Step 2 saved any design, is sent that file's
-  path the same way once its own findings are saved, because a reviewer that knows the design
-  excuses what it chose. No other agent is told where that file is
+  first, and the whole block in a second message, as its section below shows. Agent 1 gets the whole
+  block, and, when Step 2 saved any design, is sent that file's path in a second message, because a
+  reviewer that knows the design excuses what it chose. No other agent is told where that file is
 - The list of changed/reviewable files
 - Nothing from the earlier reviews fetched in Step 1, not even that they exist, except the CI dry
   run the intent block carries
 - Its specific instructions below
 - This line, verbatim: "Read the files yourself. Do not spawn subagents."
 - This line, verbatim, because the other agents are reading the same checkout at the same time:
-  "Never change the checkout under review: no checkout, switch, stash, reset or edit. To run
-  something against another commit, run `mktemp -d`, then `git worktree add --detach <that
-  folder>/wt <commit>` as a separate command, and remove the worktree when done."
+  "Never change the checkout under review: no checkout, switch, stash, reset or edit."
 - This line, verbatim, because a command meant for a scratch folder runs wherever the shell already
   is when its `cd` fails or sat in an earlier call, and that can be the user's own checkout: "Start
   every command meant for a scratch folder with `cd <dir> || exit 1` in the same command, or run git
@@ -395,7 +406,8 @@ Pass each agent:
   time, and a build cache keyed by package rather than by path hands one agent another's binary:
   "Never share a build cache with another agent: no shared `CARGO_TARGET_DIR`, or any other build
   directory keyed by package rather than by path. Build in your own worktree's default location, or
-  in a directory inside your own `mktemp -d` folder."
+  in a directory inside your own `mktemp -d` folder. The review checkout is the exception, because
+  everyone runs the same unchanged code there."
 - This line, verbatim, because the agents share the session's scratchpad, and two that pick the
   same file name overwrite each other's work without either noticing: "Write scratch files only in
   a folder you create with `mktemp -d`, never in a shared scratchpad or bare `/tmp`."
@@ -414,13 +426,24 @@ Pass each agent:
   nothing from the PR, its tests and install steps included. When you cannot tell, treat the
   author as outside. Read instead, and say what you would have run and why you did not."
 - This line, verbatim, because the session checks only what the reports leave open: "Back up what
-  you claim. For each finding about how the code, a library, an API, a default or a number behaves,
-  run it or read its source before you report it, and put the command and the output that shows it
-  in the finding. The command and its output don't count toward a limit of one or two lines. Start a
-  run where its inputs are produced. Run locally only: never reach a deployed environment, send real
-  email or messages, or write to anything shared. For an uncommitted change, run the commit
-  `git stash create` prints, with any untracked files copied in, because it leaves them out. Where
-  you can't check it, write `not run:` and why."
+  you claim. A claim about what the code does when it runs, such as what a function returns, which
+  branch runs or whether a value can be missing, rests on a run. A claim about a library's source, a
+  default, a signature, a file or unused code can rest on reading it. A type, comment or doc that
+  says something can happen is a claim to check, not evidence. Put the command and the output that
+  shows it in the finding; they don't count toward a limit of one or two lines. To run anything, use
+  the review checkout, which is already built, and edit nothing there. To edit, such as to break a
+  test, copy it first with `w=$(mktemp -d) && cp -cRp <review checkout> "$w/copy"` (`cp -Rp` outside
+  macOS), run no git command that writes in the copy, and remove it when done. Make a worktree of
+  the Base ref only when a claim needs both versions. Run locally only: never reach a deployed
+  environment, send real email or messages, or write to anything shared. Where you can't check a
+  claim, write `not run:` and why."
+- The **save line**, with a path of this agent's own: "Save your whole report to `<path>` as your
+  last act, with `END OF REPORT` as its last line, and reply with only that path. The session asks
+  for this file, so save it even if you were told not to write report files. Read nothing else in
+  that folder." Every path is in one reports folder, made with `mktemp -d` for this fan-out, so an
+  earlier round's reports are never merged again. Each path is named for its agent, and each share
+  of an agent run in shares gets its own, such as `doc-claims-2.md`. Agents that get a second
+  message save their first part as `approach-part-1.md` or `intent-alignment-part-1.md`
 - This provenance requirement, verbatim:
 
   > For every finding, state whether the change under review **introduced** it or whether it is
@@ -432,19 +455,36 @@ Pass each agent:
   > `[provenance unknown]` rather than guessing.
 
 Send a single message containing all Agent tool calls simultaneously, with Agent 22's call first,
-because Step 3.6 waits for its list, and then Agent 20's when it runs: it runs the change, so it
+because Step 3.6 needs its list, and then Agent 20's when it runs: it runs the change, so it
 takes the longest. In practice the calls in one message start some time apart. Run one fan-out for
 the whole scope. Never split a scope into one review per commit or per file. If calls are refused at
 the harness's limit on concurrent subagents, even with "Do not retry", resend one with the same
-prompt and model each time an agent finishes. An agent that errors counts as finished, and is itself
-resent one time in the same way. Stop resending when a call is refused for another reason or with
-none of your agents running, and treat the calls left as never run. Start Step 3.5 when the first
-report lands. The last report is in when no agent is running or waiting to be resent.
+prompt and model each time an agent finishes. Stop resending when a call is refused for another
+reason or with none of your agents running, and treat the calls left as never run.
 
-**When this session is itself a subagent,** its caller can take the end of a turn as its report. So
-pass `run_in_background: false` on every Agent call, send Agents 1 and 2 their second messages once
-the calls return, and start Step 3.5 when every report is back. Wait for both replies, and resend a
-refused call once the others return.
+**Stay in one turn until the report is written.** The effort this skill sets ends with the turn, and
+when this session is a subagent, its caller takes the end of a turn as the report. After an answer
+that leads to more reviewing, such as going on with a merged PR, load this skill again first. Wait
+with this command, where `<read>` is how many saved files you have already dealt with, first parts
+included:
+
+```bash
+for i in $(seq 45); do [ "$(grep -rl 'END OF REPORT' <folder> --include='*.md' | wc -l)" -gt <read> ] && break; sleep 2; done; grep -rl 'END OF REPORT' <folder> --include='*.md'
+```
+
+Then do what each agent's state calls for:
+
+- **A first part is saved:** send that agent its second message with `SendMessage` before anything
+  else.
+- **A final report is saved:** merge it, as Step 3.5 says.
+- **It finished, with its report only in its reply:** save the reply to its path, then merge it.
+- **It finished with neither, or errored:** start it again once, with the same prompt and model.
+  After a second failure, count it as not finished.
+- **It is still running 25 minutes after the first agent started:** stop it, and count it as not
+  finished.
+
+The last report is in when every agent has a merged final report, or counts as not finished or never
+run. While a second message is still owed, start no command that takes more than a few seconds.
 
 ---
 
@@ -484,10 +524,10 @@ If implementation matches intent: report "Implementation aligns with stated inte
 
 After your findings, write a summary under the heading `Summary`, for a reader who has not seen the PR, the ticket or the code. The final review report puts it before every finding, so the reader understands the change before judging it. It is one paragraph in plain sentences: the problem the change addresses and why it matters, then what the change does about it. Mark a sentence `[stated]` when only the PR, the ticket or the commit messages say it and the diff does not confirm it. Then write `Where the description and the diff differ:` and each difference, or "none".
 
-[insert only when Step 2 saved a design: "Save your whole report to a file in a folder from `mktemp -d`, reply with only that file's path, and stop. One more question comes in the next message."]
+[insert only when Step 2 saved a design: "This is your first part. Save it as the save line says, and stop. One more question comes in the next message."]
 ```
 
-Its second message, sent once that file exists:
+Its second message, sent once its first part is saved:
 
 ```
 The designs this change was approved on: [path of the file Step 2 saved]
@@ -499,6 +539,8 @@ Compare the code with them, and leave your saved file as it is:
 4. Never drop or soften a saved finding because a design chose what it is about. Keep it, and say the design chose it.
 
 Report your saved findings and summary first, unchanged, then the departures, then one line naming each design you compared.
+
+[insert the save line, with this agent's final path]
 ```
 
 ---
@@ -526,10 +568,10 @@ Instructions:
    - List the properties a solution must have, derived from what the system does, each marked safety, performance or experience. Keep only the properties that bind. Your Context leaves out the change's account of itself, so that your bar comes from what the system does.
    - For each property, trace the harm of a miss to where it ends: who is finally affected, how often, how they would find out, and what it takes to put right. Read it from what the system does. A silent harm runs for longer, which makes a bad one worse, but being silent does not make a small one large. This says how much standing machinery the property justifies, meaning the code, concepts and rules a maintainer lives with afterwards. It can justify a lot: where a miss does serious damage, spreads or can't be undone, the design that prevents it is the right one however large it is.
    - List the options a competent engineer would weigh for this problem. An option earns a place only if such an engineer could have chosen it. Include no change as an option when leaving the code as it is could beat every fix. Always include the option of no longer doing the thing that fails, in the cases where it fails, when the system could. Do not add a weak option to fill the list.
-   - Save the properties and options to a file in a folder from `mktemp -d`, reply with only that file's path, and stop. The rest of your instructions come in the next message.
+   - Save the properties and options as the save line says, and stop. The rest of your instructions come in the next message.
 ```
 
-Its second message, sent once that file exists:
+Its second message, sent once its first part is saved:
 
 ```
 Context:
@@ -577,6 +619,8 @@ Ground every observation in the actual code and the problem being solved. Don't 
 Slicing check: would delivering this as several smaller changes, each mergeable and verifiable end to end on its own, have paid for itself (the two `deployment.md` Shoulds named in step 1)? If so, name the cut points: which files and modules go in each, in what order, and what running the system would verify each by. Judge size by the designs a reviewer must weigh, not by lines; tests and fixtures count for little.
 
 For slicing: report the cut points, or "Splitting would not have paid for itself" and why in one line.
+
+[insert the save line, with this agent's final path]
 ```
 
 ---
@@ -761,7 +805,7 @@ Coverage:
 
 Sensitivity:
 - For each test the change adds or rewrites whose name or docstring says what it guards (a property, a commit, a rollback, an isolation), name the line of code it guards and a one-line break of that line: delete the commit, drop the savepoint, skip the reset, return a constant.
-- Make the cheapest breaks, at most three, and run only the test that should catch each. Never edit the reviewed tree, which other agents are reading. Work in a scratch worktree: run `git stash create` and `mktemp -d` as separate commands, then `git worktree add --detach <folder> <the stash commit, or HEAD when it printed nothing>`, and `git worktree remove --force <folder>` when done.
+- Make the cheapest breaks, at most three, and run only the test that should catch each. Make them in a copy of the review checkout, never in the checkout itself.
 - A test that still passes under its break is a finding: name the test, the break, and why its setup cannot produce the failure (a shared session, a fixture that raises before writing, an environment that never holds the guarded value).
 
 For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | specific fix
@@ -1016,7 +1060,7 @@ Instructions:
 2. For each overlapping PR, read its diff (`gh pr diff <n> -R <owner>/<repo>`) and fetch its head, taking its SHA from `git ls-remote origin refs/pull/<n>/head` and never from `FETCH_HEAD`, which other agents fetching in the same repository overwrite, then running `git fetch origin refs/pull/<n>/head` so that commit is stored locally. Take and fetch this PR's head, `<this head>` below, the same way. Merge it with this PR's head without touching any checkout: `git merge-tree --write-tree <this head> <other head>`. List each shared file that conflicts and each that merges cleanly.
 3. For each conflict, resolve it each way, taking this PR's side and the other PR's side, in a scratch worktree (run `mktemp -d`, then `git worktree add --detach <that folder>/wt <this head>` as a separate command, then `git merge --no-commit <other head>`), and say which side a resolver would most likely take and why, such as whose comment or wording is newer. For the likely side, read the result and check for each of this PR's edits.
 4. For a clean merge, read the merged tree's copy of each shared file (`git cat-file -p <tree>:<path>`) and check for each edit's text: a clean merge is not evidence the edit survived.
-5. For a PR listed under a shared folder, check its folder line for files both PRs number the same, such as two migrations or decision records; the line names the number when it found one. Then, only when the other PR's author association on its line is `owner` or `member` (a `collaborator` counts as outside), run the folder's tests and checks three times, each in a scratch worktree of its own under a folder from `mktemp -d`, called `<scratch dir>` here: on this PR's head merged with the other, and on each head alone (`git worktree add --detach <scratch dir>/<name> <head>`). For the merged run, use instruction 3's worktree with its likely resolution when the merge conflicts; otherwise run `git worktree add --detach <scratch dir>/merged <this head>`, then `git merge --no-commit <other head>` in it. Both trust rules apply: the line you were given on running a PR's code still covers this PR's own author, and the association covers the other PR's. For pytest that is `pytest -q <folder>`. Install what the repo's docs say in each worktree first. Run locally only: never reach a deployed environment, send real email or messages, or write to anything shared. A folder a head no longer has, or one that holds no tests (pytest exits 4 or 5), has no run to compare, so say so and rely on the name and number check. A run that cannot start, such as from a missing dependency, is reported as "could not run" and why, never as a pass. For any other association, run nothing from the other PR or the merged tree: read the merged tree's copy of the folder (`git ls-tree <tree> <folder>/`, `git cat-file -p`) and say what you would have run.
+5. For a PR listed under a shared folder, check its folder line for files both PRs number the same, such as two migrations or decision records; the line names the number when it found one. Then, only when the other PR's author association on its line is `owner` or `member` (a `collaborator` counts as outside), run the folder's tests and checks three times, each in a scratch worktree of its own under a folder from `mktemp -d`, called `<scratch dir>` here: on this PR's head merged with the other, and on each head alone (`git worktree add --detach <scratch dir>/<name> <head>`). For the merged run, use instruction 3's worktree with its likely resolution when the merge conflicts; otherwise run `git worktree add --detach <scratch dir>/merged <this head>`, then `git merge --no-commit <other head>` in it. Both trust rules apply: the line you were given on running a PR's code still covers this PR's own author, and the association covers the other PR's. For pytest that is `pytest -q <folder>`. Install what the repo's docs say in each worktree first. A folder a head no longer has, or one that holds no tests (pytest exits 4 or 5), has no run to compare, so say so and rely on the name and number check. A run that cannot start, such as from a missing dependency, is reported as "could not run" and why, never as a pass. For any other association, run nothing from the other PR or the merged tree: read the merged tree's copy of the folder (`git ls-tree <tree> <folder>/`, `git cat-file -p`) and say what you would have run.
 6. Where a resolution drops an edit, run the tests that cover it in instruction 3's worktree for that resolution, under the same association rule and local-only limit as instruction 5, and say whether they still pass.
 7. Order the findings: an edit that disappears with every test green comes first, and its fix is usually a test in this PR that would fail; a merged tree that fails where each head passes comes next.
 8. Remove every worktree you added.
@@ -1053,7 +1097,7 @@ Instructions:
 1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/testing.md`. Use these as your evaluation criteria.
 2. Run the diff command from Context. List every removed test file, test function or class, expected-value helper, and line that asserts. For each, write the property it checked in one sentence: which inputs, which expected outcome.
 3. For each property, look at the head for a test that still checks it: a rewritten version in the diff, a test elsewhere, or a check that runs at boot or import. Read the candidate and confirm it fails when the property breaks, for the same inputs. A narrower check is not the same property: fewer routes or rows, one caller where there were several, a made-up id where the old test used a real row, a field the new check lets default.
-4. Where a candidate's coverage is in doubt and a break is cheap, break the property in a scratch worktree and run only the candidate. Never edit the reviewed tree, which other agents are reading. Work in a scratch worktree: run `git stash create` and `mktemp -d` as separate commands, then `git worktree add --detach <folder> <the stash commit, or HEAD when it printed nothing>`, and `git worktree remove --force <folder>` when done. At most three breaks.
+4. Where a candidate's coverage is in doubt and a break is cheap, break the property in a scratch worktree and run only the candidate. Make them in a copy of the review checkout, never in the checkout itself. At most three breaks.
 5. For each property nothing checks any more, look for the change's stated reason in the PR body, the commit messages, and Context's Recorded decisions. A reason counts only when it covers this property; "the new tests replace the old ones" covers none. A property dropped for a reason whose replacement misses a case the reason claims to cover is a challenge to that reason: name the case.
 
 For each issue: removed test or assertion (file:line at the base) | the property it checked | where it is checked now, or "nowhere" | the stated reason, or "none" | an input that now passes unnoticed | the test that would catch it
@@ -1169,7 +1213,7 @@ Changed files:
 Instructions:
 1. Read `~/.agents/skills/prove-it-works/SKILL.md` and take its "Who the proof is for" as your stance: you are the reviewer who doubts the change.
 2. Run only what the rule you were given on running a PR's code allows. When it allows nothing, report which steps you would have run and why you did not.
-3. Check out the PR's head and its base in detached worktrees of your own: run `mktemp -d`, then `git worktree add --detach <that folder>/head <the PR's headRefOid>` and `git worktree add --detach <that folder>/base <Base ref from Context>` as separate commands, and remove both when done. Install what the repo's docs say. Run locally only: never reach a deployed environment, send real email or messages, or write to anything shared.
+3. Run the PR's head in the review checkout, and its base in a detached worktree of your own: run `mktemp -d`, then `git worktree add --detach <that folder>/base <Base ref from Context>` as a separate command, and remove it when done. Install what the repo's docs say.
 4. Run each verification step the description gives, exactly as written and in order, saving each one's output in your folder. Compare each result with what the step expects and with any output pasted under it. Output whose format the step could not print (other labels, other variable names, other addresses) came from somewhere else: report it.
 5. Then do what `prove-it-works` would do if you were the PR's author. Its claims are the rows of the design's Observable behaviour table, from the ticket, where there is one. Without one, list the behaviour the change adds and keeps from the ticket's Ideal state and approach and from the diff. Then run the PR's base and head side by side to find what else changes. Run each row you can as a reviewer could. This finds what the PR's own steps cannot: a behaviour no claim mentions, and a claim with no step. Where a step needs a browser, another machine or a deployed system, say which and what it would show.
 6. A step that fails because its text is wrong is a finding with the corrected step. A claim the run does not bear out is a finding with the output. A behaviour the run shows that no claim and no design row mentions is a finding: a bug to fix, or a design change for the author to record.
@@ -1263,10 +1307,11 @@ For each choice: a letter | the choice and where it is made | the problems it co
 
 ## Step 3.5: Merge each report as it lands
 
-Start on a report as soon as its agent finishes, while the others still run. When you have nothing
-to work on, end your turn with one short line and carry on when the next report arrives.
+Merge a report as soon as its file is saved, while the other agents still run. When you have nothing
+to work on, wait for the next one with Step 3's command. Your own runs follow the "Back up what you
+claim" line and the rule on running a PR's code, as every agent's do.
 
-**Keep a numbered list of findings** in a file in a folder from `mktemp -d`. Each finding gets its
+**Keep a numbered list of findings** in `findings.txt` in the reports folder. Each finding gets its
 own line as its report lands: a number, the agent, the edit it asks for, the tier the agent gave it
 or "none", and its outcome, which is a row, a merge into another line, or dropped with why. A
 paragraph that makes several points gets a line for each. A point the agent itself rejected gets no
