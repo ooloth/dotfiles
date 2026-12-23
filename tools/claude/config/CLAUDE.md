@@ -364,10 +364,11 @@ For ambiguous tasks, multi-step work, or risky changes — invoke `/discuss` bef
 
 **Invoke `/design` once for each approved approach that changes code**, before step 4, to produce
 the type story and test plan and to divide the work into slices. An approach that ships as several
-PRs gets one design per PR. Work that changes only documentation is the one exception. Do not judge
-whether the logic is "non-trivial enough" to deserve it — that judgment gets made too narrowly, and
-work that looks like plumbing still has a type story worth writing down before the first test. A
-code change the approved design does not cover gets a design of its own.
+PRs gets one design per PR. Work that changes only documentation is the one exception. Skills,
+standards and other agent instructions count as code here, not documentation. Do not judge whether
+the logic is "non-trivial enough" to deserve it — that judgment gets made too narrowly, and work
+that looks like plumbing still has a type story worth writing down before the first test. A code
+change the approved design does not cover gets a design of its own.
 
 **An instruction to act does not waive the design.** "Just make the change", "just do it", "let's do
 it" and every other approval approve the approach and end discussion of it. The work still gets
