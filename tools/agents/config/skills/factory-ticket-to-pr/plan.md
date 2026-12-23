@@ -53,8 +53,7 @@ Do not share one run's output with another.
 3. Whichever way the choice was made, spawn one subagent on Opus to attack it, because a scenario
    it misses goes unnoticed: find a scenario where the
    chosen approach breaks a binding property, or a risk no property covers, under the same evidence
-   rule. It also names, in one line, what it did not check. A real finding goes back into step 3 of
-   the reconciliation; "no evidence found" stands.
+   rule. A real finding goes back into step 3 of the reconciliation; "no evidence found" stands.
 4. Write the **Assumptions** as `discuss` Phase 4 asks. The strongest argument that lost tells you
    where to look for them.
 5. Settle the remaining open decisions under "Decisions nobody made".
@@ -93,9 +92,8 @@ Then reconcile their outputs yourself:
    concrete ways the property could break, and for each says what in the plan would stop it: a type
    that makes it impossible, an assertion that halts on it, a recorded signal that shows it, or a
    test that fails on it. A break nothing in the plan stops is a finding, under the same evidence
-   rule as the approach's attack. It also names, in one line, what it did not check. A real finding
-   goes back into step 4 as whichever of a type, an assertion, a signal or a test fits it best; "no
-   evidence found" stands.
+   rule as the approach's attack. A real finding goes back into step 4 as whichever of a type, an
+   assertion, a signal or a test fits it best; "no evidence found" stands.
 
 If design has to stop, the approach comment stays on the ticket and the stop comment follows it.
 
@@ -109,10 +107,8 @@ property numbering.
 
 Write the approach comment as the `discuss` skill's Phase 4 describes its ticket comment, and the
 design comment as the `design` skill's Phase 7 describes its ticket comment, adding only the
-`Decided without you` section below. Fill each comment's `Reviewed before the code` section from the
-subagent that attacked that plan in step 2 or 3, saying what that attack looked at, and start no
-other reviewer for it. In the design comment it comes just before `Decided without you`. Apart from
-the `Reviewed before the code` section, evidence and reasoning stay in this session; the comments
+`Decided without you` section below. The attacks in steps 2 and 3 take the place of the reviewers
+those phases start, so start neither. Evidence and reasoning stay in this session; the comments
 carry only the decision.
 
 When you took a decision a triage test held for, the comment that records it has a `## Decided

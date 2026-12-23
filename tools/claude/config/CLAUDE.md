@@ -407,8 +407,7 @@ alternative nobody weighed, the gap is raised with the user before drafting and 
 the drafter.
 
 The comment is a public side effect, so its draft is shown to the user and posted only once they
-approve that wording. When the work is not on a ticket, none of this is written anywhere, except
-what a review of the approach and the design changed, which goes in the first commit's message.
+approve that wording. When the work is not on a ticket, none of this is written anywhere.
 
 **Record found work as a task, and keep its open questions inside it.** When a discussion
 surfaces something to do, such as a bug, a slowdown, a feature or maintenance, recommend a task on

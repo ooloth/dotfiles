@@ -13,8 +13,8 @@ model: opus
 ## Your task
 
 This is a design skill. Do not make side-effecting changes: no edits, writes, mutating shell
-commands, commits, or ticket creation. Files in a folder from `mktemp -d` are fine. Read-only
-exploration is allowed.
+commands, commits, or ticket creation. Scratch files in a folder from `mktemp -d` are fine.
+Read-only exploration is allowed.
 
 ### Phase 1: Understand the Scope
 
@@ -387,14 +387,20 @@ types. Ask what each holds. Each answer it gets wrong or cannot give marks a nam
 the design uses it. Tell the user in the session whether the check renamed anything, renamed
 nothing, or could not run and why.
 
-**Have the design reviewed before you present it.** Read "Have the approach reviewed before you
-present it" in `<skill-base-dir>/../discuss/SKILL.md` and do the same for the design, starting the
-reviewer in the same message as the name check so the two waits overlap. When there are no names to
-check, start the reviewer alone. The reviewer does what
-`<skill-base-dir>/review-design.md` says. Its prompt needs no mark on the draft's path, because it
-writes no list first. Its folder holds `ticket.md`, which includes the approved approach, and
-`design.md`. A finding that the approach itself is wrong goes to the user as the first open
-decision, because they have already approved it.
+**Have the design reviewed before you present it.** In a new folder from `mktemp -d`, write
+`design.md`, the design as you would present it, open decisions included, and `ticket.md`: the
+ticket and its parent with every comment, then the user's answers from this session, in their words.
+When no ticket holds the approved approach, add the approach as the user approved it. In the same
+message as the name check, so the two waits overlap, start one fresh subagent on Opus with the Agent
+tool. Its prompt says only to do what `<skill-base-dir>/../review-design/SKILL.md` says, then gives
+the paths of `ticket.md`, the code and `design.md`. It gets the design from the start, because the
+design is what it judges.
+
+Then read "Have the approach reviewed before you present it" in
+`<skill-base-dir>/../discuss/SKILL.md` and do the same with its report: settle each finding, decide
+whether the review counts, which here takes only the `Not checked:` line, and review once more only
+when a different option wins. A finding that the approach itself is wrong goes to the user ahead of
+every other open decision, because they have already approved it.
 
 Present the design, written the same way in the terminal and in the ticket comment, so a reader
 sees how the change fits together to solve the problem:
@@ -442,9 +448,8 @@ sees how the change fits together to solve the problem:
    after the change; and how the range was derived, from the baseline's spread and the estimate
    behind the change. Where the signal ships with the change behind a flag, the subsection names
    the query and how many runs the baseline will take, and the baseline and range are added to the
-   ticket before the flag turns on. When the work is not on a ticket, this subsection is the one
-   part of the design recorded, in the PR's description. `merge-and-verify` measures the change
-   against it.
+   ticket before the flag turns on. When the work is not on a ticket, this subsection goes where the
+   end of this phase says. `merge-and-verify` measures the change against it.
 6. `## Tests 🧪`: open with one sentence on what neither the types nor the assertions cover, which is
    why these need tests. Then a table with columns `Expectation` (one claim per row), `Property` and
    `Technique`, and after it one line per technique used, saying why it fits the behaviour it tests.
@@ -458,21 +463,21 @@ sees how the change fits together to solve the problem:
 9. `## Deferred ⏳`, only when the design found something worth doing that this work does not do,
    such as a bug found on the way: what it is, the evidence for it, and why it falls outside this
    work.
-10. `## Reviewed before the code 🔎`: as the `discuss` skill describes it, for the design.
 
 Write for someone who wants to see how the change fits together to solve the problem, so they can
 read the diff with that picture in mind. The story is the change itself: how input becomes outcome,
-and what can no longer go wrong. The tests and tooling around it are not the story. Apart from the
-`Reviewed before the code` section, everything you did to work the design out stays in this session.
-Say each thing once, plainly, and stop when the picture is clear. Every section answers why, not
-only what: why this progression beat the others, why each assertion can't be a type, why each
-behaviour needs a test, and why that technique. A reader shown only the conclusions can't check the
-decision. The opening paragraph says how the pieces fit, not what each file changes. A Technique
-cell names the technique and nothing else, and the reasons under the table say why it fits the
-behaviour, never how a test is set up. A section with nothing to say is one line saying so, so the
-design's length follows the size of the change. Nothing appears outside the sections above.
+and what can no longer go wrong. The tests and tooling around it are not the story. Everything you
+did to work the design out stays in this session. Say each thing once, plainly, and stop when the
+picture is clear. Every section answers why, not only what: why this progression beat the others,
+why each assertion can't be a type, why each behaviour needs a test, and why that technique. A
+reader shown only the conclusions can't check the decision. The opening paragraph says how the
+pieces fit, not what each file changes. A Technique cell names the technique and nothing else, and
+the reasons under the table say why it fits the behaviour, never how a test is set up. A section
+with nothing to say is one line saying so, so the design's length follows the size of the change.
+Nothing appears outside the sections above.
 
-In the terminal, follow it with `## Open decisions ❓`: naming or structural choices the user should
+In the terminal, follow it with `## What the review changed 🔎`, as the `discuss` skill describes it,
+then `## Open decisions ❓`: naming or structural choices the user should
 weigh in on before implementation, including any mechanism Phase 5 found this slice does not own.
 Then ask for explicit approval, offering to post the design above as the ticket comment when the
 work is on a ticket.
@@ -482,12 +487,13 @@ the type story and/or test plan, re-present the full artifact, and stop again. D
 until the user gives explicit approval.
 
 When the work is on a ticket (GitHub Issue, Linear, Jira, etc.), the comment is the design above
-without the approach's rows of the property table, the open decisions and the approval request. An
+without the approach's rows of the property table, what the review changed, the open decisions and
+the approval request. An
 open decision settled during design goes in the section it affects, with its reason. Offer to post
 it, then post it once the user approves. If answers to the open decisions change the text, show the
 changed text and offer to post that instead. When the work is not on a ticket, no comment is
 written, and the Expected effect subsection and the opening paragraph's cost estimate go in the PR's
-description, or in the commit message where the repo lands work by merge. The `Reviewed before the
-code` section goes in the first commit's message. On a ticket or off one, a settled decision that
-something else will be built on also goes through the project's decision process, as the global
-`CLAUDE.md` says. Then proceed with the first slice.
+description, or in the commit message where the repo lands work by merge. On a
+ticket or off one, a settled decision that something else will be built on also goes through the
+project's decision process, as the global `CLAUDE.md` says.
+Then proceed with the first slice.
