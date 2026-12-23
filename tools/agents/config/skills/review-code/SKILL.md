@@ -355,9 +355,10 @@ because Step 4 reports both.
 
 Pass each agent:
 
-- The synthesized intent block from Step 2. Agent 2 gets it without its Approach and Key outcomes
-  lines, plus the path of a file in a new `mktemp -d` directory that holds the whole block, which
-  it reads only once its properties and options are written
+- The synthesized intent block from Step 2. Agent 2 gets only its Problem and Base ref lines at
+  first. Once it replies with the path of its saved lists, check that the file exists and send it
+  the whole block with `SendMessage`, as its section below shows. That first reply does not count
+  as finishing
 - The list of changed/reviewable files
 - Nothing from the earlier reviews fetched in Step 1, not even that they exist, except the CI dry
   run the intent block carries
@@ -466,7 +467,7 @@ Question: Does the stated problem name the real need, is this approach right for
 **Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence. End with the approach section described below.**
 
 Context:
-[insert synthesized intent block, without its Approach and Key outcomes lines]
+[insert only the Problem and Base ref lines of the synthesized intent block]
 
 Changed files:
 [insert file list]
@@ -474,12 +475,22 @@ Changed files:
 Instructions:
 1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/code-readability.md` and `~/.agents/standards/code-structure.md`, from `~/.agents/standards/deployment.md` only the two Shoulds headed "A large change ships as thin vertical slices" and "A change couples independent designs only when separating them would gain nothing", and from `~/.agents/standards/decision-making.md` only the three Musts whose headings start "Every step between a decision and the problem it serves is named", "The properties a decision is scored against are derived from what the system does" and "Every property belongs to one of three categories". Use these standards as your evaluation criteria.
 2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/, style guides) — CLAUDE.md is already loaded. Use them to inform your review.
-3. Before reading the diff, check the Problem and write down what a solution needs:
+3. Check the Problem and work out what a solution needs, reading only the code and docs as they are at the Base ref. Read no later commit, ticket or PR yet:
    - The Problem line is the author's framing. Read the code and docs it describes, at the Base ref, and check its premise: is the thing it calls broken or missing actually so, and is it the cause or only a symptom?
-   - List the properties a solution must have, derived from what the system does, each marked safety, performance or experience. Keep only the properties that bind. Your Context leaves out the change's own Approach and Key outcomes lines, so that your bar comes from what the system does rather than from the change's account of itself. Where another line of Context, such as Recorded decisions, describes the change's approach, derive the property from the system anyway.
+   - List the properties a solution must have, derived from what the system does, each marked safety, performance or experience. Keep only the properties that bind. Your Context leaves out the change's account of itself, so that your bar comes from what the system does.
    - For each property, trace the harm of a miss to where it ends: who is finally affected, how often, how they would find out, and what it takes to put right. Read it from what the system does. A silent harm runs for longer, which makes a bad one worse, but being silent does not make a small one large. This says how much standing machinery the property justifies, meaning the code, concepts and rules a maintainer lives with afterwards. It can justify a lot: where a miss does serious damage, spreads or can't be undone, the design that prevents it is the right one however large it is.
-   - List the options a competent engineer would weigh for this problem, the PR's own included, also before reading the diff. An option earns a place only if such an engineer could have chosen it. Include no change as an option when leaving the code as it is could beat every fix. Always include the option of no longer doing the thing that fails, in the cases where it fails, when the system could. Do not add a weak option to fill the list.
-4. Read the Approach and Key outcomes lines in [path of the file holding the full intent block], then run the diff command from Context to read what changed. Add any property those lines name that binds and is missing from your list, marked as taken from the change.
+   - List the options a competent engineer would weigh for this problem. An option earns a place only if such an engineer could have chosen it. Include no change as an option when leaving the code as it is could beat every fix. Always include the option of no longer doing the thing that fails, in the cases where it fails, when the system could. Do not add a weak option to fill the list.
+   - Save the properties and options to a file in a folder from `mktemp -d`, reply with only that file's path, and stop. The rest of your instructions come in the next message.
+```
+
+Its second message, sent once that file exists:
+
+```
+Context:
+[insert synthesized intent block]
+
+Instructions, continued:
+4. Leave your saved file as it is. Run the diff command from Context to read what changed. Add the PR's own option to your list if it is missing, and any property Context names that binds and is missing, marked as taken from the change.
 5. Read the unchanged files the diff calls or imports, to see existing patterns and available utilities.
 
 Approach check — ask this first:
