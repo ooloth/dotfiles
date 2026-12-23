@@ -11,15 +11,17 @@ model: opus
 
 Identify what to review and the exact diff command to pass agents.
 
-| Argument                      | File list                                       | Diff command                             |
-| ----------------------------- | ----------------------------------------------- | ---------------------------------------- |
-| PR number or URL              | `gh pr diff <n> -R <owner>/<repo> --name-only` | `gh pr diff <n> -R <owner>/<repo>`       |
-| Branch name                   | `git diff <branch>...HEAD --name-only`          | `git diff <branch>...HEAD`               |
-| Commits (hashes or a range)   | `git diff <oldest>^ <newest> --name-only`, or `git show --name-only --format= <hash> <hash> … \| sort -u` when the commits are not consecutive | `git diff <oldest>^ <newest>`, or `git show <hash> <hash> …` when the commits are not consecutive |
-| File path(s)                  | use provided paths                              | `git diff HEAD -- <files>`               |
-| None, on feature branch       | `git diff main...HEAD --name-only`              | `git diff main...HEAD`                   |
-| None, on main, staged         | `git diff --staged --name-only`                 | `git diff --staged`                      |
-| None, on main, nothing staged | —                                               | ask: "What would you like me to review?" |
+| Argument                      | What is reviewed                                              |
+| ----------------------------- | ------------------------------------------------------------- |
+| PR number or URL              | The PR at its current head                                    |
+| Branch name                   | That branch's commits since it left the default branch        |
+| Commits (hashes or a range)   | Those commits                                                 |
+| File path(s)                  | Those files' uncommitted changes, staged or not, or untracked |
+| None, on feature branch       | The current branch's commits                                  |
+| None, on main, staged         | The staged changes                                            |
+| None, on main, nothing staged | Nothing yet: ask "What would you like me to review?"          |
+
+The end of this step gives the one diff command every scope uses.
 
 Everything the argument names is one scope, however many commits, PRs or files it lists. An
 argument such as "these commits, each against its own parent" says what each commit's base is; it
@@ -32,14 +34,11 @@ finding that reaches a PR is reported in that PR's review too. Every PR's `base_
 Step 1 passes `--land-on <branch>`, naming the branch the bottom PR targets, because a PR based on
 another PR's branch otherwise never sees what changed where the stack lands.
 
-**When GitHub refuses a PR's diff, read it from git.** For a PR that changes more than 300 files,
-`gh pr diff` fails with `HTTP 406` and `PullRequest.diff too_large`, even though the browser still
-shows the diff. In a local clone of the repository, or one made in a `mktemp -d` directory, run
-`git fetch origin <headRefOid>` and use `git diff -M --name-status <merge base> <headRefOid>` as
-the file list and `git diff -M <merge base> <headRefOid>` as the diff command, with the merge base
-found below. Both commands read commits by hash, so they never change the clone's branch. `-M`
-shows a moved file as a rename, so a PR that mostly moves files reads as renames, not as whole files
-deleted and added. The same holds for any other PR this skill reads with `gh pr diff`.
+**When GitHub refuses another PR's diff, read it from git.** For a PR that changes more than 300
+files, `gh pr diff` fails with `HTTP 406` and `PullRequest.diff too_large`, even though the browser
+still shows the diff. Run `git fetch origin <its head>` and use `git diff -M <merge base> <its
+head>`, with that PR's merge base found as below. `-M` shows a moved file as a rename, not as a
+whole file deleted and added.
 
 Substitute the actual base ref (main, master, trunk) where needed. Detect the current branch with
 `git symbolic-ref --short HEAD`. Every `gh` command in this skill names its repository with `-R` (or
@@ -140,10 +139,15 @@ association with the repository, which Agent 16 needs before running any of its 
 means none, 1 means some, and 2 means it could not tell, which is never read as none. Exit 1 also
 starts Agent 16.
 
-The base ref for every other scope: `git merge-base <branch> HEAD` for a branch or for no
-argument on a feature branch (with the base branch as `<branch>`), `<oldest>^` for consecutive
-commits, each commit's own parent for commits that are not consecutive, and `HEAD` for file paths
-or staged changes.
+The Base ref for every other scope: `git merge-base origin/<default> <Reviewed head>` for a branch,
+`git merge-base A B` for a range `A..B`, `<oldest>^` for consecutive commits, each commit's own
+parent for commits that are not consecutive, and the commit `git rev-parse HEAD` prints for file
+paths and staged changes. Run `git fetch origin` first, because a local default branch can be
+behind.
+
+When `git log --merges --oneline A..B --not origin/<default>` prints a commit, review the range as
+commits that are not consecutive: `git show --remerge-diff` on the hashes from `git rev-list
+--reverse A..B --not origin/<default>`.
 
 **The Reviewed head is the commit every run uses,** in every scope: `headRefOid` for a PR, fetched
 with `git fetch origin <headRefOid>`, and the newest commit of the change under review for a branch
@@ -152,24 +156,28 @@ It holds staged, unstaged and untracked files, leaves ignored ones out, and chan
 checkout nor its index:
 
 ```bash
-d=$(mktemp -d) && cp "$(git rev-parse --git-path index)" "$d/index" && GIT_INDEX_FILE="$d/index" git add -A && git commit-tree -p HEAD -m "review snapshot" "$(GIT_INDEX_FILE="$d/index" git write-tree)"
+d=$(mktemp -d) && cp -p "$(git rev-parse --git-path index)" "$d/index" && GIT_INDEX_FILE="$d/index" git add -A && git commit-tree -p HEAD -m "review snapshot" "$(GIT_INDEX_FILE="$d/index" git write-tree)"
 ```
 
 For staged changes, leave out `GIT_INDEX_FILE="$d/index" git add -A &&`, so the snapshot holds only
 what is staged and an unstaged fix can't hide a bug in it.
 
 **Make one review checkout at the Reviewed head, in every scope:** run `mktemp -d`, then `git
-worktree add --detach <that folder>/head <Reviewed head>` as a separate command. Another session can
-change the user's own checkout while the agents read it. Every agent reads files, runs the diff
-command and runs the code in the review checkout, and the Diff command line names it with `git -C
-<path>`. Build it once, while the rest of Steps 1 and 2 runs, with the install, build and test
-commands the repo's docs give, so that no agent builds from nothing. Skip the build when no code
-changed, when the rule on running a PR's code allows nothing, or when Step 1a applies. Remove the
-checkout when the review ends.
+worktree add --detach <that folder>/head <Reviewed head>` as a separate command. With no clone of
+the repository, make one in a `mktemp -d` folder first. Another session can change the user's own
+checkout while the agents read it. Every agent reads files, runs the diff command and runs the code
+in the review checkout, and the Diff command line names it with `git -C <path>`. Build it once,
+while the rest of Steps 1 and 2 runs, with the install, build and test commands the repo's docs
+give, so that no agent builds from nothing. Skip the build when no code changed, when the rule on
+running a PR's code allows nothing, or when Step 1a applies. When the review ends, remove it with
+`git worktree remove --force`, because a build can leave files behind.
 
-For file paths and staged changes, resolve `HEAD` to its commit first and use that as the Base ref,
-and make the diff command `git -C <path> diff <Base ref> <Reviewed head> -- <files>`. The review
-checkout's own `HEAD` already holds the changes, so a diff against it is empty.
+**In every scope, the diff command agents get is `git -C <review checkout> diff -M <Base ref>
+<Reviewed head>`,** with `-- <files>` for file paths, relative to the repository's root, and the
+file list is the same command with `--name-only`. Never give agents `gh pr diff`, which follows the
+PR when it moves, or a diff against `HEAD`, which in the review checkout already holds the changes.
+Commits that are not consecutive are the exception: they keep `git show <hash> <hash> …`. Say so
+when a named file has no changes or is ignored.
 
 Output the reviewable file list, diff command, base ref and Reviewed head before proceeding. When
 the skip rules leave nothing because every changed file is a lockfile or package manifest, say so
@@ -292,7 +300,7 @@ Build a context block that every agent receives. Gather from these sources in pr
    decisions.
 4. **Commit messages** — for PR scope, from `gh pr view <n> -R <owner>/<repo> --json commits`
    (each commit's `messageHeadline` and `messageBody`), since nothing checks out the PR; otherwise
-   `git log <base>...HEAD --format="%s%n%b"`
+   `git log <Base ref>..<Reviewed head> --format="%s%n%b"`
 5. **The diff itself** — read for intent when other sources are thin
 6. **The change's dry-run output**: when CI posted what the change will do to running systems,
    such as a Terraform or OpenTofu plan, a Spacelift or Atlantis comment, a migration dry run or a
@@ -435,13 +443,13 @@ Pass each agent:
   branch runs or whether a value can be missing, rests on a run. A claim about a library's source, a
   default, a signature, a file or unused code can rest on reading it. A type, comment or doc that
   says something can happen is a claim to check, not evidence. Put the command and the output that
-  shows it in the finding; they don't count toward a limit of one or two lines. To run anything, use
-  the review checkout, already built unless Context says why not, and edit nothing there. To edit,
-  such as to break a test, copy it first with `w=$(mktemp -d) && cp -cRp <review checkout>
-  "$w/copy"` (`cp -Rp` outside macOS), run no git command that writes in the copy, and remove it
-  when done. Make a worktree of the Base ref only when a claim needs both versions. Run locally
-  only: never reach a deployed environment, send real email or messages, or write to anything
-  shared. Where you can't check a claim, write `not run:` and why."
+  shows it in the finding; they don't count toward a limit of one or two lines. To read or run
+  anything, use the review checkout, already built unless Context says why not, and edit nothing
+  there. To edit, such as to break a test, copy it first with `w=$(mktemp -d) && cp -cRp <review
+  checkout> "$w/copy"` (`cp -Rp` outside macOS), run no git command that writes in the copy, and
+  remove it when done. Make a worktree of the Base ref only when a claim needs both versions. Run
+  locally only: never reach a deployed environment, send real email or messages, or write to
+  anything shared. Where you can't check a claim, write `not run:` and why."
 - The **save line**, with a path of this agent's own: "Save your whole report to `<path>` as your
   last act, with `END OF REPORT` as its last line, and reply with only that path. The session asks
   for this file, so save it even if you were told not to write report files. Read nothing else in
@@ -474,7 +482,7 @@ with this command, where `<read>` is how many saved files you have already dealt
 included:
 
 ```bash
-for i in $(seq 45); do [ "$(grep -rl 'END OF REPORT' <folder> --include='*.md' | wc -l)" -gt <read> ] && break; sleep 2; done; grep -rl 'END OF REPORT' <folder> --include='*.md'
+for i in $(seq 45); do [ "$(grep -rlxE '[^[:alnum:]]*END OF REPORT[^[:alnum:]]*' <folder> --include='*.md' | wc -l)" -gt <read> ] && break; sleep 2; done; grep -rlxE '[^[:alnum:]]*END OF REPORT[^[:alnum:]]*' <folder> --include='*.md'
 ```
 
 Then do what each agent's state calls for:
@@ -483,7 +491,8 @@ Then do what each agent's state calls for:
   else.
 - **A final report is saved:** merge it, as Step 3.5 says.
 - **It finished, with its report only in its reply:** save the reply to its path, with
-  `END OF REPORT` as the last line, then merge it.
+  `END OF REPORT` as the last line, then merge it. Do the same for a finished report saved without
+  that line.
 - **It finished with neither, or errored:** start it again once, with the same prompt and model.
   After a second failure, count it as not finished.
 - **It is still running 25 minutes after the first agent started:** stop it, and count it as not
@@ -1855,6 +1864,10 @@ On any answer other than "skip":
     uv run <skill-base-dir>/scripts/compare_heads.py <pr-number> --repo <owner>/<repo> --old-base <saved baseRefOid> --old-head <saved headRefOid>
     ```
 
+    On exit 1 or 0, move the review checkout first, with `git fetch origin <new head>`, then `git -C
+    <path> checkout --force --detach <new head>`, and build it again. Make the new head the Reviewed
+    head, and find the merge base again.
+
     - **Exit 2 (the script could not tell):** discard this review and run it again from Step 1 on
       the new head, with every standing agent that applies (Agents 3, 8, 10 and 11 apply unless
       every file in the full PR diff is Markdown, Agent 14 applies when the full PR
@@ -1863,24 +1876,19 @@ On any answer other than "skip":
       assertion, Agents 18 and 21 when it adds or changes prose, Agent 19 when it removes prose,
       Agent 20 for every PR, and Agent 22) and any added ones over the whole PR diff, as Step 3
       always does.
-    - **Exit 1 (the PR's own changes differ):** move the review checkout to the new head first, with
-      `git checkout --detach`. Then run Steps 2 to 4 again on the new head with every
+    - **Exit 1 (the PR's own changes differ):** run Steps 2 to 4 again on the new head with every
       standing agent that applies (Agents 3, 8, 10 and 11 apply unless every file in the full PR
-      diff is Markdown, Agent 14 applies when the full PR diff touches an agent
-      instruction file, Agent 15 when Step 3 says it runs, Agent 16 when
-      `overlapping_prs.py` exits 1, Agent 17 when the full PR diff removes a test or an assertion,
-      Agents 18 and 21 when it adds or changes prose, Agent 19 when it removes prose, Agent 20 for
-      every PR, and Agent 22) and any added ones. Give them the
-      lines the script printed as
-      the change to review, and the full PR diff for context. As Step 3 says, they get nothing
-      from the drafted findings; in Step 3.5, drop any new finding that repeats a drafted one.
-      Then do everything the next item lists as well.
+      diff is Markdown, Agent 14 applies when the full PR diff touches an agent instruction file,
+      Agent 15 when Step 3 says it runs, Agent 16 when `overlapping_prs.py` exits 1, Agent 17 when
+      the full PR diff removes a test or an assertion, Agents 18 and 21 when it adds or changes
+      prose, Agent 19 when it removes prose, Agent 20 for every PR, and Agent 22) and any added
+      ones. Give them the lines the script printed as the change to review, and the full PR diff for
+      context. As Step 3 says, they get nothing from the drafted findings; in Step 3.5, drop any new
+      finding that repeats a drafted one. Then do everything the next item lists as well.
     - **Exit 0 (the PR's own changes are identical):** keep the drafted findings, and at the new
       head:
       - re-check every finding whose evidence cites a file the script shows as changed, in the PR's
-        diff or outside it. Read each such file at the new head in a scratch worktree (`git fetch
-        origin <new-head>`, then `mktemp -d`, then `git worktree add --detach <that folder>/wt
-        <new-head>` as a separate command, and remove the worktree when done), and run again there
+        diff or outside it. Read each such file in the moved review checkout, and run again there
         each claim about how the code behaves, as the "Back up what you claim" line in Step 3 says.
         Keep, correct or strike each finding, and say which;
       - unless the script lists no files outside the PR's diff, launch one agent shaped like an
