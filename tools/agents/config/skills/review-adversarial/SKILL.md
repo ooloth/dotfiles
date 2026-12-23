@@ -24,9 +24,11 @@ diffs to set aside. The diff command is `git diff <base> <head>`.
 
 Make a review root with `mktemp -d` inside the scratchpad. Save into `<root>/sources/` the ticket
 body and every comment (through `use-jira` or `use-gh`), the decision records the ticket names, and
-the invariants docs for the paths the diff touches. Use each record as it stands at the head
-commit. Copy them as they are, with no summary, leaving out only each `Reviewed before the code`
-section, because a reviewer handed an earlier verdict tends to confirm it. The PR description is the
+the invariants docs for the paths the diff touches. Use each record as it stands at the head commit.
+Copy them as they are, with no summary. The exception is a comment that argues for an approach or a
+design: save it to `<root>/author/` instead, and copy only the properties and requirements it sets
+into `sources/`, word for word. No reviewer is told about `<root>/author/`, because a reviewer that
+knows why a choice was made tends to excuse it. You read it in step 6. The PR description is the
 author's framing, not a source. Never write an intent block: reviewers given the author's summary
 judge the code against the summary.
 
@@ -58,7 +60,8 @@ prompt contains:
 - **Rules:** edit only inside its worktree; no commits, pushes or posts; no real external
   endpoints; no subagents. Prefix every command with `timeout`, run test runners in single-run mode
   (`vitest run`, never watch), never run the whole suite, and never start a server.
-- **Where to read:** the paths under `<root>/sources/` and the diff command.
+- **Where to read:** the paths under `<root>/sources/` and the diff command. The reviewer reads the
+  ticket only there, never from the tracker.
 - **About the tests:** "The tests in the diff were written by the author. Treat them as the
   author's claims, not as evidence."
 - **The question.**

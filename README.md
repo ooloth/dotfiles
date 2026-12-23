@@ -117,9 +117,8 @@ measured effect met its range. Slack messages go only where
 [wrap-up-codebase](./tools/agents/config/skills/wrap-up-codebase/SKILL.md) finds everything in the
 repo that a change made untrue or that would mislead the next agent, and sorts each finding into a
 fix, a question for me or a dismissal. A cold reader given only the repo path orients itself from
-the entry points and reports whatever confused it or looked stale. It runs once before a draft PR
-opens, or before the merge that lands a branch in a repo like this one, so its fixes merge with the
-code, and on a default branch once per session before asking for the last commit signal.
+the entry points and reports whatever confused it or looked stale. It runs before the change
+lands, so its fixes land with it.
 [wrap-up-backlog](./tools/agents/config/skills/wrap-up-backlog/SKILL.md) does the same for the
 tracker's open tickets, and merge-and-verify runs it once its report is posted. Neither
 changes anything itself: whoever runs it acts on the list.

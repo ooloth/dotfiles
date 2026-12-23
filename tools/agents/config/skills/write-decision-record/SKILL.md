@@ -1,6 +1,6 @@
 ---
 name: write-decision-record
-description: Template, voice rules and a check for writing or revising a decision record (an ADR) in any repo's `docs/decisions/`, `docs/adrs/` or equivalent folder. Use it for every new record and every edit to an existing one, after `uphold-standards` has loaded `decision-making.md`. The record states one decision, what it closes and what reopening it would cost, worded so it stays true while the code that carries it out is renamed, moved or resized.
+description: Template, voice rules and review questions for writing or revising a decision record (an ADR) in any repo's `docs/decisions/`, `docs/adrs/` or equivalent folder. Use it for every new record and every edit to an existing one, after `uphold-standards` has loaded `decision-making.md`. The record states one decision, what it closes and what reopening it would cost, worded so it stays true while the code that carries it out is renamed, moved or resized.
 allowed-tools: [Bash, Read, Write, Glob, Grep]
 ---
 
@@ -20,17 +20,17 @@ while the decision still holds. The reasoning that produced the decision follows
    person decide the title one way and this sentence the other way? If so, it is a second
    decision. Triage it with the three tests at the top of `decision-making.md`: one that holds any
    test gets its own record, and one that holds none is recorded in the commit message, with why
-   each test fails.
+   each test fails. In an addendum, a choice that changes the terms of the record's decision is not
+   a second decision while that decision still stands. One that reverses it goes in a new record
+   that supersedes this one.
 3. **Write What this closes and Rejected before Why.** Writing the costs first keeps Why from
    becoming a case for a choice already made.
-4. Draft the record from the template, in a file in a folder from `mktemp -d` when it needs
-   approval before it lands, or in place when the approved design already shows its wording.
-5. **Run the check** and fix everything it prints, running it again until it exits 0:
-   `uv run <this skill's folder>/scripts/check_decision_record.py <record.md> --repo <repo>`.
-   Exit 1 lists what to fix. Exit 2 means a check could not run, which is never a pass. `--repo`
-   is the repo whose code the record governs; it may be left out when the record is already in it.
-6. Read the record once more against the voice rules: the check catches names of code, not every
-   fact that can change.
+4. Draft a new record from the template, and an edit in the shape the record already has, unless
+   the edit is there to move the record into the template. Draft in a file in a folder from
+   `mktemp -d` when the wording needs approval before it lands, or in place when the approved design
+   already shows it.
+5. **Examine the draft** as **Examining a record** below says, and fix each question answered no.
+6. Read what you wrote once more against the voice rules, which cover more than the questions do.
 
 ## Template
 
@@ -56,8 +56,23 @@ reopening each would take. Say which direction is cheap to reverse and which is 
 **Revisit when** <an observable condition, never a date>.
 ```
 
-The check requires these sections, in this order, and no others. A note that fits none of them,
-such as a list of costs, belongs in What this closes.
+A new record has these sections, in this order, and no others, and a later addendum goes after them.
+A note that fits none of them, such as a list of costs, belongs in What this closes.
+
+## Examining a record
+
+Ask these of a new record as a whole, and of an edited one only about the words the edit added,
+changed or removed. Each no is a problem, reported with its sentence:
+
+1. Would each sentence still be true after the code that carries the decision out was renamed,
+   resized or moved, and after any ticket or phase it names was finished?
+2. Is each choice it makes part of the decision in the title, by the bundle test in step 2?
+3. Does it say what the decision closes, and what concrete work reopening each closed option would
+   take? Ask an edit this only when it changes what is decided, removes part of the answer, or moves
+   the record into the template.
+4. Does it name at least one rejected option, what would reverse each rejection, and what would
+   reopen the decision? Ask an edit this only when it removes part of the answer or moves the record
+   into the template.
 
 ## Voice rules
 
@@ -91,7 +106,7 @@ repo's wrap width. No em dashes, metaphors or closing flourishes.
 
 ## Example (illustrative)
 
-Before. The check refuses it for a path and a table name, and the bundle test finds other
+Before. Question 1 refuses it for a path and a table name, and the bundle test finds other
 decisions bundled into it: the access library, the change log and the migration scheme.
 
 > **Decision.** Invoices live in one SQLite file on the host, opened only by `billing/db.py`

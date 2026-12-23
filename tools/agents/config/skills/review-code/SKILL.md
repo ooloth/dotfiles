@@ -364,9 +364,10 @@ because Step 4 reports both.
 
 Pass each agent:
 
-- The synthesized intent block from Step 2. Agent 2 gets it without its Approach and Key outcomes
-  lines, plus the path of a file in a new `mktemp -d` directory that holds the whole block, which
-  it reads only once its properties and options are written
+- The synthesized intent block from Step 2. Agent 2 gets only its Problem and Base ref lines at
+  first. Once it replies with the path of its saved lists, check that the file exists and send it
+  the whole block with `SendMessage`, as its section below shows. That first reply does not count
+  as finishing
 - The list of changed/reviewable files
 - Nothing from the earlier reviews fetched in Step 1, not even that they exist, except the CI dry
   run the intent block carries
@@ -490,7 +491,7 @@ Question: Does the stated problem name the real need, is this approach right for
 **Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence. End with the approach section described below.**
 
 Context:
-[insert synthesized intent block, without its Approach and Key outcomes lines]
+[insert only the Problem and Base ref lines of the synthesized intent block]
 
 Changed files:
 [insert file list]
@@ -498,12 +499,22 @@ Changed files:
 Instructions:
 1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/code-readability.md` and `~/.agents/standards/code-structure.md`, from `~/.agents/standards/deployment.md` only the two Shoulds headed "A large change ships as thin vertical slices" and "A change couples independent designs only when separating them would gain nothing", and from `~/.agents/standards/decision-making.md` only the three Musts whose headings start "Every step between a decision and the problem it serves is named", "The properties a decision is scored against are derived from what the system does" and "Every property belongs to one of three categories". Use these standards as your evaluation criteria.
 2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/, style guides) — CLAUDE.md is already loaded. Use them to inform your review.
-3. Before reading the diff, check the Problem and write down what a solution needs:
+3. Check the Problem and work out what a solution needs, reading only the code and docs as they are at the Base ref. Read no later commit, ticket or PR yet:
    - The Problem line is the author's framing. Read the code and docs it describes, at the Base ref, and check its premise: is the thing it calls broken or missing actually so, and is it the cause or only a symptom?
-   - List the properties a solution must have, derived from what the system does, each marked safety, performance or experience. Keep only the properties that bind. Your Context leaves out the change's own Approach and Key outcomes lines, so that your bar comes from what the system does rather than from the change's account of itself. Where another line of Context, such as Recorded decisions, describes the change's approach, derive the property from the system anyway.
+   - List the properties a solution must have, derived from what the system does, each marked safety, performance or experience. Keep only the properties that bind. Your Context leaves out the change's account of itself, so that your bar comes from what the system does.
    - For each property, trace the harm of a miss to where it ends: who is finally affected, how often, how they would find out, and what it takes to put right. Read it from what the system does. A silent harm runs for longer, which makes a bad one worse, but being silent does not make a small one large. This says how much standing machinery the property justifies, meaning the code, concepts and rules a maintainer lives with afterwards. It can justify a lot: where a miss does serious damage, spreads or can't be undone, the design that prevents it is the right one however large it is.
-   - List the options a competent engineer would weigh for this problem, the PR's own included, also before reading the diff. An option earns a place only if such an engineer could have chosen it. Include no change as an option when leaving the code as it is could beat every fix. Always include the option of no longer doing the thing that fails, in the cases where it fails, when the system could. Do not add a weak option to fill the list.
-4. Read the Approach and Key outcomes lines in [path of the file holding the full intent block], then run the diff command from Context to read what changed. Add any property those lines name that binds and is missing from your list, marked as taken from the change.
+   - List the options a competent engineer would weigh for this problem. An option earns a place only if such an engineer could have chosen it. Include no change as an option when leaving the code as it is could beat every fix. Always include the option of no longer doing the thing that fails, in the cases where it fails, when the system could. Do not add a weak option to fill the list.
+   - Save the properties and options to a file in a folder from `mktemp -d`, reply with only that file's path, and stop. The rest of your instructions come in the next message.
+```
+
+Its second message, sent once that file exists:
+
+```
+Context:
+[insert synthesized intent block]
+
+Instructions, continued:
+4. Leave your saved file as it is. Run the diff command from Context to read what changed. Add the PR's own option to your list if it is missing, and any property Context names that binds and is missing, marked as taken from the change.
 5. Read the unchanged files the diff calls or imports, to see existing patterns and available utilities.
 
 Approach check — ask this first:
@@ -1062,7 +1073,7 @@ Instructions:
 5. For each absolute claim (only, every, never, no, nothing, always, the one), search for the exception: another path, mode, environment or input for which it does not hold. An absolute claim is the kind most often false with nothing to show it.
 6. For each procedure, walk it as its reader would: the state each step assumes, whether a step can act on the wrong row, environment or person, and what the reader is told when a result is not the one expected. Check each step's condition against the rest of the same doc and the docs it links, for a case described there that the condition also matches. A step that asks the reader to change data gives the statement to run.
 7. A claim made false by the change's own code counts here only when the change also wrote the claim; a claim elsewhere that the code change makes false is Agent 12's and 13's question.
-8. For each decision record the change adds or edits (in `docs/decisions/`, `docs/adrs/`, a top-level `adrs/`, or wherever the repo's context file says records live), run `uv run ~/.claude/skills/write-decision-record/scripts/check_decision_record.py <record> --repo <repo>` and report each line it prints. Then ask three questions it can't answer, and report each "no" with the sentence: would each sentence still be true after the code that carries the decision out was renamed, resized or moved; could someone decide the title one way and another sentence under Decision the other way, which makes that sentence a second decision; and does it say what the decision closes and what concrete work reopening each closed option would take.
+8. For each decision record the change adds or edits (in `docs/decisions/`, `docs/adrs/`, a top-level `adrs/`, or wherever the repo's context file says records live), examine it as **Examining a record** in `~/.claude/skills/write-decision-record/SKILL.md` says. Report each problem as an issue.
 
 For each issue: file:line | the claim as written | the source that decides it (`file::symbol`, command and its output, or quoted documentation) | false, unverified, or copied (true now, but restating its source) and why | the fix. Then the claims found true, one line each with their source, or, when there are more than 20, their count per file.
 ```
@@ -1457,7 +1468,7 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
   because the scope is not a PR, and an Agent 17 not launched because the diff
   removes no test or assertion, an Agent 18 or 21 not launched because the diff adds or changes no prose,
   an Agent 19 not launched because it removes none, and an Agent 20 not launched because the scope
-  is not a PR, or because Step 1a replaced Steps 2 to 3.5.
+  is not a PR, or because Step 1a ran in place of the agents.
 
 ### Prior reviews
 [Omit this section on Step 1a's path when nobody else has reviewed or commented.]
@@ -1483,8 +1494,8 @@ come back clean.]
 ```
 
 **What each Approach verdict does.** Every rule in Steps 4 and 5 that depends on the Approach
-verdict follows this list, and so does `review-converge`. When Step 1a replaces Steps 2 to 3.5,
-there is no Approach verdict, and none of these rules applies.
+verdict follows this list, and so does `review-converge`. When Step 1a runs in place of the
+agents, there is no Approach verdict, and none of these rules applies.
 
 - **`sound`:** no approach finding, and Step 5 posts as usual.
 - **`sound with gaps`:** each gap is an ordinary finding, and Step 5 posts as usual.

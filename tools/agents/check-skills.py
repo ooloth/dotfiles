@@ -5,7 +5,8 @@
 # ///
 """Validate every shared skill: its YAML frontmatter, that it keeps the session loading it on Opus
 at high effort or above, that it names no fixed temp path, that its scripts open Claude tabs only
-with --unattended, and that only create-pr opens a PR.
+with --unattended, that only create-pr opens a PR, and that every skill or standards file it names
+exists.
 
 A skill whose frontmatter is not valid YAML is silently dropped by strict
 loaders while lenient ones still load it, so the skill works in one harness
@@ -39,6 +40,12 @@ create-pr skill and use-gh's list of commands that take --body-file. A gh api ca
 pulls, or posts under one PR such as pulls/<n>/reviews, opens nothing and passes.
 This check reads the skills and tools/claude/config, which holds CLAUDE.md, the
 agents and the routines, and nothing there is exempt.
+
+An agent sent to a skill or standards file that isn't there skips the step or guesses at it. So
+every path under skills/ or standards/ written as ~/.claude/… or ~/.agents/… names a file or folder
+git tracks or would track, which gives a laptop and CI the same answer. A path holding a
+placeholder, such as <file>.md, names no one file and passes, and files under @archive/ are not
+checked. This check reads the same files as the one for create-pr.
 
 Git decides which files are skills: tracked files, and untracked ones git does
 not ignore, so a new skill is checked before it is committed. A gitignored
@@ -106,6 +113,45 @@ class PrOpening:
     path: Path
     line: int
     command: str
+
+
+# A path to a shared skill or standard, as far as the first character that can't be part of one.
+SHARED_PATH = re.compile(r"~/\.(?:claude|agents)/((?:skills|standards)\b[^\s`\"'()\[\],;]*)")
+PLACEHOLDER = re.compile(r"[<>*{}$…]|\.\.\.")
+ARCHIVE = "@archive"
+
+
+@dataclass(frozen=True)
+class MissingFile:
+    path: Path
+    line: int
+    missing: str
+
+
+def existing_files(config_dir: Path) -> frozenset[Path]:
+    """Every file git tracks or would track under the folder that holds skills/ and standards/, and
+    every folder holding one."""
+    files = skill_files(config_dir)
+    return frozenset(files) | {folder for file in files for folder in file.parents}
+
+
+def missing_files(
+    path: Path, config_dir: Path, existing: frozenset[Path]
+) -> list[MissingFile] | UnreadableFile:
+    """Return each skill or standards file this file names that isn't there, or why it can't be
+    read."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        return UnreadableFile(path)
+
+    return [
+        MissingFile(path, number, match.group().rstrip(".:/"))
+        for number, line in enumerate(text.splitlines(), start=1)
+        for match in SHARED_PATH.finditer(line)
+        if PLACEHOLDER.search(match.group()) is None
+        and config_dir / match.group(1).rstrip(".:/") not in existing
+    ]
 
 
 def pr_openings(path: Path) -> list[PrOpening] | UnreadableFile:
@@ -327,6 +373,44 @@ def report_pr_openings(skills_dir: Path, files: list[Path], instruction_dirs: li
     return bool(found or unreadable or empty)
 
 
+def report_missing_files(skills_dir: Path, files: list[Path], instruction_dirs: list[Path]) -> bool:
+    """Print every skill or standards file that is named but isn't there, and return whether any
+    was."""
+    config_dir = skills_dir.parent
+    existing = existing_files(config_dir)
+    sources = [(path, skills_dir) for path in files] + [
+        (path, directory.parent)
+        for directory in instruction_dirs
+        if directory.is_dir()
+        for path in skill_files(directory)
+    ]
+    checked = [(path, base) for path, base in sources if ARCHIVE not in path.parts]
+
+    found: list[tuple[MissingFile, Path]] = []
+    for path, base in checked:
+        match missing_files(path, config_dir, existing):
+            case UnreadableFile():
+                pass  # reported by the fixed temp path and create-pr checks
+            case missing:
+                found.extend((each, base) for each in missing)
+
+    print(f"\nChecked {len(checked)} instruction files for skill and standards files they name")
+    for each, base in found:
+        print(
+            f"❌ {shown(each.path, base)}:{each.line}: names {each.missing}, which is not in the "
+            "repo; correct the path"
+        )
+    if found:
+        print(
+            "\nAn agent sent to a missing file skips the step or guesses at it. "
+            "See docs/invariants/skills.md."
+        )
+    else:
+        print("✅ Every skill and standards file named exists")
+
+    return bool(found)
+
+
 def main() -> int:
     skills_dir = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else SKILLS_DIR
     instruction_dirs = (
@@ -393,8 +477,9 @@ def main() -> int:
         print("✅ No skill script opens a Claude tab without --unattended")
 
     pr_opened = report_pr_openings(skills_dir, files, instruction_dirs)
+    file_missing = report_missing_files(skills_dir, files, instruction_dirs)
 
-    return 1 if failures or found or unreadable or attended or pr_opened else 0
+    return 1 if failures or found or unreadable or attended or pr_opened or file_missing else 0
 
 
 if __name__ == "__main__":

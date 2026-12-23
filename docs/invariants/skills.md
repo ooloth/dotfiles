@@ -49,3 +49,8 @@ Facts about the shared skills in `tools/agents/config/skills/`, which `~/.claude
   `tools/agents/check-skill-rules.py` fails a Bash allow rule naming a skill script that is not
   written this way, and any skill that writes the script's command another way, from
   `scripts/checks/linting.bash`.
+- Every path to a shared skill's or standard's file, written as `~/.claude/…` or `~/.agents/…` in a
+  skill or in `tools/claude/config/`, names a file or folder in this repo. An agent sent to a
+  missing file skips the step or guesses at it. A placeholder such as `<file>.md` and anything under
+  `@archive/` are exempt. `tools/agents/check-skills.py` checks this from
+  `scripts/checks/linting.bash`.
