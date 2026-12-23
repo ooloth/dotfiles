@@ -324,6 +324,7 @@
       "Bash(gh pr merge *)"
     ],
     "deny": [
+      "Bash(run_in_background:true)",
       "mcp__playwright__browser_run_code_unsafe",
       "Bash(git push --force origin main *)",
       "Bash(git push --force origin master *)",

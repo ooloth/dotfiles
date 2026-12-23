@@ -31,8 +31,9 @@ recommendation. Where a skill you follow tells you to show the user something, s
 approve or a report, put it in the message in full.
 
 A turn that ends because a skill you follow scheduled its next check, such as `merge-and-verify`'s
-rollout watch, needs no message. Ending any other turn without a message tells your orchestrator
-nothing. If you stop for any reason and haven't sent one, send one first.
+rollout watch, needs no message. Neither does a turn that ends while your own agents are still
+running. Ending any other turn without a message tells your orchestrator nothing. If you stop for
+any reason and haven't sent one, send one first.
 
 ## Ask by message, not by prompt
 
