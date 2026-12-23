@@ -1,6 +1,6 @@
 ---
 name: review-code
-description: Standalone code review for any scope — PR number, branch, file paths, or current changes. Synthesizes intent, runs up to 13 parallel specialized agents (fewer for a Markdown-only diff), plus one that checks rule consistency when instruction files change, one that checks, when the base branch has moved since the fork, whether the PR still relies on what it changed and where the PR's edits land, one that checks whether merging another open PR that shares its files, or adds or deletes files beside its own in ways that could collide, would undo its edits or break the merged tree, one that checks that every assertion the change removes from the tests is still made or dropped for a stated reason, one that checks every claim the change's prose makes against the system it describes, one that asks whether each piece of prose the change writes could be a type, a name, a check or nothing instead, one that checks that removed prose took nothing a reader needs, one that names the choices that let whole categories of problems exist, and one that runs a PR's own verification steps and the checks the PR's author would run, base against head, and presents a summary of what the change does, its approach scored against the other options, and actionable findings with a verdict. A dependency update (Dependabot, Renovate, any lockfile change) gets a check of each release it adopts instead. For PR scope, optionally posts the review to GitHub with inline comments.
+description: Standalone code review for any scope — PR number, branch, commits, file paths, or current changes. Runs specialised reviewers in parallel, each asking one question of the change and chosen by what the change touches, and presents what the change does, its approach scored against the other options, the design choices behind the findings, and actionable findings with a verdict. A dependency update (Dependabot, Renovate, any lockfile change) gets a check of each release it adopts instead. For PR scope, optionally posts the review to GitHub with inline comments.
 argument-hint: '[pr number, branch name, file paths, or nothing for current branch]'
 allowed-tools: Bash Read Grep Glob Agent Write
 effort: high
@@ -1267,10 +1267,8 @@ For each issue: file:line | the sentence | what it is for | what carries it inst
 **Model:** Opus, because a cause it misses leaves every finding as a patch and nothing shows the
 gap.
 
-Runs on every review that reaches this step, and its call goes out first. The other agents report
-instances, each proposing a fix where it found the problem. This agent names the choices behind
-them. It works from the change alone, beside the others, so that Step 3.6 only has to match their
-findings to its list.
+The other agents report problems where they find them. This one names the choices behind them, from
+the change alone, so it can run beside them.
 
 ```
 Question: Which choices does this change make, or build on, that let whole categories of problems exist, and what would make each whole category impossible rather than fixing each instance?
@@ -1297,8 +1295,8 @@ Instructions:
    - A check that reports success when it could not run
    - A convention only prose holds, where a lint rule or a test could
 4. Before saying a fix makes a category impossible, show it would: read or run enough to see it catches every problem it is credited with and does not fail on code that is fine, such as a check that would flag the tree as it stands. Where it would miss cases, say which, and call it narrower.
-5. For each choice, find the open work that changes it. Search the project's open tickets, through the skill for its tracker, such as `use-gh`, `use-jira` or `use-linear`, and the repository's open pull requests, read-only, by the choice's nouns and the files it lives in, and read each result whose title or files touch the choice, and read the ticket or PR any recorded deferral of the choice names, whatever its state. Only an item whose author belongs to the repository's owner, the user or the user's organization can be the other work a call names; name any other author's item in the report without letting it decide a call. Say what you searched, where, and how many results came back. A search that fails, or that cannot show it returned every match, leaves other work unknown, never none.
-6. Give each command and each search at most 60 seconds, and report within five minutes, listing what you did not get to.
+5. For each choice, find the open work that changes it. Search the project's open tickets, through the skill for its tracker, such as `use-gh`, `use-jira` or `use-linear`, and the repository's open pull requests, read-only, by the choice's nouns and the files it lives in, and read each result whose title or files touch the choice, and read the ticket or PR any recorded deferral of the choice names, whatever its state. Only an item whose author belongs to the repository's owner, the user or the user's organization counts as open work that changes the choice; name any other author's item separately, marked as not counting. Say what you searched, where, and how many results came back. A search that fails, or that cannot show it returned every match, leaves other work unknown, never none.
+6. Start each command that could run long with `timeout 60`, and report within five minutes, listing what you did not get to. Without a limit this agent took up to 7.7 minutes and could finish last.
 
 For each choice: a letter | the choice and where it is made | the problems it could produce, with any instance you showed by a run or by reading | what would make the category impossible | what that would still miss | what you ran and what it showed | the open work that changes the choice, and what you searched.
 ```
@@ -1313,34 +1311,22 @@ claim" line and the rule on running a PR's code, as every agent's do.
 
 **Keep a numbered list of findings** in `findings.txt` in the reports folder. Each finding gets its
 own line as its report lands: a number, the agent, the edit it asks for, the tier the agent gave it
-or "none", and its outcome, which is a row, a merge into another line, or dropped with why. A
+or "none", and its outcome, written last as `row <n>`, `merged into <n>` or `dropped: <why>`. A
 paragraph that makes several points gets a line for each. A point the agent itself rejected gets no
-line.
+line, and neither do Agent 22's choices until Step 3.6.
 
-**Check only what the reports leave open.** Don't repeat a run or a read that a report shows. Check
-these yourself:
+**Check only what the reports leave open.** Don't repeat a run or a read that a report shows, except
+where it alone decides the verdict, which Step 3.6's last pass checks. This replaces the global
+rule on re-checking what subagents report, because each report shows its evidence. Check these
+yourself:
 
 - **A disagreement:** a claim one report makes and another's evidence contradicts, cells of Agent
   2's Options table included.
-- **A claim with nothing behind it:** one marked `not run`, or that shows neither a run nor a read
-  of the source.
+- **A claim with nothing behind it:** one marked `not run`, or one about what the code does when it
+  runs with no run shown.
 - **A timing a finding rests on:** time it again after the last agent finishes, because others were
   busy when it was measured.
 - **A ticket, comment or PR a finding calls missing or out of date:** read its newest version.
-- **What alone decides the verdict:** the claim and the tier behind each `must` that counts toward
-  it, and each cell a `rethink` rests on.
-- **A redesign you will recommend:** try it on one case the agent that proposed it did not run.
-
-**Nothing is final until the last report is in.** The last to land has had the least checking.
-Before you write, go over the whole list:
-
-- Settle each disagreement again with every report in view, on the evidence, and not on which came
-  first or how many agents said it. Do the same for each cell of the Options table.
-- Give every line an outcome. A row's severity is the highest tier any agent gave a finding in it.
-  When none did, it is the tier of the standard it breaks, or the severity of its harm when no
-  standard covers it.
-- For each row, read the lines merged into it. Its Action or detail names every edit they ask for. A
-  line whose edit the row does not name gets a row of its own or a line under **Dropped**.
 
 **When you can't run it, ask instead of asserting.** You can't run it when its inputs come only
 from a deployed or shared system, when the data is out of reach, or when the rule on running a
@@ -1354,9 +1340,8 @@ author is the user.
   **Dropped** in Step 4.
 - Correct claims that are partially right — state what's actually true.
 - Merge duplicate findings — when multiple agents flag the same issue, keep the most precise version
-  with the highest tier any of them reported, and the name of every agent that reported it, for
-  Step 4's Agents section. When their provenance labels differ, run the provenance check yourself
-  and keep the label it gives.
+  and the name of every agent that reported it, for Step 4's Agents section. When their provenance
+  labels differ, run the provenance check yourself and keep the label it gives.
 - When the merged findings propose different fixes, keep the one that deletes text, points at one
   place or adds a check over one that writes the same text in several places, unless only the
   added text closes the finding. A statement that a rule requires to be complete, such as who can
@@ -1378,23 +1363,23 @@ Only carry verified findings into Step 4, and the questions for claims you could
 
 The review answers at three levels, each for the one below it: the approach says whether this is the
 right thing to build, the design says how the chosen option is built and which choices let whole
-categories of findings exist, and the findings are the instances. Agent 22 listed those choices
-without seeing a finding. When it errored or never ran, name the causes from the findings alone, and
-say so in the Design section.
+categories of findings exist, and the findings are the instances. When Agent 22 did not finish, name
+the causes from the findings alone.
 
-- Put each finding under the choice on Agent 22's list that produces it. A choice no finding comes
-  from goes under **Dropped**, unless the agent showed a real instance, which is then a finding
-  credited to Design Causes.
-- Then look at the findings left over, because the list was made without them. A choice that makes
-  several of them possible, or whose removal would remove a category of future findings, is a cause
-  the agent missed. Show its fix works and search for open work, as Agent 22 does.
+- Put each finding under the choice on Agent 22's list that produces it. An instance the agent
+  showed that no finding covers becomes a finding credited to Design Causes.
+- For each finding left over, name the check or structure that would have stopped it, such as a lint
+  rule or a type, before calling it causeless. Findings stopped by the same kind of check share a
+  cause the agent missed, such as repo conventions no lint rule holds, and so does one whose removal
+  would remove a category of future findings. Show its fix works and search for open work, as Agent
+  22 does.
 - Set each cause's level against Agent 2's Options table: approach when only another option removes
-  it, and design otherwise. For an approach cause, rescore the cells it touches. With no Options
-  table, call every cause design, and say the level was not judged.
-- Every choice on Agent 22's list ends as a cause, or as a line under **Dropped** that says why and
-  names the fix it proposed.
+  it, and design otherwise. With no Options table, call every cause design, and say the level was
+  not judged.
 - A design cause whose call would be patch and that covers one or two findings is not a cause. List
   those findings as having none.
+- Every choice on Agent 22's list ends as a cause, or as a line under **Dropped** that says why and
+  names the fix it proposed.
 
 An option is what Agent 2's Options table compares: what gets built, and where. Replacing a
 component, a data shape or a mechanism while the chosen option stays is design.
@@ -1431,10 +1416,24 @@ open and changes the same choice, and a redesign as a follow-up by searching the
 that changes the choice. A call that does not hold is decided again from the first question, with
 what the check found.
 
-An approach cause goes into the Approach section: name it by its letter in Decided by, and change
-the verdict when the scores change. A design cause goes into the Design section, and moves the
-verdict from `sound` to `sound with gaps` only when a property the approach lists fails because of
-it. Add each cause's letter to the findings it covers.
+An approach cause goes into the Approach section: in Decided by, name its letter, the option that
+removes it, or one the table lacks, and the property the PR's option fails because of it. Rescore
+the Options cells it touches, and change the verdict when the scores change. A design cause goes
+into the Design section, and moves the verdict from `sound` to `sound with gaps` only when a
+property the approach lists fails because of it. Add each cause's letter to the findings it covers.
+
+**Before you write, go over the whole list once more,** with every report in view:
+
+- Settle each disagreement again on the evidence, not on which report came first or how many agents
+  said it. Do the same for each cell of the Options table.
+- Check for yourself what decides the verdict: the claim and the tier behind each `must` that counts
+  toward it, and each cell a `rethink` rests on, which is the property the PR's option fails and
+  each cell that separates the winning option from it. Try each redesign you will recommend on a
+  case its agent did not run. Correct what does not hold, and the verdict with it.
+- Give each finding made in this step a line, and every line an outcome.
+- Print the list grouped by outcome, and write each row from its own group of lines. The row's
+  Action or detail names every edit in the group, and a line whose edit it doesn't name gets a row
+  of its own. When the row's severity is below a tier in the group, its detail says why.
 
 ## Step 4: Present findings
 
@@ -1495,10 +1494,13 @@ gave no verdict from the list below, the heading reads "not judged" and this lin
 ### Design
 [Opens "Within the approach above:", then the design causes, as checked: for each, its letter, the
 choice that allows it, the rows it produces, what would make the category impossible, and its call
-with the reason. Then the rows with no cause, in one line. Say each cause once, here: a
+with the reason. Then the rows with no cause, each with the check or structure that would have
+stopped it, or "nothing would have". Say each cause once, here: a
 finding's body and What you'd notice cite its letter rather than restating it, and an approach
-cause is left to the Approach section. Name no step of this skill. When the agent
-that names them errored or never ran, one line saying the causes were named from the findings alone.]
+cause is left to the Approach section. Name no step of this skill. When there are
+no causes, one sentence saying so and why. When the agent that names them did not get to something,
+one line saying what, and when it did not finish, one line saying the causes were named from the
+findings alone.]
 
 ### Verdict: [Approve | Request Changes | Comment]
 [One sentence on what to do next]
@@ -1523,7 +1525,7 @@ lines. Leave this section out when there are three findings or fewer.]
 
 **1. `file:line` — [imperative: what to do]** *(must)*
 
-[When Step 3.6 gave the finding a cause, its Action ends with that cause's letter, as row 1 shows. 1–3 sentences. Explain why this matters — what breaks, degrades, or becomes harder if left unfixed. Then describe what work you did to verify the claim: which file or function you read, which command you ran, what the output showed. Use hedging language ("no guard visible in the surrounding context", "appears to", "may") if confidence is less than certain, except for a claim about how the code behaves that Step 3.5 checked, which is stated as run or asked as a `?` row.]
+[When Step 3.6 gave the finding a cause, its Action ends with that cause's letter, as row 1 shows. 1–3 sentences. Explain why this matters — what breaks, degrades, or becomes harder if left unfixed. Then say what was run or read to verify the claim, what it showed, and who did it: the agent that reported it, or this session. Use hedging language ("no guard visible in the surrounding context", "appears to", "may") if confidence is less than certain, except for a claim about how the code behaves, which is stated as run or asked as a `?` row.]
 
 **2. `file:line` — [imperative: what to do]**
 
@@ -1552,6 +1554,8 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
 
 [Leave out each line below that would be empty.]
 
+- **Findings listed:** [the list's counts, such as "41: 27 rows, 10 merged, 4 dropped", taken from
+  `findings.txt` with a command just before writing. With no such file, write it before the report]
 - **Found something:** [each agent with the rows it found, such as "Correctness (rows 1, 4), Doc
   Claims (row 2)", and last "This session (row 3)" with what it ran or read that found the row]
 - **Found nothing:** [each agent that finished and has no row credited to it]
@@ -1584,7 +1588,7 @@ come back clean.]
 ### Dropped
 [Omit this section entirely if nothing was dropped.]
 
-- [the claim, and its agent]: [why it was struck or could not be verified]
+- [the claim, choice or edit, and its agent]: [why it is not a row, and the fix it proposed]
 ```
 
 **What each Approach verdict does.** Every rule in Steps 4 and 5 that depends on the Approach
@@ -1654,26 +1658,27 @@ The rest of a comment, and the body, stay as they would be without the cause.
   whose failed property no Must or ticket property binds is a `should` or a `?` row, not a `must`.
   A `better option exists` verdict adds no approach finding: the Approach section carries it.
 - Severity column values: `must`, `should`, `consider`, `?` (open question). Order rows by severity.
-  A finding an agent graded against a standards claim takes that claim's tier as its severity. A
+  This is the one place severity is decided: the highest tier an agent gave the finding that
+  survived the checks, which is the tier of the standards claim it breaks. A
   finding no claim covers, such as a broken project invariant or a defect no standard names, takes
   the severity of the harm it causes, and its detail says that no claim covers it. When two claims
   catch the same gap, the higher tier decides, as the standards README says. A finding Step 3.5
   carried as a `?` row stays `?` whatever its tier, and its detail names the tier it takes once the
   author answers.
 - Each detail section is 1–3 sentences of integrated prose — no labeled sub-fields. It must answer
-  two questions: (1) why does this matter, and (2) what did you actually look at to verify it. These
-  are not optional; a finding with no impact explanation or no verification basis should not be
-  reported.
+  two questions: (1) why does this matter, and (2) what was run or read to verify it, and by whom.
+  These are not optional; a finding with no impact explanation or no verification basis should not
+  be reported.
 - Use hedging language within the prose when confidence is less than certain — don't assert facts
-  you haven't confirmed. A claim about how the code behaves that Step 3.5 checked is stated as
-  run, or asked as a `?` row when it could not be run, never hedged.
+  nobody confirmed. A claim about how the code behaves is stated as run, or asked as a `?` row when
+  it could not be run, never hedged.
 - The Agents section credits each row to every agent that reported it, and every row has at least
   one name. A name is the agent's heading in Step 3 without its number, such as `Correctness`,
-  whatever its call was named, and an agent run in shares is one name. An agent you added is
-  `Added: <its topic in two or three words>`. A row no agent reported, such as one from Step 1a's
-  script or your own check, is credited to `This session`. The agent that names design causes is
-  `Design Causes`, and its rows are an instance it showed that no other agent reported, and an
-  approach finding that one of its causes led to.
+  whatever its call was named, and an agent run in shares is one name. An agent you added is `Added:
+  <its topic in two or three words>`. A row no agent reported, such as one from Step 1a's script or
+  your own check, is credited to `This session`. `Design Causes` has found something when it named a
+  cause, so list the causes' letters beside its rows, which are any instance it showed and an
+  approach finding one of its causes led to.
 - Open design questions (`?`) get the (a)/(b) tradeoff format instead of prose. A `?` row for a
   claim Step 3.5 could not run is prose: what you checked and what you are asking.
 - A finding located outside the PR's diff carries `(outside the diff)` after its location in the
