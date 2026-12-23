@@ -25,17 +25,19 @@ Facts about the shared skills in `tools/agents/config/skills/`, which `~/.claude
   it only lists the commands that take `--body-file`.
   `tools/agents/check-skills.py` checks every file git does not ignore in both places, from
   `scripts/checks/linting.bash`.
-- A skill whose frontmatter has no `context: fork` keeps the session that loads it on Opus at
-  `high` effort or above: it sets `model:` only to the alias `opus` or to `inherit`, and `effort:`
-  only to `high`, `xhigh` or `max`. Without `context: fork`, both apply to that session for the
-  rest of the turn ([skills frontmatter reference](https://code.claude.com/docs/en/skills), read
-  2026-11-06), so a cheaper model or a lower effort would do the rest of the turn's work. A pin of
-  `high` still lowers a session running at `xhigh` or `max` for that turn; the floor is `high`, not
-  the session's own level. A skill that wants a cheaper model for mechanical work names it for the
-  subagent it launches. `tools/agents/check-skills.py` checks the frontmatter of every
-  `skills/<name>/SKILL.md` that git does not ignore, from `scripts/checks/linting.bash`. It does
-  not check the gitignored third-party skills, which `.gitignore` lists, or the project skills in
-  `.claude/skills/`.
+- A skill whose frontmatter has no `context: fork` keeps the session that loads it on Opus at `high`
+  effort or above: it sets `model:` only to the alias `opus` or to `inherit`, and `effort:` only to
+  `high`, `xhigh` or `max`. Without `context: fork`, both apply to that session for the rest of the
+  turn ([skills frontmatter reference](https://code.claude.com/docs/en/skills), read 2026-11-06), so
+  a cheaper model or a lower effort would do the rest of the turn's work. A pin of `high` still
+  lowers a session running at `xhigh` or `max` for that turn; the floor is `high`, not the session's
+  own level. Both end with the turn, so a skill that ends its turn to wait for its agents does the
+  rest of its work at the session's own effort. A skill that needs its effort to the end waits for
+  its agents within the turn, as `review-code` does. A skill that wants a cheaper model for
+  mechanical work names it for the subagent it launches. `tools/agents/check-skills.py` checks the
+  frontmatter of every `skills/<name>/SKILL.md` that git does not ignore, from
+  `scripts/checks/linting.bash`. It does not check the gitignored third-party skills, which
+  `.gitignore` lists, or the project skills in `.claude/skills/`.
 - A skill script that an allow rule in `tools/claude/config/settings.json` lets run without a
   prompt is written as the command the rule matches,
   `uv run ~/.claude/skills/<skill>/scripts/<file>`, in every skill's Markdown file, and the rule

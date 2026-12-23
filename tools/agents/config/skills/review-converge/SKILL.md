@@ -97,12 +97,11 @@ Before the first round, understand the intent of the changes:
 
 Then set what every round passes to `review-code`:
 
-- **Base ref:** for a branch or PR, `git merge-base origin/<BASE> HEAD`; for file paths, `HEAD`.
-- **Diff command:** for a branch or PR, `git diff <Base ref>`; for file paths,
-  `git diff HEAD -- <files>`. Both compare the working tree, so each round after the first reviews
-  the code with the earlier rounds' uncommitted fixes in it.
-- **Reviewable file list:** the same command with `--name-only`, less what `review-code`'s Step 1
-  skip rules leave out.
+- **Base ref:** for a branch or PR, `git merge-base origin/<BASE> HEAD`; for file paths, the
+  commit `git rev-parse HEAD` prints.
+- **Diff command and reviewable file list:** the ones `review-code`'s Step 1 gives, less what its
+  skip rules leave out, rebuilt each round from the new snapshot. For file paths, add every file an
+  earlier round's fixes created or changed.
 
 Also discover what quality checks this project has documented. Look for:
 
@@ -115,11 +114,12 @@ note that and skip the quality gate step each round.
 
 Build the **intent block** as `review-code`'s Step 2 describes, from the sources it lists there.
 Step A skips `review-code`'s Step 1, so for PR scope run the comment fetch that Step 1 runs, and
-take the Dry-run output line from it. Build the block once: only its Base moved and Overlapping
-open PRs lines change between rounds, as Step A says. When the sources and the diff still leave
-the problem unclear, its Problem line says "intent unclear" rather than inventing one. This is the
-one place the block departs from Step 2's "never leave this block generic", because a guessed
-problem would send `review-code`'s Agent 2 checking a premise nobody stated.
+take the Dry-run output line from it. Build the block once: only its Diff command, Reviewed head,
+Base moved and Overlapping open PRs lines change between rounds, as Step A says. When the sources
+and the diff still leave the problem unclear, its Problem line says "intent unclear" rather than
+inventing one. This is the one place the block departs from Step 2's "never leave this block
+generic", because a guessed problem would send `review-code`'s Agent 2 checking a premise nobody
+stated.
 
 Also read `~/.agents/standards/README.md` and load the standards files most relevant to the
 change scope. These standards are passed to every subagent alongside the intent block and
@@ -144,16 +144,22 @@ Round N/5: reviewing...
 ### Step A — Review
 
 Invoke the `review-code` skill directly in the main conversation (via the Skill tool, not the Agent
-tool). Skip `review-code`'s Steps 1 and 2 — scope, diff command, and intent are already established
-in Phase 1. Only the intent block's Base moved and Overlapping open PRs lines change between rounds,
-refreshed as the last bullet below says. Jump straight to Step 3, supplying:
+tool). Skip `review-code`'s Steps 1 and 2 — scope and intent are already established in Phase 1.
+Only the intent block's Diff command, Reviewed head, Base moved and Overlapping open PRs lines
+change between rounds, refreshed as the bullets below say. Jump straight to Step 3, supplying:
 
-- The diff command from Phase 1
-- The reviewable file list from Phase 1
+- The diff command and the reviewable file list, rebuilt this round as Phase 1 says
 - The intent block from Phase 1, with the Base ref every agent's
   provenance check reads
 - The path of the approved designs file, which `review-code`'s Step 2 saves while Phase 1 builds the
   intent block, or that no design is recorded
+- The Reviewed head line, from a new snapshot commit every round, whatever the scope, made with the
+  command in `review-code`'s Step 1. Each round reviews the tree with the earlier rounds'
+  uncommitted fixes in it, which no existing commit holds.
+- The review checkout, made and built as that Step 1 says before the first round. Before each later
+  round, move it to the new snapshot with `git -C <path> checkout --force --detach <Reviewed head>`,
+  which keeps its build output, and build it again. When the loop ends, and not before, remove it
+  with `git worktree remove --force`.
 - For PR scope, the Base moved and Overlapping open PRs lines from running `review-code`'s
   `base_moved.py` and `overlapping_prs.py` again this round, as its Step 1 describes. The base
   branch and other PRs move between rounds even when this scope does not, and these lines are what
@@ -240,14 +246,15 @@ it, not whose change owns it.
 **Escalation discipline** — before writing an escalation:
 
 - Resolve all analytical sub-questions yourself by reading the code and tests, by running it when
-  the question is how the code behaves (as `review-code`'s Step 3.5 runs it), or by a read-only
-  query (`gh api` GETs, ticket reads, another repo's config, a GET against a deployed system)
-  when the answer lives outside the repo. A read-only query changes nothing, and its output is
-  cited; a GET that writes anything on read, such as a migration, a counter or a cache, is not
-  one. Running code stays local. These need no approval. Never escalate "is this a bug?", "is
-  this intentional?", or "does X occur in production?" — answer those yourself and state your
-  conclusion. The one exception is a `?` row `review-code` returns for a claim it could not run,
-  or for an assumption its Approach verdict is conditional on, that no read-only query settles:
+  the question is how the code behaves (as the "Back up what you claim" line in `review-code`'s Step
+  3 says), or by a read-only query (`gh api` GETs, ticket reads, another repo's config, a GET
+  against a deployed system) when the answer lives outside the repo. A read-only query changes
+  nothing, and its output is cited; a GET that writes anything on read, such as a migration, a
+  counter or a cache, is not one. Running code stays local. These need no approval. Never escalate
+  "is this a bug?", "is this intentional?", or "does X occur in production?" — answer those yourself
+  and state your conclusion. The one exception is a `?` row `review-code` returns for a claim it
+  could not run, or for an assumption its Approach verdict is conditional on, that no read-only
+  query settles:
   escalate it with what was checked, and options that include
   asking the author. Otherwise only the _decision_ goes to the
   author.
