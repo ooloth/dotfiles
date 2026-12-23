@@ -152,6 +152,8 @@ refreshed as the last bullet below says. Jump straight to Step 3, supplying:
 - The reviewable file list from Phase 1
 - The intent block from Phase 1, with the Base ref every agent's
   provenance check reads
+- The path of the approved designs file, which `review-code`'s Step 2 saves while Phase 1 builds the
+  intent block, or that no design is recorded
 - For PR scope, the Base moved and Overlapping open PRs lines from running `review-code`'s
   `base_moved.py` and `overlapping_prs.py` again this round, as its Step 1 describes. The base
   branch and other PRs move between rounds even when this scope does not, and these lines are what
@@ -223,6 +225,10 @@ The test is: _does applying this require the author to make a choice?_ If no, au
 - Multiple valid approaches exist and the choice depends on requirements or preferences
 - The fix would change a public API, data model, or contract
 - Correctly fixing it requires intent or context only the author has
+- The code departs from the approved design and the fix is to record it, because the record is a
+  ticket comment or a commit message, which this skill never writes. The options are to record it,
+  with the wording drafted, or to change the code back to the design. A departure one of this run's
+  own fixes made is asked about the same way
 
 Note: severity and escalation status are independent. A `must` finding with an obvious correct
 fix is **auto-fix**. A `consider` finding with two reasonable approaches is **escalate**.

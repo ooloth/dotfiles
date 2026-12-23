@@ -107,7 +107,8 @@ property numbering.
 
 Write the approach comment as the `discuss` skill's Phase 4 describes its ticket comment, and the
 design comment as the `design` skill's Phase 7 describes its ticket comment, adding only the
-`Decided without you` section below. Evidence and reasoning stay in this session; the comments
+`Decided without you` section below. The attacks in steps 2 and 3 take the place of the reviewers
+those phases start, so start neither. Evidence and reasoning stay in this session; the comments
 carry only the decision.
 
 When you took a decision a triage test held for, the comment that records it has a `## Decided

@@ -14,9 +14,11 @@ model: opus
 ## Your task
 
 This is a discussion/strategy skill. Do not make side-effecting changes while using it: no edits,
-writes, mutating shell commands, commits, posted comments, or ticket creation. Read-only exploration
-is allowed when needed. Do not plan fine implementation details (type design, commit-level slices,
-tests) — that belongs to `/design`, which runs after the user approves the approach.
+writes, mutating shell commands, commits, posted comments, or ticket creation. Scratch files in a
+folder from `mktemp -d` are fine, except a prototype, which Phase 3 says to propose first. Read-only
+exploration is allowed when needed. Do not plan fine implementation details (type design,
+commit-level slices, tests) — that belongs to `/design`, which runs after the user approves the
+approach.
 
 ### Phase 1: Load Context Progressively
 
@@ -242,6 +244,41 @@ Before presenting, review what you are about to claim:
    fact. If the user states how something works and the codebase disagrees, the contradiction
    becomes an open question — not a quietly resolved assumption in either direction.
 
+**Have the approach reviewed before you present it,** because its author can't see what it leaves
+out. In a new folder from `mktemp -d`, write:
+
+- `ticket.md`: the ticket and its parent with every comment, as the tracker returned them, or the
+  user's request when there is no ticket. Then the user's answers from this session, in their words.
+  Leave out each comment that argues for an approach or a design, and save those to `earlier.md`.
+- `approach.md`: the approach as you would present it, open decisions included.
+
+Then:
+
+1. **Start one fresh subagent on Opus.** Its prompt says only to do what
+   `<skill-base-dir>/../review-approach/SKILL.md` says, then gives the path of `ticket.md` and the
+   path of the code. Add nothing else, not even that a draft is ready: the skill already holds the
+   rules the global `CLAUDE.md` asks every subagent to be given, and a reviewer told what you think
+   tends to confirm it. Use the Agent tool, not the Skill tool, which can hold up every other call
+   until the review ends. Make the three checks above while it reads, by sending their calls in the
+   same message, rather than before you start it.
+2. **Send the draft once its own list is saved.** It replies with the path of that list. Check the
+   file exists, put your own corrections into `approach.md`, then send the paths of `approach.md`
+   and of `earlier.md`, when there is one, with `SendMessage`.
+3. **Settle each finding.** Check it by reading or running what it cites. Then change the approach,
+   rescoring the options it touches, or decline it with your reason. One that turns on what the user
+   prefers becomes an open decision.
+
+A review counts only when its list exists and its report ends with a `Not checked:` line. When one
+does not count, start a fresh reviewer once more. When that one does not count either, present the
+approach and say that no review of it was completed, and why. Settle the findings a cut-off report
+did hold, whichever way it ends.
+
+An approach is reviewed once. A different option winning, by your rescoring or by the user's choice,
+starts one review of that option by a fresh reviewer before you present it. Your corrections and the
+user's edits start none. When that second review makes yet another option win, start none either,
+and say under "What the review changed" that the option shown was not itself reviewed. A review
+never overrides an option the user chose: what argues against it becomes an open decision.
+
 End with the approach, written the same way in the terminal and in the ticket comment, so a reader
 sees what was chosen first and how it was chosen right after:
 
@@ -282,7 +319,13 @@ sees what was chosen first and how it was chosen right after:
    names the file or record it comes from, and a fact nobody has observed is written as an open
    question.
 
-In the terminal, follow it with `## Open decisions ❓`, only those that block correct implementation,
+In the terminal, follow it with `## What the review changed 🔎`: one line for each finding that
+changed the approach, one for each finding declined, with the reason, one for each that became an
+open decision, and one for what the review did not check or never saw. When no review was
+completed, it says so and why. This section stays in the session: no ticket comment, commit or PR
+repeats it, because an account of a review shows nothing about the code that follows.
+
+Then `## Open decisions ❓`, only those that block correct implementation,
 numbered, each with a recommended answer, and then the approval request, offering to post the
 approach above as the ticket comment when the work is on a ticket, and to run `/design` next.
 
@@ -298,8 +341,8 @@ true, not how it is checked or which files are involved. A section with nothing 
 saying so, or is left out where its item above says "only when", so the approach's length follows
 the size of the change. Nothing appears outside the sections above.
 
-When the work is on a ticket, the comment is the approach above without the open decisions and the
-approval request. Offer to post it, then post it once the user approves.
+When the work is on a ticket, the comment is the approach above without what the review changed, the
+open decisions and the approval request. Offer to post it, then post it once the user approves.
 If answers to the open decisions change the text, show the changed text and offer to post that
 instead.
 

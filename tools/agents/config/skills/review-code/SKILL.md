@@ -252,6 +252,22 @@ Build a context block that every agent receives. Gather from these sources in pr
    recorded in comments, and a default read omits them. GitHub:
    `gh issue view <n> -R <owner>/<repo> --json title,body,comments`. Jira: invoke `use-jira` and
    request the `comment` field.
+
+   **Save the approved designs for Agent 1.** Copy into one file, in a new `mktemp -d` directory and
+   word for word, each approach and design on the ticket that this change builds, oldest first, each
+   headed with its date and the part of it this change builds. A branch or a stack can build
+   several. A design for other work stays out. A later design is a change to whatever it replaces in
+   an earlier one, so keep both and say which wins. Then add each passage that records a change to
+   one of them, meaning that it states something other than what the design says: a ticket comment,
+   the PR's description, a commit message, or a decision record the diff adds or amends.
+
+   Only the organisation's own people can approve or change a design, so a stranger's text can't
+   excuse a departure. Take a comment only when GitHub gives its author's association as `OWNER` or
+   `MEMBER` (`authorAssociation` on each comment above), when the user wrote it, or when only the
+   organisation can write on that tracker. A PR's description, commits and decision records count as
+   its author's (`gh api repos/<owner>/<repo>/pulls/<n> -q .author_association`), and with no PR
+   they are the user's. An association you can't read counts as a stranger's. Name in the report
+   each design or change left out for this reason.
 3. **Decision records the PR, its tickets or the diff cite** — each cited record in full
    (`DECISIONS.md` entries, ADRs, `docs/decisions/`), read at the PR's head commit, including any
    record the diff amends. Carry its decision, rejected options and revisit triggers into Recorded
@@ -358,7 +374,9 @@ Pass each agent:
 - The synthesized intent block from Step 2. Agent 2 gets only its Problem and Base ref lines at
   first. Once it replies with the path of its saved lists, check that the file exists and send it
   the whole block with `SendMessage`, as its section below shows. That first reply does not count
-  as finishing
+  as finishing. Agent 1 gets the whole block, and, when Step 2 saved any design, is sent that file's
+  path the same way once its own findings are saved, because a reviewer that knows the design
+  excuses what it chose. No other agent is told where that file is
 - The list of changed/reviewable files
 - Nothing from the earlier reviews fetched in Step 1, not even that they exist, except the CI dry
   run the intent block carries
@@ -453,6 +471,22 @@ For each gap: what the stated intent says | what the implementation actually doe
 If implementation matches intent: report "Implementation aligns with stated intent."
 
 After your findings, write a summary under the heading `Summary`, for a reader who has not seen the PR, the ticket or the code. The final review report puts it before every finding, so the reader understands the change before judging it. It is one paragraph in plain sentences: the problem the change addresses and why it matters, then what the change does about it. Mark a sentence `[stated]` when only the PR, the ticket or the commit messages say it and the diff does not confirm it. Then write `Where the description and the diff differ:` and each difference, or "none".
+
+[insert only when Step 2 saved a design: "Save your whole report to a file in a folder from `mktemp -d`, reply with only that file's path, and stop. One more question comes in the next message."]
+```
+
+Its second message, sent once that file exists:
+
+```
+The designs this change was approved on: [path of the file Step 2 saved]
+
+Compare the code with them, and leave your saved file as it is:
+1. Take each thing the designs state in turn, within the parts this change builds: each type and its fields, each function, each assertion and where it sits, each failure, what each prompt or message says, each test, each file and each observable behaviour.
+2. A departure is a place where the code does something else or leaves it out, and nothing in the file records the change. Say what the design said, what the code does and the property it breaks.
+3. A departure that breaks a property is a finding. Put the rest in one finding whose fix is to record them on the ticket, or in a commit message when there is none.
+4. Never drop or soften a saved finding because a design chose what it is about. Keep it, and say the design chose it.
+
+Report your saved findings and summary first, unchanged, then the departures, then one line naming each design you compared.
 ```
 
 ---
@@ -1358,6 +1392,11 @@ were not checked.
 differ, or leave that line out when they agree. When Agent 1 errored or never ran, write the
 paragraph from the intent block, mark every sentence `[stated]`, and say it was not checked against
 the diff.]
+
+**Compared with the design:** [each design Agent 1 compared, by its date and the part it covers, and
+the rows that are departures from it, or "no departures", then each design or change left out because
+a stranger wrote it. When nothing was compared, "not compared" and why: no design recorded and where
+you looked, only a stranger's, or Agent 1 did not finish.]
 
 ### Approach: [sound | sound with gaps | better option exists | rethink, or two of them "if A1 holds" / "if not", or not judged]
 [Agent 2's approach section, as corrected in Step 3.5, in its exact shape: the paragraph, then
