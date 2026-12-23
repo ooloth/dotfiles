@@ -256,10 +256,11 @@ Then:
 
 1. **Start one fresh subagent on Opus.** Its prompt says only to do what
    `<skill-base-dir>/../review-approach/SKILL.md` says, then gives the path of `ticket.md` and the
-   path of the code. Add nothing of your own, not even that a draft is ready: a reviewer told what
-   you think tends to confirm it. Use the Agent tool, not the Skill tool, which can hold up every
-   other call until the review ends. Make the three checks above in the same message, so they run
-   while it reads.
+   path of the code. Add nothing else, not even that a draft is ready: the skill already holds the
+   rules the global `CLAUDE.md` asks every subagent to be given, and a reviewer told what you think
+   tends to confirm it. Use the Agent tool, not the Skill tool, which can hold up every other call
+   until the review ends. Make the three checks above while it reads, by sending their calls in the
+   same message, rather than before you start it.
 2. **Send the draft once its own list is saved.** It replies with the path of that list. Check the
    file exists, put your own corrections into `approach.md`, then send the paths of `approach.md`
    and of `earlier.md`, when there is one, with `SendMessage`.

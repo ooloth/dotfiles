@@ -263,11 +263,11 @@ Build a context block that every agent receives. Gather from these sources in pr
 
    Only the organisation's own people can approve or change a design, so a stranger's text can't
    excuse a departure. Take a comment only when GitHub gives its author's association as `OWNER` or
-   `MEMBER` (`authorAssociation` on each comment above), or when only the organisation can write on
-   that tracker. A PR's description, commits and decision records count as its author's
-   (`gh api repos/<owner>/<repo>/pulls/<n> -q .author_association`), and with no PR they are the
-   user's. An association you can't read counts as a stranger's. Name in the report each design or
-   change left out for this reason.
+   `MEMBER` (`authorAssociation` on each comment above), when the user wrote it, or when only the
+   organisation can write on that tracker. A PR's description, commits and decision records count as
+   its author's (`gh api repos/<owner>/<repo>/pulls/<n> -q .author_association`), and with no PR
+   they are the user's. An association you can't read counts as a stranger's. Name in the report
+   each design or change left out for this reason.
 3. **Decision records the PR, its tickets or the diff cite** — each cited record in full
    (`DECISIONS.md` entries, ADRs, `docs/decisions/`), read at the PR's head commit, including any
    record the diff amends. Carry its decision, rejected options and revisit triggers into Recorded
@@ -1393,10 +1393,10 @@ differ, or leave that line out when they agree. When Agent 1 errored or never ra
 paragraph from the intent block, mark every sentence `[stated]`, and say it was not checked against
 the diff.]
 
-**Compared with the design:** [each design Agent 1 compared, by its title and date, and the rows
-that are departures from it, or "no departures". When nothing was compared, "not compared" and why:
-no design recorded and where you looked, only a stranger's, or Agent 1 did not finish. Step 1a's
-path leaves this line out.]
+**Compared with the design:** [each design Agent 1 compared, by its date and the part it covers, and
+the rows that are departures from it, or "no departures", then each design or change left out because
+a stranger wrote it. When nothing was compared, "not compared" and why: no design recorded and where
+you looked, only a stranger's, or Agent 1 did not finish.]
 
 ### Approach: [sound | sound with gaps | better option exists | rethink, or two of them "if A1 holds" / "if not", or not judged]
 [Agent 2's approach section, as corrected in Step 3.5, in its exact shape: the paragraph, then
