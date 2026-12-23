@@ -240,14 +240,15 @@ it, not whose change owns it.
 **Escalation discipline** — before writing an escalation:
 
 - Resolve all analytical sub-questions yourself by reading the code and tests, by running it when
-  the question is how the code behaves (as `review-code`'s Step 3.5 runs it), or by a read-only
-  query (`gh api` GETs, ticket reads, another repo's config, a GET against a deployed system)
-  when the answer lives outside the repo. A read-only query changes nothing, and its output is
-  cited; a GET that writes anything on read, such as a migration, a counter or a cache, is not
-  one. Running code stays local. These need no approval. Never escalate "is this a bug?", "is
-  this intentional?", or "does X occur in production?" — answer those yourself and state your
-  conclusion. The one exception is a `?` row `review-code` returns for a claim it could not run,
-  or for an assumption its Approach verdict is conditional on, that no read-only query settles:
+  the question is how the code behaves (as the "Back up what you claim" line in `review-code`'s Step
+  3 says), or by a read-only query (`gh api` GETs, ticket reads, another repo's config, a GET
+  against a deployed system) when the answer lives outside the repo. A read-only query changes
+  nothing, and its output is cited; a GET that writes anything on read, such as a migration, a
+  counter or a cache, is not one. Running code stays local. These need no approval. Never escalate
+  "is this a bug?", "is this intentional?", or "does X occur in production?" — answer those yourself
+  and state your conclusion. The one exception is a `?` row `review-code` returns for a claim it
+  could not run, or for an assumption its Approach verdict is conditional on, that no read-only
+  query settles:
   escalate it with what was checked, and options that include
   asking the author. Otherwise only the _decision_ goes to the
   author.

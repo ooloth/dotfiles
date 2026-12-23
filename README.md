@@ -69,10 +69,10 @@ backlog and lists what has gone stale.
 
 [review-code](./tools/agents/config/skills/review-code/SKILL.md) runs specialised reviewers in
 parallel, each asking one question of the change, chosen by what the change touches; its
-description lists them. Then it assumes they're wrong.
-Every claim about library behaviour, API guarantees or numbers is checked against the installed code
-before it reaches me, and a claim that fails is struck rather than softened. A claim about how the
-code behaves rests on a run, or goes to the author as a question when it can't be run.
+description lists them. Each reviewer backs its claims with a run or a read of the source, and the
+session merges the reports as they land. It checks what they leave open itself, such as a claim two
+reviewers disagree on or one nobody ran, and strikes a claim that fails rather than softening it. A
+claim nobody can run goes to the author as a question.
 Findings are labelled introduced or pre-existing by reading the base ref, not by impression.
 Except for a review of dependency updates alone, the report opens with a summary of the change and
 its approach scored against the other options, before any finding. It says which approved designs

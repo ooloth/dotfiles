@@ -1,6 +1,6 @@
 ---
 name: review-code
-description: Standalone code review for any scope — PR number, branch, file paths, or current changes. Synthesizes intent, runs up to 13 parallel specialized agents (fewer for a Markdown-only diff), plus one that checks rule consistency when instruction files change, one that checks, when the base branch has moved since the fork, whether the PR still relies on what it changed and where the PR's edits land, one that checks whether merging another open PR that shares its files, or adds or deletes files beside its own in ways that could collide, would undo its edits or break the merged tree, one that checks that every assertion the change removes from the tests is still made or dropped for a stated reason, one that checks every claim the change's prose makes against the system it describes, one that asks whether each piece of prose the change writes could be a type, a name, a check or nothing instead, one that checks that removed prose took nothing a reader needs, and one that runs a PR's own verification steps and the checks the PR's author would run, base against head, and presents a summary of what the change does, its approach scored against the other options, and actionable findings with a verdict. A dependency update (Dependabot, Renovate, any lockfile change) gets a check of each release it adopts instead. For PR scope, optionally posts the review to GitHub with inline comments.
+description: Standalone code review for any scope — PR number, branch, file paths, or current changes. Synthesizes intent, runs up to 13 parallel specialized agents (fewer for a Markdown-only diff), plus one that checks rule consistency when instruction files change, one that checks, when the base branch has moved since the fork, whether the PR still relies on what it changed and where the PR's edits land, one that checks whether merging another open PR that shares its files, or adds or deletes files beside its own in ways that could collide, would undo its edits or break the merged tree, one that checks that every assertion the change removes from the tests is still made or dropped for a stated reason, one that checks every claim the change's prose makes against the system it describes, one that asks whether each piece of prose the change writes could be a type, a name, a check or nothing instead, one that checks that removed prose took nothing a reader needs, one that names the choices that let whole categories of problems exist, and one that runs a PR's own verification steps and the checks the PR's author would run, base against head, and presents a summary of what the change does, its approach scored against the other options, and actionable findings with a verdict. A dependency update (Dependabot, Renovate, any lockfile change) gets a check of each release it adopts instead. For PR scope, optionally posts the review to GitHub with inline comments.
 argument-hint: '[pr number, branch name, file paths, or nothing for current branch]'
 allowed-tools: Bash Read Grep Glob Agent Write
 effort: high
@@ -334,16 +334,15 @@ or a record chose an option is reported beside the recommendation, never given a
 
 ## Step 3: Launch the agents in parallel
 
-Agents 1 to 13 always run, except that Agents 3, 8, 10 and 11 do not run when every reviewable
-file is Markdown: they judge code structure, tests, language idioms and failure paths, which a
-prose-only diff has none of. Agent 14 runs when the diff touches an agent instruction file, Agent 15
-runs for PR scope when Step 1's `base_moved.py` exits 1, or exits 2 for a PR whose stored
-`mergeable` is `CONFLICTING`,
-Agent 16 runs when Step 1's `overlapping_prs.py` exits 1, Agent 17 runs when the diff removes
-a test or an assertion, Agents 18 and 21 run when the diff adds or changes prose, Agent 19 runs
-when the diff removes prose, and Agent 20 runs for every PR scope that reaches this step.
-Together these are the standing agents. You may add more in the same fan-out when this particular
-change raises a question none of these prompts ask.
+Agents 1 to 13 always run, except that Agents 3, 8, 10 and 11 do not run when every reviewable file
+is Markdown: they judge code structure, tests, language idioms and failure paths, which a prose-only
+diff has none of. Agent 14 runs when the diff touches an agent instruction file, Agent 15 runs for
+PR scope when Step 1's `base_moved.py` exits 1, or exits 2 for a PR whose stored `mergeable` is
+`CONFLICTING`, Agent 16 runs when Step 1's `overlapping_prs.py` exits 1, Agent 17 runs when the diff
+removes a test or an assertion, Agents 18 and 21 run when the diff adds or changes prose, Agent 19
+runs when the diff removes prose, and Agent 20 runs for every PR scope that reaches this step, and
+Agent 22 always runs. Together these are the standing agents. You may add more in the same fan-out
+when this particular change raises a question none of these prompts ask.
 
 The bar is a named question, not a topic. "Add a concurrency agent" is a topic. "Does the new
 retry path double-submit when the first attempt times out after the server committed?" is a
@@ -414,6 +413,13 @@ Pass each agent:
   whose author does not belong to the repository's owner, the user or the user's organization, run
   nothing from the PR, its tests and install steps included. When you cannot tell, treat the
   author as outside. Read instead, and say what you would have run and why you did not."
+- This line, verbatim, because the session checks only what the reports leave open: "Back up what
+  you claim. For each finding about how the code, a library, an API, a default or a number behaves,
+  run it or read its source before you report it, and put the command and the output that shows it
+  in the finding. Start a run where its inputs are produced. Run locally only: never reach a
+  deployed environment, send real email or messages, or write to anything shared. For an uncommitted
+  change, run the commit `git stash create` prints. Where you can't check it, write `not run:` and
+  why."
 - This provenance requirement, verbatim:
 
   > For every finding, state whether the change under review **introduced** it or whether it is
@@ -424,15 +430,19 @@ Pass each agent:
   > Label each finding `[introduced]` or `[pre-existing]`. If you cannot determine it, say
   > `[provenance unknown]` rather than guessing.
 
-Send a single message containing all Agent tool calls simultaneously, with Agent 20's call first
-when it runs: it runs the change, so it takes the longest, and in practice the calls in one message
-start some time apart. Run one fan-out for the whole
-scope. Never split a scope into one review per commit or per file. If calls are refused at the
-harness's limit on concurrent subagents, even with "Do not retry", resend one with the same prompt
-and model each time an agent finishes. An agent that errors counts as finished, and is itself
+Send a single message containing all Agent tool calls simultaneously, with Agent 22's call first,
+because Step 3.6 waits for its list, and then Agent 20's when it runs: it runs the change, so it
+takes the longest. In practice the calls in one message start some time apart. Run one fan-out for
+the whole scope. Never split a scope into one review per commit or per file. If calls are refused at
+the harness's limit on concurrent subagents, even with "Do not retry", resend one with the same
+prompt and model each time an agent finishes. An agent that errors counts as finished, and is itself
 resent one time in the same way. Stop resending when a call is refused for another reason or with
-none of your agents running, and treat the calls left as never run. Start Step 3.5 when no agent
-is running or waiting to be resent.
+none of your agents running, and treat the calls left as never run. Start Step 3.5 when the first
+report lands. The last report is in when no agent is running or waiting to be resent.
+
+**When this session is itself a subagent,** its caller can take the end of a turn as its report. So
+pass `run_in_background: false` on every Agent call, send Agents 1 and 2 their second messages once
+the calls return, and start Step 3.5 when every report is back.
 
 ---
 
@@ -1206,30 +1216,84 @@ For each issue: file:line | the sentence | what it is for | what carries it inst
 
 ---
 
-## Step 3.5: Verify before presenting
+### Agent 22: Design Causes
 
-Before writing a single line of output, audit the agent findings for claims that assert specific
-library behavior, numerical values, runtime semantics, or API guarantees. These are the highest-risk
-claims — most likely to be subtly wrong — and the ones a reviewer would have to take on faith.
+**Model:** Opus, because a cause it misses leaves every finding as a patch and nothing shows the
+gap.
 
-**For each such claim, run a targeted check:**
+Runs on every review that reaches this step, and its call goes out first. The other agents report
+instances, each proposing a fix where it found the problem. This agent names the choices behind
+them. It works from the change alone, beside the others, so that Step 3.6 only has to match their
+findings to its list.
 
-- Library default values → `python3 -c "import lib; print(lib.DEFAULT_X)"`
-- API signature or accepted kwargs → `python3 -c "import inspect, lib;
-  print(inspect.signature(lib.Cls.method))"`
-- Stdlib availability → `python3 -c "import lib; print(hasattr(lib, 'func'))"`
-- A library's own behavior → read the relevant installed source with `python3 -c "import inspect,
-  lib; print(inspect.getsource(lib.func))"`
-- File/doc claims → read the file
+```
+Question: Which choices does this change make, or build on, that let whole categories of problems exist, and what would make each whole category impossible rather than fixing each instance?
 
-**Base every claim about how the code behaves on a run.** Such a claim is about a value or a path
-at runtime: what a function returns, what a caller receives, whether a value can be missing, which
-branch runs. A claim that code is unused, breaks a standard or reads badly keeps the checks above.
-Run the code path yourself, starting where its inputs are produced rather than from a value you
-assume, and cite the saved output. Run it as Agent 20's instruction 3 does: in detached worktrees
-of the reviewed head (and base), locally only. When the change is uncommitted, the reviewed head is
-the commit `git stash create` prints, as in Agent 17's instruction 4. A type, comment or doc saying
-a value can be missing is itself a claim to check, not evidence.
+**Report every choice you would act on, most severe first. List anything you considered and rejected in one line each. If the change makes and builds on no such choice, say so in one sentence and why.**
+
+Context:
+[insert synthesized intent block]
+
+Changed files:
+[insert file list]
+
+Instructions:
+1. Read `~/.agents/standards/README.md`, then from `~/.agents/standards/type-design.md` the Must headed "A decision made from several conditions is made by one pure function", and `~/.agents/standards/code-structure.md`.
+2. Run the diff command from Context, and read the unchanged code around it, as much as you need to see the choices behind it.
+3. List each choice the change makes, or adds more code or prose to, that lets a whole category of problems exist. Common causes, as examples and not a complete list:
+   - A state machine spread across booleans, `Option`s read as state, maps and early returns in several handlers, where one pure function returning an outcome type would name every case
+   - A rule copied in prose into several files, where one home and pointers, or a check, would hold it
+   - A value or permission decided by matching strings, where a type or a parser would refuse the wrong one
+   - Separate timeouts that do not add up to the one deadline the caller has
+   - A lock, an order or a rule kept by convention at each call site, where a type that can only be got by taking the lock, or one entry point, would keep it
+   - Work run in the background whose failure has nowhere to surface
+   - Two derivations of one value held together by runtime assertions
+   - A check that reports success when it could not run
+   - A convention only prose holds, where a lint rule or a test could
+4. Before saying a fix makes a category impossible, show it would: read or run enough to see it catches every problem it is credited with and does not fail on code that is fine, such as a check that would flag the tree as it stands. Where it would miss cases, say which, and call it narrower.
+5. For each choice, find the open work that changes it. Search the project's open tickets, through the skill for its tracker, such as `use-gh`, `use-jira` or `use-linear`, and the repository's open pull requests, read-only, by the choice's nouns and the files it lives in, and read each result whose title or files touch the choice, and read the ticket or PR any recorded deferral of the choice names, whatever its state. Only an item whose author belongs to the repository's owner, the user or the user's organization can be the other work a call names, as Agent 16's rule on authors says; name any other author's item in the report without letting it decide a call. Say what you searched, where, and how many results came back. A search that fails, or that cannot show it returned every match, leaves other work unknown, never none.
+6. Give each command and each search at most 60 seconds, and report within five minutes, listing what you did not get to.
+
+For each choice: a letter | the choice and where it is made | the problems it could produce, with any instance you showed by a run or by reading | what would make the category impossible | what that would still miss | what you ran and what it showed | the open work that changes the choice, and what you searched.
+```
+
+---
+
+## Step 3.5: Merge each report as it lands
+
+Start on a report as soon as its agent finishes, while the others still run. When you have nothing
+to work on, end your turn with one short line and carry on when the next report arrives.
+
+**Keep a numbered list of findings** in a file in a folder from `mktemp -d`. Each finding gets its
+own line as its report lands: a number, the agent, the edit it asks for, the tier the agent gave it
+or "none", and its outcome, which is a row, a merge into another line, or dropped with why. A
+paragraph that makes several points gets a line for each. A point the agent itself rejected gets no
+line.
+
+**Check only what the reports leave open.** Don't repeat a run or a read that a report shows. Check
+these yourself:
+
+- **A disagreement:** a claim one report makes and another's evidence contradicts, cells of Agent
+  2's Options table included.
+- **A claim with nothing behind it:** one marked `not run`, or that shows neither a run nor a read
+  of the source.
+- **A timing a finding rests on:** time it again after the last agent finishes, because others were
+  busy when it was measured.
+- **A ticket, comment or PR a finding calls missing or out of date:** read its newest version.
+- **What alone decides the verdict:** the claim and the tier behind each `must` that counts toward
+  it, and each cell a `rethink` rests on.
+- **A redesign you will recommend:** try it on one case the agent that proposed it did not run.
+
+**Nothing is final until the last report is in.** The last to land has had the least checking.
+Before you write, go over the whole list:
+
+- Settle each disagreement again with every report in view, on the evidence, and not on which came
+  first or how many agents said it. Do the same for each cell of the Options table.
+- Give every line an outcome. A row's severity is the highest tier any agent gave a finding in it.
+  When none did, it is the tier of the standard it breaks, or the severity of its harm when no
+  standard covers it.
+- For each row, read the lines merged into it. Its Action or detail names every edit they ask for. A
+  line whose edit the row does not name gets a row of its own or a line under **Dropped**.
 
 **When you can't run it, ask instead of asserting.** You can't run it when its inputs come only
 from a deployed or shared system, when the data is out of reach, or when the rule on running a
@@ -1258,96 +1322,69 @@ author is the user.
   list each one under **Dropped** in Step 4. A claim you could not run is not speculative: it is a
   `?` row, as the paragraph above says.
 
-**Name the design causes in Step 3.6.** No agent sees another's findings, and each proposes a fix
-where it found the problem, so findings that one weakness produces arrive as separate patches. Step
-3.6 groups them by cause and says whether each lies in the approach, removed only by another
-option, or in the design inside it. An approach cause is carried into the Approach section in Step
-4, where it is named in Decided by and can change the verdict, and the verdict there is yours.
-
-**Check the cells that decide a rethink.** When Agent 2's verdict is `rethink`, or conditional
-on one, read or run what settles each cell the rethink rests on: the property the PR's option
-fails, and each ✅/❌ that separates the winning option from the PR's, within the rule on running a
-PR's code. A rethink drops every inline comment and stops `review-converge`,
-so it rests on cells you checked. Correct a cell that does not hold, and the verdict with it.
-
 **Check the summary.** Correct any sentence of Agent 1's summary that another agent's verified
 evidence contradicts.
 
 Only carry verified findings into Step 4, and the questions for claims you could not run.
 
-## Step 3.6: Name the design causes
+## Step 3.6: Match the findings to the design causes
 
-The review answers at three levels, each for the one below it: the approach says whether this is
-the right thing to build, the design says how the chosen option is built and which structural
-choices let whole categories of findings exist, and the findings are the instances. Agent 2 judges
-the approach before it sees any finding, so its bar comes from the system. This step judges the
-design after verification, because it needs the findings, and it sends back to the approach any
-cause that only another option removes.
+The review answers at three levels, each for the one below it: the approach says whether this is the
+right thing to build, the design says how the chosen option is built and which choices let whole
+categories of findings exist, and the findings are the instances. Agent 22 listed those choices
+without seeing a finding. When it errored, name the causes from the findings alone, and say so in
+the Design section.
 
-This step runs when at least two findings survived Step 3.5. Launch one agent on Opus, because a
-cause it misses leaves every finding as a patch and nothing shows the gap. Pass it the diff
-command, the Base ref, Agent 2's approach section as corrected in Step 3.5, the verified findings
-with their numbers, the intent block's Recorded decisions and Overlapping open PRs lines, and the
-lines Step 3 passes every agent. Pass nothing else from this session: a
-fresh context is the point, since this question is the one a session at the end of a long review
-skips.
+- Put each finding under the choice on Agent 22's list that produces it. A choice no finding comes
+  from goes under **Dropped**, unless the agent showed a real instance, which is then a finding
+  credited to Design Causes.
+- Then look at the findings left over, because the list was made without them. A choice that makes
+  several of them possible, or whose removal would remove a category of future findings, is a cause
+  the agent missed. Show its fix works and search for open work, as Agent 22 does.
+- Set each cause's level against Agent 2's Options table: approach when only another option removes
+  it, and design otherwise. For an approach cause, rescore the cells it touches.
+- A design cause whose call would be patch and that covers one or two findings is not a cause. List
+  those findings as having none.
 
-```
-Question: Which choices make these findings possible, and what would make each whole category impossible rather than fixing each instance?
+An option is what Agent 2's Options table compares: what gets built, and where. Replacing a
+component, a data shape or a mechanism while the chosen option stays is design.
 
-Context:
-Diff command: [the diff command]
-Base ref: [the Base ref]
-Recorded decisions: [the intent block's Recorded decisions line]
-Overlapping open PRs: [the intent block's Overlapping open PRs line]
+Give each design cause one call, with its reason, from the first of these questions that holds:
 
-Approach section:
-[Agent 2's approach section, as corrected in Step 3.5]
+1. Does the category stop at these findings: no other instance exists, and nothing the change adds,
+   such as a helper, a pattern or an example, makes another one easy to write? **Patch.**
+2. Does the Recorded decisions line defer this choice to other work that is open and changes the
+   choice, with no case the deferral did not weigh, such as a case the deferred work does not cover?
+   Another instance of what the deferral already accepted is not such a case. **Redesign in that
+   work**, naming that work and the record.
+3. Does this change make the choice, or build more on it by adding code that depends on it, such as
+   a new caller, case or copy? **Redesign in this change**, because a shortcut taken here is paid
+   again by everything built on it. Name any open ticket or PR that changes the same choice, so the
+   two are coordinated. When the choice has a recorded deferral, name the record and why it does not
+   hold: its work is not open or does not change the choice, or a case it did not weigh.
+4. Is another open ticket or PR changing the same choice? **Redesign in that work**, naming its
+   ticket key or PR and what it changes. Work that only adds another use of the choice is not
+   changing it.
+5. Otherwise the change only meets the choice: it edits code beside it without adding to what
+   depends on it. **Redesign as a follow-up**, offered as a ticket, so the change stays within its
+   scope and the category is still recorded. When the search for other work left it unknown, the
+   reason says so.
 
-Verified findings:
-[the findings that survived Step 3.5, numbered as Step 4 will number them]
+How much work a redesign is never decides the call. Where a redesign would cost more than the harm
+its category does, the call stays a redesign and its reason gives both, for the user to weigh, as
+the global rule on tradeoffs asks.
 
-Instructions:
-1. Read `~/.agents/standards/README.md`, then from `~/.agents/standards/type-design.md` the Must headed "A decision made from several conditions is made by one pure function", and `~/.agents/standards/code-structure.md`.
-2. Read the code each finding names, as much as you need to see the choice behind it.
-3. Group the findings by the choice that makes them possible. Common causes, as examples and not a complete list:
-   - A state machine spread across booleans, `Option`s read as state, maps and early returns in several handlers, where one pure function returning an outcome type would name every case
-   - A rule copied in prose into several files, where one home and pointers, or a check, would hold it
-   - A value or permission decided by matching strings, where a type or a parser would refuse the wrong one
-   - Separate timeouts that do not add up to the one deadline the caller has
-   - A lock, an order or a rule kept by convention at each call site, where a type that can only be got by taking the lock, or one entry point, would keep it
-   - Work run in the background whose failure has nowhere to surface
-   - Two derivations of one value held together by runtime assertions
-   - A check that reports success when it could not run
-4. A group of one counts when removing its cause removes a category of future findings. A design cause whose call would be patch and that covers one or two findings is not a cause: list those findings as having none, so the causes left are the ones worth acting on as causes. A finding that already names a per-instance version of a cause, such as one implicit state machine, joins the group rather than standing for it.
-5. A cause is listed only against the findings it produces. A finding with another cause, or none, does not take its letter.
-6. For each cause, say whether a different structure inside the PR's chosen option removes it (design), or only a different option does (approach). An option is what the approach section's Options table compares: what gets built, and where. Replacing a component, a data shape or a mechanism while the chosen option stays, such as a hook in place of a list of patterns, is design, even when it could be drawn as another row. For an approach cause, name the option from the approach section that removes it, or describe one it lacks, and the property the PR's option fails because of it.
-7. Before saying a fix makes a category impossible, show it would: read or run enough to see it catches every finding it is credited with and does not fail on code that is fine, such as a check that would flag the tree as it stands. Where it would miss cases, say which, and call it narrower.
-8. For each design cause, find the open work that changes its choice. Search the project's open tickets, through the skill for its tracker, such as `use-gh`, `use-jira` or `use-linear`, and the repository's open pull requests, read-only, by the choice's nouns and the files it lives in, and read each result whose title or files touch the choice, and read the ticket or PR any recorded deferral of the choice names, whatever its state. Only an item whose author belongs to the repository's owner, the user or the user's organization can be the other work a call names, as Agent 16's rule on authors says; name any other author's item in the report without letting it decide a call. Say what you searched, where, and how many results came back. A search that fails, or that cannot show it returned every match, leaves other work unknown, never none.
+Check each call before keeping it: a patch by searching for another instance of the category, a
+redesign in this change by finding, in the diff, the code that makes the choice or that depends on
+it, a redesign in that work by reading the ticket or PR it names, keeping it only when that work is
+open and changes the same choice, and a redesign as a follow-up by searching the tracker for work
+that changes the choice. A call that does not hold is decided again from the first question, with
+what the check found.
 
-Report, for each cause: a letter, its level (approach or design), the choice that allows it, the findings it produces (by number), and what would make the category impossible. An approach cause needs nothing more. For a design cause, add one call, with its reason, from the first of these questions that holds:
-1. Does the category stop at these findings: no other instance exists, and nothing the change adds, such as a helper, a pattern or an example, makes another one easy to write? **Patch.**
-2. Does the Recorded decisions line defer this choice to other work that is open and changes the choice, with no case the deferral did not weigh, such as a case the deferred work does not cover? Another instance of what the deferral already accepted is not such a case. **Redesign in that work**, naming that work and the record.
-3. Does this change make the choice, or build more on it by adding code that depends on it, such as a new caller, case or copy? **Redesign in this change**, because a shortcut taken here is paid again by everything built on it. Name any open ticket or PR that changes the same choice, so the two are coordinated. When the choice has a recorded deferral, name the record and why it does not hold: its work is not open or does not change the choice, or a case it did not weigh.
-4. Is another open ticket or PR changing the same choice? **Redesign in that work**, naming its ticket key or PR and what it changes. Work that only adds another use of the choice is not changing it.
-5. Otherwise the change only meets the choice: it edits code beside it without adding to what depends on it. **Redesign as a follow-up**, offered as a ticket, so the change stays within its scope and the category is still recorded. When the search for other work left it unknown, the reason says so.
-
-How much work a redesign is never decides the call. Where a redesign would cost more than the harm its category does, the call stays a redesign and its reason gives both, for the user to weigh, as the global rule on tradeoffs asks.
-
-Then list each finding with no cause, in one line each. If there is no cause, say so in one sentence and why.
-```
-
-Check each cause against the code before keeping it, as Step 3.5 checks a finding. Check each design
-cause's call the same way: a patch by searching for another instance of the category, a redesign in
-this change by finding, in the diff, the code that makes the choice or that depends on it, and a
-redesign in that work by reading the ticket or PR it names, keeping it only when that work is open
-and changes the same choice, and a redesign as a follow-up by searching the tracker for work that
-changes the choice. A call that does not hold is decided again from the first question, with what
-the check found. An
-approach cause goes into the Approach section: name it by its letter in Decided by, rescore the
-Options cells it touches, and change the verdict when the scores change. A design cause goes into
-the Design section, and moves the verdict from `sound` to `sound with gaps` only when a property the
-approach lists fails because of it. Add each cause's letter to the findings it covers.
+An approach cause goes into the Approach section: name it by its letter in Decided by, and change
+the verdict when the scores change. A design cause goes into the Design section, and moves the
+verdict from `sound` to `sound with gaps` only when a property the approach lists fails because of
+it. Add each cause's letter to the findings it covers.
 
 ## Step 4: Present findings
 
@@ -1367,8 +1404,8 @@ agents' and Step 1a's. Read each earlier finding and open question, and give it 
 - **not checked**: nothing you did bears on it. Say so rather than adopting their claim.
 
 When the earlier point is a claim about how the code behaves, agreed, disputed and answered each
-rest on a run, as Step 3.5 describes, on Step 1a's path too. One you can't run is not checked, and
-says what you checked instead.
+rest on a run, as the "Back up what you claim" line in Step 3 describes, on Step 1a's path too. One
+you can't run is not checked, and says what you checked instead.
 
 An earlier finding is a claim to verify, not a finding of yours. One you have not checked does not
 enter Findings, however confident it sounds. Note where a review describes an older commit than the
@@ -1410,8 +1447,8 @@ gave no verdict from the list below, the heading reads "not judged" and this lin
 choice that allows it, the rows it produces, what would make the category impossible, and its call
 with the reason. Then the rows with no cause, in one line. Say each cause once, here: a
 finding's body and What you'd notice cite its letter rather than restating it, and an approach
-cause is left to the Approach section. Name no step of this skill. When the causes were not looked
-for, one line saying why: fewer than two findings, or the agent errored.]
+cause is left to the Approach section. Name no step of this skill. When the agent
+that names them errored, one line saying the causes were named from the findings alone.]
 
 ### Verdict: [Approve | Request Changes | Comment]
 [One sentence on what to do next]
@@ -1585,7 +1622,8 @@ The rest of a comment, and the body, stay as they would be without the cause.
   whatever its call was named, and an agent run in shares is one name. An agent you added is
   `Added: <its topic in two or three words>`. A row no agent reported, such as one from Step 1a's
   script or your own check, is credited to `This session`. The agent that names design causes is
-  `Design Causes`, and its only row is an approach finding that one of its causes led to.
+  `Design Causes`, and its rows are an instance it showed that no other agent reported, and an
+  approach finding that one of its causes led to.
 - Open design questions (`?`) get the (a)/(b) tradeoff format instead of prose. A `?` row for a
   claim Step 3.5 could not run is prose: what you checked and what you are asking.
 - A finding located outside the PR's diff carries `(outside the diff)` after its location in the
@@ -1759,8 +1797,7 @@ On any answer other than "skip":
       diff touches an agent instruction file, Agent 15 when Step 3 says it runs, Agent 16
       when `overlapping_prs.py` exits 1, Agent 17 when the full PR diff removes a test or an
       assertion, Agents 18 and 21 when it adds or changes prose, Agent 19 when it removes prose,
-      Agent 20 for every PR) and any
-      added ones over the whole PR diff, as Step 3
+      Agent 20 for every PR, and Agent 22) and any added ones over the whole PR diff, as Step 3
       always does.
     - **Exit 1 (the PR's own changes differ):** run Steps 2 to 4 again on the new head with every
       standing agent that applies (Agents 3, 8, 10 and 11 apply unless every file in the full PR
@@ -1768,20 +1805,19 @@ On any answer other than "skip":
       instruction file, Agent 15 when Step 3 says it runs, Agent 16 when
       `overlapping_prs.py` exits 1, Agent 17 when the full PR diff removes a test or an assertion,
       Agents 18 and 21 when it adds or changes prose, Agent 19 when it removes prose, Agent 20 for
-      every PR)
-      and any added ones. Give them the
+      every PR, and Agent 22) and any added ones. Give them the
       lines the script printed as
       the change to review, and the full PR diff for context. As Step 3 says, they get nothing
       from the drafted findings; in Step 3.5, drop any new finding that repeats a drafted one.
       Then do everything the next item lists as well.
     - **Exit 0 (the PR's own changes are identical):** keep the drafted findings, and at the new
       head:
-      - re-check every finding whose evidence cites a file the script shows as changed, in the
-        PR's diff or outside it. Read each such file at the new head in a scratch worktree
-        (`git fetch origin <new-head>`, then `mktemp -d`, then `git worktree add --detach <that
-        folder>/wt <new-head>` as a separate command, and remove the worktree when done), and run
-        again there each claim about how the code behaves, as Step 3.5 does. Keep, correct or
-        strike each finding, and say which;
+      - re-check every finding whose evidence cites a file the script shows as changed, in the PR's
+        diff or outside it. Read each such file at the new head in a scratch worktree (`git fetch
+        origin <new-head>`, then `mktemp -d`, then `git worktree add --detach <that folder>/wt
+        <new-head>` as a separate command, and remove the worktree when done), and run again there
+        each claim about how the code behaves, as the "Back up what you claim" line in Step 3 says.
+        Keep, correct or strike each finding, and say which;
       - unless the script lists no files outside the PR's diff, launch one agent shaped like an
         added agent in Step 3, with this question: "Do the changes between the two heads, in the
         files outside the PR's diff that the script lists, break or contradict anything this PR's
