@@ -75,9 +75,10 @@ before it reaches me, and a claim that fails is struck rather than softened. A c
 code behaves rests on a run, or goes to the author as a question when it can't be run.
 Findings are labelled introduced or pre-existing by reading the base ref, not by impression.
 Except for a review of dependency updates alone, the report opens with a summary of the change and
-its approach scored against the other options, before any finding. After the findings, it lists
-which ones each reviewer found. When the approach needs a rethink, the posted review says so and has
-no line comments, because they would be on code that is going away.
+its approach scored against the other options, before any finding. It says which approved designs
+the code was compared with, and each departure nobody recorded is a finding. After the findings, it
+lists which ones each reviewer found. When the approach needs a rethink, the posted review says so
+and has no line comments, because they would be on code that is going away.
 
 [review-converge](./tools/agents/config/skills/review-converge/SKILL.md) reviews and fixes in rounds
 until nothing auto-fixable is left, escalating only the decisions that need an author, and never
