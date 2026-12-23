@@ -1,6 +1,6 @@
 ---
 name: write-decision-record
-description: Template, voice rules and three questions for writing or revising a decision record (an ADR) in any repo's `docs/decisions/`, `docs/adrs/` or equivalent folder. Use it for every new record and every edit to an existing one, after `uphold-standards` has loaded `decision-making.md`. The record states one decision, what it closes and what reopening it would cost, worded so it stays true while the code that carries it out is renamed, moved or resized.
+description: Template, voice rules and review questions for writing or revising a decision record (an ADR) in any repo's `docs/decisions/`, `docs/adrs/` or equivalent folder. Use it for every new record and every edit to an existing one, after `uphold-standards` has loaded `decision-making.md`. The record states one decision, what it closes and what reopening it would cost, worded so it stays true while the code that carries it out is renamed, moved or resized.
 allowed-tools: [Bash, Read, Write, Glob, Grep]
 ---
 
@@ -20,7 +20,9 @@ while the decision still holds. The reasoning that produced the decision follows
    person decide the title one way and this sentence the other way? If so, it is a second
    decision. Triage it with the three tests at the top of `decision-making.md`: one that holds any
    test gets its own record, and one that holds none is recorded in the commit message, with why
-   each test fails.
+   each test fails. In an addendum, a choice that changes the terms of the record's decision is not
+   a second decision while that decision still stands. One that reverses it goes in a new record
+   that supersedes this one.
 3. **Write What this closes and Rejected before Why.** Writing the costs first keeps Why from
    becoming a case for a choice already made.
 4. Draft a new record from the template, and an edit in the shape the record already has, unless
@@ -54,22 +56,23 @@ reopening each would take. Say which direction is cheap to reverse and which is 
 **Revisit when** <an observable condition, never a date>.
 ```
 
-The record has these sections, in this order, and no others. A note that fits none of them, such as
-a list of costs, belongs in What this closes.
+A new record has these sections, in this order, and no others, and a later addendum goes after them.
+A note that fits none of them, such as a list of costs, belongs in What this closes.
 
 ## Examining a record
 
-Ask these of a new record as a whole, and of an edited one only about the words the edit added or
-changed. Each no is a problem, reported with its sentence:
+Ask these of a new record as a whole, and of an edited one only about the words the edit added,
+changed or removed. Each no is a problem, reported with its sentence:
 
 1. Would each sentence still be true after the code that carries the decision out was renamed,
-   resized or moved?
-2. Is each choice it makes part of the decision in the title, so that nobody could decide the title
-   one way and that choice the other way? In an addendum, a choice that changes the terms of that
-   decision is part of it, and a choice about a separate matter is not.
+   resized or moved, and after any ticket or phase it names was finished?
+2. Is each choice it makes part of the decision in the title, by the bundle test in step 2?
 3. Does it say what the decision closes, and what concrete work reopening each closed option would
-   take? Ask an edit this only when it changes what is decided or moves the record into the
-   template.
+   take? Ask an edit this only when it changes what is decided, removes part of the answer, or moves
+   the record into the template.
+4. Does it name at least one rejected option, what would reverse each rejection, and what would
+   reopen the decision? Ask an edit this only when it removes part of the answer or moves the record
+   into the template.
 
 ## Voice rules
 
