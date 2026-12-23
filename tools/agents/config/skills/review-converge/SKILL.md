@@ -97,10 +97,11 @@ Before the first round, understand the intent of the changes:
 
 Then set what every round passes to `review-code`:
 
-- **Base ref:** for a branch or PR, `git merge-base origin/<BASE> HEAD`; for file paths, `HEAD`.
-- **Diff command:** for a branch or PR, `git diff <Base ref>`; for file paths,
-  `git diff HEAD -- <files>`. Both compare the working tree, so each round after the first reviews
-  the code with the earlier rounds' uncommitted fixes in it.
+- **Base ref:** for a branch or PR, `git merge-base origin/<BASE> HEAD`; for file paths, the
+  commit `git rev-parse HEAD` prints.
+- **Diff command:** for a branch or PR, `git diff <Base ref>`; for file paths, `git diff <Base ref>
+  -- <files>`. Both compare the working tree, so each round after the first reviews the code with
+  the earlier rounds' uncommitted fixes in it.
 - **Reviewable file list:** the same command with `--name-only`, less what `review-code`'s Step 1
   skip rules leave out.
 
@@ -159,7 +160,7 @@ between rounds, refreshed as the bullets below say. Jump straight to Step 3, sup
   uncommitted fixes in it, which no existing commit holds.
 - The review checkout, made and built as that Step 1 says before the first round. Before each later
   round, move it to the new snapshot with `git -C <path> checkout --detach <Reviewed head>`, which
-  keeps its build.
+  keeps its build. Remove the review checkout when the loop ends.
 - For PR scope, the Base moved and Overlapping open PRs lines from running `review-code`'s
   `base_moved.py` and `overlapping_prs.py` again this round, as its Step 1 describes. The base
   branch and other PRs move between rounds even when this scope does not, and these lines are what

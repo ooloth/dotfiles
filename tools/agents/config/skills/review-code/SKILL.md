@@ -1,7 +1,7 @@
 ---
 name: review-code
 description: Standalone code review for any scope — PR number, branch, commits, file paths, or current changes. Runs specialised reviewers in parallel, each asking one question of the change and chosen by what the change touches, and presents what the change does, its approach scored against the other options, the design choices behind the findings, and actionable findings with a verdict. A dependency update (Dependabot, Renovate, any lockfile change) gets a check of each release it adopts instead. For PR scope, optionally posts the review to GitHub with inline comments.
-argument-hint: '[pr number, branch name, file paths, or nothing for current branch]'
+argument-hint: '[pr number, branch name, commits, file paths, or nothing for current branch]'
 allowed-tools: Bash Read Grep Glob Agent Write
 effort: high
 model: opus
@@ -146,10 +146,10 @@ commits, each commit's own parent for commits that are not consecutive, and `HEA
 or staged changes.
 
 **The Reviewed head is the commit every run uses,** in every scope: `headRefOid` for a PR, fetched
-with `git fetch origin <headRefOid>`, and the newest commit of a branch or of the commits named. For
-file paths or staged changes, make one snapshot commit from the repository's root. It holds staged,
-unstaged and untracked files, leaves ignored ones out, and changes neither the checkout nor its
-index:
+with `git fetch origin <headRefOid>`, and the newest commit of the change under review for a branch
+or commits. For file paths or staged changes, make one snapshot commit from the repository's root.
+It holds staged, unstaged and untracked files, leaves ignored ones out, and changes neither the
+checkout nor its index:
 
 ```bash
 d=$(mktemp -d) && cp "$(git rev-parse --git-path index)" "$d/index" && GIT_INDEX_FILE="$d/index" git add -A && git commit-tree -p HEAD -m "review snapshot" "$(GIT_INDEX_FILE="$d/index" git write-tree)"
@@ -166,6 +166,10 @@ command and runs the code in the review checkout, and the Diff command line name
 commands the repo's docs give, so that no agent builds from nothing. Skip the build when no code
 changed, when the rule on running a PR's code allows nothing, or when Step 1a applies. Remove the
 checkout when the review ends.
+
+For file paths and staged changes, resolve `HEAD` to its commit first and use that as the Base ref,
+and make the diff command `git -C <path> diff <Base ref> <Reviewed head> -- <files>`. The review
+checkout's own `HEAD` already holds the changes, so a diff against it is empty.
 
 Output the reviewable file list, diff command, base ref and Reviewed head before proceeding. When
 the skip rules leave nothing because every changed file is a lockfile or package manifest, say so
@@ -335,7 +339,8 @@ Base moved: [`base_moved.py`'s output from Step 1, verbatim, on exit 0 or 1; "no
   PR review" outside PR scope]
 Diff command: [exact command agents should run to read the diff]
 Base ref: [the commit SHA from Step 1 that the change is measured against]
-Reviewed head: [the commit SHA from Step 1 that every run uses]
+Reviewed head: [the commit SHA from Step 1 that every run uses, the review checkout's path, and
+  "built", or why it was not]
 ```
 
 Enhance if needed: if raw sources are vague, read the diff and fill in the gaps. Never leave this
@@ -431,12 +436,12 @@ Pass each agent:
   default, a signature, a file or unused code can rest on reading it. A type, comment or doc that
   says something can happen is a claim to check, not evidence. Put the command and the output that
   shows it in the finding; they don't count toward a limit of one or two lines. To run anything, use
-  the review checkout, which is already built, and edit nothing there. To edit, such as to break a
-  test, copy it first with `w=$(mktemp -d) && cp -cRp <review checkout> "$w/copy"` (`cp -Rp` outside
-  macOS), run no git command that writes in the copy, and remove it when done. Make a worktree of
-  the Base ref only when a claim needs both versions. Run locally only: never reach a deployed
-  environment, send real email or messages, or write to anything shared. Where you can't check a
-  claim, write `not run:` and why."
+  the review checkout, already built unless Context says why not, and edit nothing there. To edit,
+  such as to break a test, copy it first with `w=$(mktemp -d) && cp -cRp <review checkout>
+  "$w/copy"` (`cp -Rp` outside macOS), run no git command that writes in the copy, and remove it
+  when done. Make a worktree of the Base ref only when a claim needs both versions. Run locally
+  only: never reach a deployed environment, send real email or messages, or write to anything
+  shared. Where you can't check a claim, write `not run:` and why."
 - The **save line**, with a path of this agent's own: "Save your whole report to `<path>` as your
   last act, with `END OF REPORT` as its last line, and reply with only that path. The session asks
   for this file, so save it even if you were told not to write report files. Read nothing else in
@@ -477,14 +482,16 @@ Then do what each agent's state calls for:
 - **A first part is saved:** send that agent its second message with `SendMessage` before anything
   else.
 - **A final report is saved:** merge it, as Step 3.5 says.
-- **It finished, with its report only in its reply:** save the reply to its path, then merge it.
+- **It finished, with its report only in its reply:** save the reply to its path, with
+  `END OF REPORT` as the last line, then merge it.
 - **It finished with neither, or errored:** start it again once, with the same prompt and model.
   After a second failure, count it as not finished.
 - **It is still running 25 minutes after the first agent started:** stop it, and count it as not
   finished.
 
 The last report is in when every agent has a merged final report, or counts as not finished or never
-run. While a second message is still owed, start no command that takes more than a few seconds.
+run. While a second message is still owed, start no other command that takes more than a few
+seconds. Wherever Step 4 says an agent errored, that includes one counted as not finished.
 
 ---
 
@@ -1061,7 +1068,7 @@ Instructions:
 3. For each conflict, resolve it each way, taking this PR's side and the other PR's side, in a scratch worktree (run `mktemp -d`, then `git worktree add --detach <that folder>/wt <this head>` as a separate command, then `git merge --no-commit <other head>`), and say which side a resolver would most likely take and why, such as whose comment or wording is newer. For the likely side, read the result and check for each of this PR's edits.
 4. For a clean merge, read the merged tree's copy of each shared file (`git cat-file -p <tree>:<path>`) and check for each edit's text: a clean merge is not evidence the edit survived.
 5. For a PR listed under a shared folder, check its folder line for files both PRs number the same, such as two migrations or decision records; the line names the number when it found one. Then, only when the other PR's author association on its line is `owner` or `member` (a `collaborator` counts as outside), run the folder's tests and checks three times, each in a scratch worktree of its own under a folder from `mktemp -d`, called `<scratch dir>` here: on this PR's head merged with the other, and on each head alone (`git worktree add --detach <scratch dir>/<name> <head>`). For the merged run, use instruction 3's worktree with its likely resolution when the merge conflicts; otherwise run `git worktree add --detach <scratch dir>/merged <this head>`, then `git merge --no-commit <other head>` in it. Both trust rules apply: the line you were given on running a PR's code still covers this PR's own author, and the association covers the other PR's. For pytest that is `pytest -q <folder>`. Install what the repo's docs say in each worktree first. A folder a head no longer has, or one that holds no tests (pytest exits 4 or 5), has no run to compare, so say so and rely on the name and number check. A run that cannot start, such as from a missing dependency, is reported as "could not run" and why, never as a pass. For any other association, run nothing from the other PR or the merged tree: read the merged tree's copy of the folder (`git ls-tree <tree> <folder>/`, `git cat-file -p`) and say what you would have run.
-6. Where a resolution drops an edit, run the tests that cover it in instruction 3's worktree for that resolution, under the same association rule and local-only limit as instruction 5, and say whether they still pass.
+6. Where a resolution drops an edit, run the tests that cover it in instruction 3's worktree for that resolution, under the same association rule as instruction 5, and say whether they still pass.
 7. Order the findings: an edit that disappears with every test green comes first, and its fix is usually a test in this PR that would fail; a merged tree that fails where each head passes comes next.
 8. Remove every worktree you added.
 
@@ -1097,7 +1104,7 @@ Instructions:
 1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/testing.md`. Use these as your evaluation criteria.
 2. Run the diff command from Context. List every removed test file, test function or class, expected-value helper, and line that asserts. For each, write the property it checked in one sentence: which inputs, which expected outcome.
 3. For each property, look at the head for a test that still checks it: a rewritten version in the diff, a test elsewhere, or a check that runs at boot or import. Read the candidate and confirm it fails when the property breaks, for the same inputs. A narrower check is not the same property: fewer routes or rows, one caller where there were several, a made-up id where the old test used a real row, a field the new check lets default.
-4. Where a candidate's coverage is in doubt and a break is cheap, break the property in a scratch worktree and run only the candidate. Make them in a copy of the review checkout, never in the checkout itself. At most three breaks.
+4. Where a candidate's coverage is in doubt and a break is cheap, break the property and run only the candidate. Make each break in a copy of the review checkout, never in the checkout itself. At most three breaks.
 5. For each property nothing checks any more, look for the change's stated reason in the PR body, the commit messages, and Context's Recorded decisions. A reason counts only when it covers this property; "the new tests replace the old ones" covers none. A property dropped for a reason whose replacement misses a case the reason claims to cover is a challenge to that reason: name the case.
 
 For each issue: removed test or assertion (file:line at the base) | the property it checked | where it is checked now, or "nowhere" | the stated reason, or "none" | an input that now passes unnoticed | the test that would catch it
@@ -1213,7 +1220,7 @@ Changed files:
 Instructions:
 1. Read `~/.agents/skills/prove-it-works/SKILL.md` and take its "Who the proof is for" as your stance: you are the reviewer who doubts the change.
 2. Run only what the rule you were given on running a PR's code allows. When it allows nothing, report which steps you would have run and why you did not.
-3. Run the PR's head in the review checkout, and its base in a detached worktree of your own: run `mktemp -d`, then `git worktree add --detach <that folder>/base <Base ref from Context>` as a separate command, and remove it when done. Install what the repo's docs say.
+3. Run the PR's head in the review checkout, and its base in a detached worktree of your own: run `mktemp -d`, then `git worktree add --detach <that folder>/base <Base ref from Context>` as a separate command, and remove it when done. In that worktree, install what the repo's docs say.
 4. Run each verification step the description gives, exactly as written and in order, saving each one's output in your folder. Compare each result with what the step expects and with any output pasted under it. Output whose format the step could not print (other labels, other variable names, other addresses) came from somewhere else: report it.
 5. Then do what `prove-it-works` would do if you were the PR's author. Its claims are the rows of the design's Observable behaviour table, from the ticket, where there is one. Without one, list the behaviour the change adds and keeps from the ticket's Ideal state and approach and from the diff. Then run the PR's base and head side by side to find what else changes. Run each row you can as a reviewer could. This finds what the PR's own steps cannot: a behaviour no claim mentions, and a claim with no step. Where a step needs a browser, another machine or a deployed system, say which and what it would show.
 6. A step that fails because its text is wrong is a finding with the corrected step. A claim the run does not bear out is a finding with the output. A behaviour the run shows that no claim and no design row mentions is a finding: a bug to fix, or a design change for the author to record.
@@ -1360,6 +1367,8 @@ evidence contradicts.
 Only carry verified findings into Step 4, and the questions for claims you could not run.
 
 ## Step 3.6: Match the findings to the design causes
+
+Start this step once the last report is in.
 
 The review answers at three levels, each for the one below it: the approach says whether this is the
 right thing to build, the design says how the chosen option is built and which choices let whole
@@ -1854,7 +1863,8 @@ On any answer other than "skip":
       assertion, Agents 18 and 21 when it adds or changes prose, Agent 19 when it removes prose,
       Agent 20 for every PR, and Agent 22) and any added ones over the whole PR diff, as Step 3
       always does.
-    - **Exit 1 (the PR's own changes differ):** run Steps 2 to 4 again on the new head with every
+    - **Exit 1 (the PR's own changes differ):** move the review checkout to the new head first, with
+      `git checkout --detach`. Then run Steps 2 to 4 again on the new head with every
       standing agent that applies (Agents 3, 8, 10 and 11 apply unless every file in the full PR
       diff is Markdown, Agent 14 applies when the full PR diff touches an agent
       instruction file, Agent 15 when Step 3 says it runs, Agent 16 when
