@@ -40,17 +40,17 @@ loads the standards four times.
 [discuss](./tools/agents/config/skills/discuss/SKILL.md) explores a problem and decides what to do
 without changing anything. Every claim is either verified, with the check named, or tagged as an
 assumption. Where my description of the system and the code disagree, that becomes an open question
-rather than being quietly resolved in either direction. It has
-[review-approach](./tools/agents/config/skills/review-approach/SKILL.md) check each approach before
-showing it to me, with what the review changed and what was declined.
+rather than being quietly resolved in either direction. Before I see an approach,
+[review-approach](./tools/agents/config/skills/review-approach/SKILL.md) checks it, and `discuss`
+shows me what that changed and what it declined.
 
 [design](./tools/agents/config/skills/design/SKILL.md) works out the type progression, assertion
 plan and test plan before anything is implemented. A constraint that can be asserted at runtime is
 asserted _and_ tested, never one instead of the other: a test covers the inputs its author
-imagined, an assertion covers the inputs production supplies. It has
-[review-design](./tools/agents/config/skills/review-design/SKILL.md) check each design the same way.
-Both reviewers run in a fresh subagent that never sees the author's reasoning, and I can run either
-on a ticket myself.
+imagined, an assertion covers the inputs production supplies.
+[review-design](./tools/agents/config/skills/review-design/SKILL.md) checks each design the same
+way. Both reviewers run in a fresh subagent that never sees the conversation behind the draft, and I
+can run either on a ticket myself.
 
 [next](./tools/agents/config/skills/next/SKILL.md) recommends one to three things to work on next in
 any repo and stops, for when I have no goal in mind or have lost track of where I was. It ranks by
