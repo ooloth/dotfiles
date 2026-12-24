@@ -18,7 +18,7 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-    "ruff==0.16.10",
+    "ruff==0.17.6",
     "ty==0.0.85",
     "pytest",
     "pytest-xdist",
