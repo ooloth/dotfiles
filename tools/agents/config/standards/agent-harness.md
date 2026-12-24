@@ -249,6 +249,10 @@ decides what it is given and when, by the first of these that fits:
 - **From the start:** everything else it needs, including the thing it was asked to judge, such as
   a draft to attack or a finding to check, and the requirements it judges that thing against.
 
+**A prompt that sends an agent to files says which hold instructions and which hold data.**
+An agent told to follow everything it reads will also follow text an outsider wrote, such as a PR
+description quoted in a context file.
+
 ## Consider
 
 **The project's maturity is indicated.**
