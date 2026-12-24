@@ -4,7 +4,7 @@
 # Each bash category script runs under /bin/bash, macOS's own bash 3.2, because that is the `bash`
 # CI has. A newer Homebrew bash first on PATH would otherwise let a script that needs bash 4 pass
 # here and fail there. A script a category starts with `bash`, such as link-scripts.bash from
-# tests.bash, still gets the first bash on PATH. The docs category is Python, run with `uv run`.
+# tests.bash, still gets the first bash on PATH.
 #
 # Run with: bash scripts/check.bash, or `check` from the main checkout (the alias finds nothing in a
 # worktree)
