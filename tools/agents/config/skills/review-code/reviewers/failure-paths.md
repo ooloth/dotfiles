@@ -27,9 +27,9 @@ Instructions:
    throw evaluated while building an argument, before the promise/future it is passed to exists; a
    throw in a constructor or at module load; an error raised outside the `try` that visually
    surrounds it; a rejected promise nothing awaits.
-6. Judge each outcome against the intent block. A change whose stated point is failing earlier or
-   louder has not delivered it if the failure is caught and logged deep in the stack, or if the
-   process still exits 0.
+6. Judge each outcome against Context's Problem and Key outcomes. A change whose stated point is
+   failing earlier or louder has not delivered it if the failure is caught and logged deep in the
+   stack, or if the process still exits 0.
 
 For each issue: file:line | the path | reachable from where, or not at all | what the process
 actually does | why that is wrong given the intent | the claim it breaks (bold lead and file) and

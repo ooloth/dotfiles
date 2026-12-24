@@ -45,7 +45,8 @@ Instructions:
    for a case described there that the condition also matches. A step that asks the reader to change
    data gives the statement to run.
 7. A claim made false by the change's own code counts here only when the change also wrote the
-   claim; a claim elsewhere that the code change makes false is Agent 12's and 13's question.
+   claim; a claim elsewhere that the code change makes false belongs to the
+   reviewers that search outside the diff.
 8. For each decision record the change adds or edits (in `docs/decisions/`, `docs/adrs/`, a
    top-level `adrs/`, or wherever the repo's context file says records live), examine it as
    **Examining a record** in `~/.claude/skills/write-decision-record/SKILL.md` says. Report each

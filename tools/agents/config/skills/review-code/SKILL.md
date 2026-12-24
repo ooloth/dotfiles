@@ -103,7 +103,7 @@ both paths on either side, and `mergeable`. With `--land-on`, for a stacked PR, 
 for that branch. Exit 0 means no commit and the PR is mergeable, and 1 means at least one commit
 or a CONFLICTING PR. Exit 2 means it could not tell, which is never read as none: the Base moved
 line in Step 2 says "not checked" with the reason from stderr and the stored `mergeable`. Step 3
-says when Agent 15 runs on this output.
+says when Base Moves runs on this output.
 
 **For PR scope, also fetch what earlier reviewers said:**
 
@@ -135,9 +135,9 @@ folder this PR adds a test to. The script's docstring says which PRs it lists. A
 counts only where a delete or two files with the same leading number could collide, and only the
 exact folder counts, never its parents, so a break that reaches across folders, such as deleting
 `pkg/__init__.py` beside an add in `pkg/tests/`, is not caught. Each listed PR shows its author's
-association with the repository, which Agent 16 needs before running any of its code. Exit 0
-means none, 1 means some, and 2 means it could not tell, which is never read as none. Exit 1 also
-starts Agent 16.
+association with the repository, which Overlapping PR Merge needs before running any of its code.
+Exit 0 means none, 1 means some, and 2 means it could not tell, which is never read as none. Exit 1
+also starts Overlapping PR Merge.
 
 The Base ref for every other scope: `git merge-base origin/<default> <Reviewed head>` for a branch,
 `git merge-base A B` for a range `A..B`, `<oldest>^` for consecutive commits, each commit's own
@@ -283,13 +283,14 @@ priority order:
    `gh issue view <n> -R <owner>/<repo> --json title,body,comments`. Jira: invoke `use-jira` and
    request the `comment` field.
 
-   **Save the approved designs for Agent 1.** Copy into one file, in a new `mktemp -d` directory and
-   word for word, each approach and design on the ticket that this change builds, oldest first, each
-   headed with its date and the part of it this change builds. A branch or a stack can build
-   several. A design for other work stays out. A later design is a change to whatever it replaces in
-   an earlier one, so keep both and say which wins. Then add each passage that records a change to
-   one of them, meaning that it states something other than what the design says: a ticket comment,
-   the PR's description, a commit message, or a decision record the diff adds or amends.
+   **Save the approved designs for Intent Alignment.** Copy into one file, in a new `mktemp -d`
+   directory and word for word, each approach and design on the ticket that this change builds,
+   oldest first, each headed with its date and the part of it this change builds. A branch or a
+   stack can build several. A design for other work stays out. A later design is a change to
+   whatever it replaces in an earlier one, so keep both and say which wins. Then add each passage
+   that records a change to one of them, meaning that it states something other than what the design
+   says: a ticket comment, the PR's description, a commit message, or a decision record the diff
+   adds or amends.
 
    Only the organisation's own people can approve or change a design, so a stranger's text can't
    excuse a departure. Take a comment only when GitHub gives its author's association as `OWNER` or
@@ -369,16 +370,147 @@ or a record chose an option is reported beside the recommendation, never given a
 
 ## Step 3: Launch the agents in parallel
 
-Agents 1 to 13 always run, except that Agents 3, 8, 10 and 11 do not run when every reviewable file
-is Markdown: they judge code structure, tests, language idioms and failure paths, which a prose-only
-diff has none of. Agent 14 runs when the diff touches an agent instruction file, Agent 15 runs for
-PR scope when Step 1's `base_moved.py` exits 1, or exits 2 for a PR whose stored `mergeable` is
-`CONFLICTING`, Agent 16 runs when Step 1's `overlapping_prs.py` exits 1, Agent 17 runs when the diff
-removes a test or an assertion, Agents 18 and 21 run when the diff adds or changes prose, Agent 19
-runs when the diff removes prose, and Agent 20 runs for every PR scope that reaches this step, and
-Agent 22 always runs. Together these are the standing agents. You may add more in the same fan-out
-when this particular change raises a question no file in `reviewers/` asks. Read the question at the
-top of each before adding one.
+### The reviewers
+
+This list is the one place that says which reviewers exist, when each runs and what it grades. The
+first launch, both reruns in Step 5 and the report's **Not applicable** line all read it. Together
+these are the standing agents. A **prose-only** change is one whose every reviewable file is
+Markdown. An **instruction file** is any file the list under "These stop the loop" in the global
+`CLAUDE.md` names. A standard followed by brackets is graded only in the part they name.
+
+Each reviewer's instructions are its file in `~/.agents/skills/review-code/reviewers/`. One on Opus
+gives an answer whose miss nothing would show, such as that nothing is wrong, or needs reasoning to
+give it. The ones on Sonnet are a deliberate exception to the global rule that a review runs on
+Opus: their misses are silent too, and ooloth/dotfiles#256 decides whether Sonnet finds as much
+there. Until it does, these choices are a guess.
+
+- **Intent Alignment** (`intent-alignment.md`, Opus)
+  - Runs: always
+  - Grades: `correctness.md`
+  - Separate because: only it compares the code with what the change says it is for, and writes the
+    summary that opens the report
+- **Approach** (`approach.md`, Opus)
+  - Runs: always
+  - Grades: `code-readability.md`, `code-structure.md`, `deployment.md` (how a change is divided),
+    `decision-making.md` (deriving properties)
+  - Separate because: it sets its bar from the problem before it sees the change's account of
+    itself
+- **Structure** (`structure.md`, Sonnet)
+  - Runs: unless the change is prose-only
+  - Grades: `code-structure.md`, `code-readability.md`, `type-design.md` (decisions from several
+    conditions)
+  - Separate because: only it judges how the code is organised inside
+- **Public Surface** (`public-surface.md`, Sonnet)
+  - Runs: always
+  - Grades: `type-design.md`, `api-design.md`, `documentation.md`, `cli-design.md`
+  - Separate because: only it judges the change as its caller meets it
+- **Correctness** (`correctness.md`, Opus)
+  - Runs: always
+  - Grades: `correctness.md`, `error-handling.md`, `type-design.md` (equality)
+  - Separate because: only it tries the inputs, states and callers the author may not have had in
+    mind
+- **Data Safety** (`data-safety.md`, Opus)
+  - Runs: always
+  - Grades: `security.md`, `privacy.md`, `data-integrity.md`
+  - Separate because: only it looks for a way to reach, leak or corrupt data
+- **Runtime Behaviour** (`runtime-behaviour.md`, Opus)
+  - Runs: always
+  - Grades: `performance.md`, `async-coordination.md`, `reliability.md`, `observability.md`,
+    `instrumentation.md`
+  - Separate because: only it asks what happens under load, failure and concurrency
+- **Testing** (`testing.md`, Sonnet)
+  - Runs: unless the change is prose-only
+  - Grades: `testing.md`, `deployment.md` (test stages in a Dockerfile)
+  - Separate because: only it breaks the code to see whether a test notices
+- **Release Readiness** (`release-readiness.md`, Sonnet)
+  - Runs: always
+  - Grades: `dependencies.md`, `deployment.md`, `config.md`
+  - Separate because: only it asks whether the change can ship safely
+- **Language** (`language.md`, Sonnet)
+  - Runs: unless the change is prose-only
+  - Grades: the file the standards index names for each language or file format changed
+  - Separate because: it loads a different standard for each language
+- **Failure Paths** (`failure-paths.md`, Opus)
+  - Runs: unless the change is prose-only
+  - Grades: `error-handling.md`, `reliability.md`, `observability.md`, `instrumentation.md`,
+    `async-coordination.md`
+  - Separate because: only it traces each new failure path back to the program's entry point
+- **Out-of-Diff References** (`out-of-diff-references.md`, Opus)
+  - Runs: always
+  - Grades: `correctness.md` (finished work), `config.md` (combined switches)
+  - Separate because: it follows what a change takes away to code no other agent reads
+- **Coupled Changes** (`coupled-changes.md`, Opus)
+  - Runs: always
+  - Grades: `correctness.md` (finished work), `config.md`
+  - Separate because: it follows what a change adds, such as a new reader of an existing setting, to
+    the code outside the diff that has to change with it
+- **Rule Consistency** (`rule-consistency.md`, Opus)
+  - Runs: when an instruction file changes
+  - Grades: `agent-harness.md`, `documentation.md`
+  - Separate because: only it reads the other rules a changed rule meets
+- **Base Moves** (`base-moves.md`, Opus)
+  - Runs: for a PR, when `base_moved.py` exits 1, or exits 2 and the PR's stored `mergeable` is
+    `CONFLICTING`
+  - Grades: no standard
+  - Separate because: only it reads the base branch's commits since the fork, and an edit lost in a
+    clean merge leaves nothing for anyone to notice
+- **Overlapping PR Merge** (`overlapping-pr-merge.md`, Opus)
+  - Runs: for a PR, when `overlapping_prs.py` exits 1
+  - Grades: no standard
+  - Separate because: only it merges the change with other open PRs, where a conflict resolved the
+    natural way can drop an edit and leave every test passing
+- **Dropped Assertions** (`dropped-assertions.md`, Opus)
+  - Runs: when a test file loses a whole file, a test function or class, a helper tests read for
+    their expected values, or a line that asserts, such as `assert`, `expect(`, `assertEqual`,
+    `pytest.raises` or `toThrow`
+  - Grades: `testing.md`
+  - Separate because: it judges the tests a change takes away, and Testing the ones it adds or
+    rewrites
+- **Doc Claims** (`doc-claims.md`, Opus)
+  - Runs: when prose is added or changed: Markdown, a code comment or docstring, or a message a user
+    or operator reads, such as an error, a log line or help text
+  - Grades: `documentation.md`
+  - Separate because: it asks whether what the prose says is true
+- **Removed Knowledge** (`removed-knowledge.md`, Opus)
+  - Runs: when prose is removed: Markdown lines, comments or docstrings, not counting text that
+    reappears at the head, moved or reworded
+  - Grades: `documentation.md`
+  - Separate because: it asks whether a reader needs what a deletion took and can no longer find it
+- **Run the Verification** (`run-the-verification.md`, Opus)
+  - Runs: for every PR that reaches this step, whatever its description holds
+  - Grades: no standard
+  - Separate because: only it runs the change beside its base, and a description's steps and output
+    can come from another script, run or version
+- **Prose to Code** (`prose-to-code.md`, Opus)
+  - Runs: when prose is added or changed, as for Doc Claims
+  - Grades: `documentation.md`, `type-design.md`
+  - Separate because: it asks whether the prose should exist at all
+- **Design Causes** (`design-causes.md`, Opus)
+  - Runs: always
+  - Grades: `type-design.md` (decisions from several conditions), `code-structure.md`
+  - Separate because: it names the choices behind the problems the others report, from the change
+    alone, so it can run beside them
+
+**Some reviewers run in shares,** launched in the same fan-out, each with its own list:
+
+- **Overlapping PR Merge,** when the list names more than 3 PRs: at most 3 PRs a share, because each
+  PR takes a merge and both resolutions of every conflict to check.
+- **Doc Claims,** when prose changes in more than 5 files: at most 5 of those files a share, because
+  agents given ten runbooks each missed false claims the others found.
+- **Removed Knowledge,** when more than about 1,500 lines of prose are removed: about that many
+  removed lines a share, so a change that deletes 3,000 lines gets two. A deleted file goes in the
+  same share as the files its content moved to, and the removed comments of one code area stay
+  together. A share line that holds a deleted file names it, then `moved to` and the destination
+  files.
+
+Prose to Code never runs in shares, because a fact repeated in several files shows only to a reader
+who sees them all. Shares beyond the harness's limit on concurrent subagents wait and are resent as
+described below, so a large change takes longer rather than checking less.
+
+### Adding a reviewer to one review
+
+You may add more in the same fan-out when this particular change raises a question no file in
+`reviewers/` asks. Read the question at the top of each before adding one.
 
 The bar is a named question, not a topic. "Add a concurrency agent" is a topic. "Does the new
 retry path double-submit when the first attempt times out after the server committed?" is a
@@ -390,25 +522,23 @@ covers needs nothing more from this review, because that agent already asks it. 
 agent's file during a review: every review reads those files.
 
 A change to this skill extends an agent rather than adding one. The new concern goes into the file
-of the agent whose question covers it, the way Agent 2's slicing check is part of judging the
+of the agent whose question covers it, the way Approach's slicing check is part of judging the
 approach. A new standing agent is for a question none of them asks, or for a concern a replay shows
 the covering agent missing when asked. Every agent rereads the diff and its context, so each one
 added costs every later review.
 
 Give an added agent a file the session writes beside the change file, in the same shape as
-`reviewers/correctness.md`: the claim-and-tier field Agents 3 to 11 put on each issue line when it
+`reviewers/correctness.md`: the claim-and-tier field that file puts on each issue line, when it
 checks standards files, and one question to answer. Its launch names that file in place of
 `reviewers/<name>.md`. Record the question and why the standing agents did not cover it, because
 Step 4 reports it.
 
-Each standing agent's heading below names its model and why. These choices are a guess until
-ooloth/dotfiles#256 measures them. Agents 3, 4, 8, 9 and 10 run on Sonnet as a deliberate
-exception to the global rule that a review runs on Opus: their misses are silent too, and #256
-decides whether Sonnet finds as much as Opus there. Run an added agent on Opus when a miss in its
-answer would be silent, such as an answer that nothing outside the diff is affected, or when
-answering takes reasoning. Run it on Sonnet only when it checks the diff against standards files it
-loads and neither Opus test applies. Keep an added agent's model and its reason,
-because Step 4 reports both.
+Run an added agent on Opus when a miss in its answer would be silent, such as an answer that nothing
+outside the diff is affected, or when answering takes reasoning. Run it on Sonnet only when it
+checks the diff against standards files it loads and neither Opus test applies. Keep an added
+agent's model and its reason, because Step 4 reports both.
+
+### Launching them
 
 **Write what this launch needs, each in a new folder of its own from `mktemp -d`.** Every launch
 gets new ones, a later round of `review-converge` and a rerun Step 5 asks for included, so no agent
@@ -420,18 +550,18 @@ reads an old diff and an earlier round's reports are never merged again.
   output of `base_moved.py` and `overlapping_prs.py` replaces the block's Base moved and Overlapping
   open PRs lines. When that rerun is for a head whose own changes differ, the lines
   `compare_heads.py` printed go under `Change to review:`.
-- **The problem file,** `problem.md`, for Agent 2's launch: only the intent block's Problem and Base
-  ref lines, the changed files, the reports folder and `Repository: <path>`, the clone the review
-  checkout was made from, never the review checkout, which holds the change. Agent 2 sets its bar
-  from these before it sees the change's account of itself, so neither the file nor the launch says
-  where the change file is.
+- **The problem file,** `problem.md`, for Approach's launch: only the intent block's Problem and
+  Base ref lines, the changed files, the reports folder and `Repository: <path>`, the clone the
+  review checkout was made from, never the review checkout, which holds the change. Approach sets
+  its bar from these before it sees the change's account of itself, so neither the file nor the
+  launch says where the change file is.
 
 Neither file holds anything from the earlier reviews fetched in Step 1, not even that they exist,
 except the CI dry run the intent block carries. Neither names the file Step 2 saved the designs in,
 because a reviewer that knows the design excuses what it chose.
 
 **Start each agent with this sentence.** `<name>` is its file's name, and `<change file>` is the
-problem file for Agent 2 and the change file for every other agent:
+problem file for Approach and the change file for every other agent:
 
 > In `~/.agents/skills/review-code`, read `shared-rules.md` and `reviewers/<name>.md`, then read
 > `<change file>`, each in full, and follow the first two. If you can't read one in full, only reply
@@ -441,25 +571,27 @@ The shared rules already hold what the global `CLAUDE.md` asks every subagent to
 starts only once its call is written, so every extra word delays all the agents after it. Add
 nothing but the lines below that apply:
 
-- **A share,** for an agent run in shares, or an Agent 16 that Step 5 runs on named PRs: `Your
-  share: <files or PRs>. Save your report as <name>-<n>.md.`
-- **A first part,** for Agent 1 when Step 2 saved a design: `This is your first part: save it as
-  intent-alignment-part-1.md and stop. One more question comes in the next message.`
+- **A share,** for an agent run in shares, or an Overlapping PR Merge that Step 5 runs on named PRs:
+  `Your share: <files or PRs>. Save your report as <name>-<n>.md.`
+- **A first part,** for Intent Alignment when Step 2 saved a design: `This is your first part: save
+  it as intent-alignment-part-1.md and stop. One more question comes in the next message.`
 
-**Send each second message once that agent's first part is saved,** to Agent 2 always and to Agent 1
-when it was asked for a first part. Agent 1's `<file>` is the one Step 2 saved the designs in, and
-Agent 2's is the change file:
+**Two reviewers get a second message.** Its instructions are in
+`~/.agents/skills/review-code/second-messages/`. **Send each second message once that agent's first
+part is saved,** to Approach always and to Intent Alignment when it was asked for a first part.
+Intent Alignment's `<file>` is the one Step 2 saved the designs in, and Approach's is the change
+file:
 
 > Read `~/.agents/skills/review-code/second-messages/<name>.md` and `<file>`, each in full, and
 > follow the first. If you can't read one in full, only reply `COULD NOT READ: <path>`.
 
-Send a single message containing all Agent tool calls simultaneously, with Agent 22's call first,
-because Step 3.6 needs its list, and then Agent 20's when it runs: it runs the change, so it
-takes the longest. In practice the calls in one message start some time apart. Run one fan-out for
-the whole scope. Never split a scope into one review per commit or per file. If calls are refused at
-the harness's limit on concurrent subagents, even with "Do not retry", resend one with the same
-prompt and model each time an agent finishes. Stop resending when a call is refused for another
-reason or with none of your agents running, and treat the calls left as never run.
+Send a single message containing all Agent tool calls simultaneously, with Design Causes' call
+first, because Step 3.6 needs its list, and then Run the Verification's when it runs: it runs the
+change, so it takes the longest. In practice the calls in one message start some time apart. Run one
+fan-out for the whole scope. Never split a scope into one review per commit or per file. If calls
+are refused at the harness's limit on concurrent subagents, even with "Do not retry", resend one
+with the same prompt and model each time an agent finishes. Stop resending when a call is refused
+for another reason or with none of your agents running, and treat the calls left as never run.
 
 **Stay in one turn until the report is written.** The effort this skill sets ends with the turn, and
 when this session is a subagent, its caller takes the end of a turn as the report. After an answer
@@ -487,270 +619,12 @@ Then do what each agent's state calls for:
   After a second failure, count it as not finished.
 - **It is still running 25 minutes after the first agent started:** stop it, and count it as not
   finished.
-- **Agent 1 counts as not finished, and its first part is saved:** merge the first part, which holds
-  its findings and summary. Only the comparison with the design is missing.
+- **Intent Alignment counts as not finished, and its first part is saved:** merge the first part,
+  which holds its findings and summary. Only the comparison with the design is missing.
 
 The last report is in when every agent has a merged final report, or counts as not finished or never
 run. While a second message is still owed, start no other command that takes more than a few
 seconds. Wherever Step 4 says an agent errored, that includes one counted as not finished.
-
----
-
-### Agent 1: Intent Alignment
-
-**Model:** Opus, because judging whether the code does what the intent says takes reasoning, and a
-gap it misses no later step catches.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/intent-alignment.md`
-
-**Second message,** sent once its first part is saved:
-`~/.agents/skills/review-code/second-messages/intent-alignment.md`
-
----
-
-### Agent 2: Approach
-
-**Model:** Opus, because weighing one approach against others takes reasoning.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/approach.md`
-
-**Second message,** sent once its first part is saved:
-`~/.agents/skills/review-code/second-messages/approach.md`
-
----
-
-### Agent 3: Structure
-
-**Model:** Sonnet, because it checks the diff against the structure and readability standards it
-loads.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/structure.md`
-
----
-
-### Agent 4: Public Surface
-
-**Model:** Sonnet, because it checks the diff against the interface and documentation standards it
-loads.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/public-surface.md`
-
----
-
-### Agent 5: Correctness
-
-**Model:** Opus, because a correctness bug it misses ships silently.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/correctness.md`
-
----
-
-### Agent 6: Data Safety
-
-**Model:** Opus, because a security, privacy or data-loss bug it misses ships silently.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/data-safety.md`
-
----
-
-### Agent 7: Runtime Behaviour
-
-**Model:** Opus, because a failure under load or concurrency that it misses shows up only in
-production.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/runtime-behaviour.md`
-
----
-
-### Agent 8: Testing
-
-**Model:** Sonnet, because it checks the tests against the testing standard and runs the breaks it
-proposes, so its strongest claims are tested rather than argued.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/testing.md`
-
----
-
-### Agent 9: Release Readiness
-
-**Model:** Sonnet, because it checks the diff against the dependency, deployment and config
-standards it loads.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/release-readiness.md`
-
----
-
-### Agent 10: Language
-
-**Model:** Sonnet, because it checks the diff against the language standards it loads.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/language.md`
-
----
-
-### Agent 11: Failure Paths
-
-**Model:** Opus, because tracing whether a failure path is reachable takes reasoning, and an
-unreachable path it misses still looks correct.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/failure-paths.md`
-
----
-
-### Agent 12: Out-of-Diff References
-
-**Model:** Opus, because its answer is often that nothing else references what the change removes, a
-miss nobody checks.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/out-of-diff-references.md`
-
----
-
-### Agent 13: Coupled Changes
-
-**Model:** Opus, because its answer is often that nothing outside the diff has to change, a miss
-nobody checks.
-
-Agent 12 follows what a change takes away. This agent follows what it adds: a new consumer of an
-existing setting makes that setting's validators and other readers answer for the new use, and a
-new side effect on a shared path reaches every caller and every screen in front of that path. The
-code that has to change with it is outside the diff, so no other agent's reading reaches it.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/coupled-changes.md`
-
----
-
-### Agent 14: Rule Consistency
-
-**Model:** Opus, because its answer is often that no two rules conflict, a miss nobody checks.
-
-Runs only when the diff touches an agent instruction file, which is any file the list under
-"These stop the loop" in the global `CLAUDE.md` names.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/rule-consistency.md`
-
----
-
-### Agent 15: Base Moves
-
-**Model:** Opus, because an edit lost in a clean merge, or a base commit that removed what the PR
-relies on, leaves nothing for anyone to notice.
-
-Runs when Step 3 says. Its effort follows how relevant the base's commits are: it sorts them
-first, and spends one line on each that cannot affect the PR.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/base-moves.md`
-
----
-
-### Agent 16: Overlapping PR Merge
-
-**Model:** Opus, because a conflict resolved the natural way can drop this PR's edit and leave
-every test passing.
-
-Runs only for PR scope, when `overlapping_prs.py` in Step 1 exits 1. When the list names more
-than 3 PRs, launch several Agent 16s in the same fan-out, each with its own share of at most 3 of
-those PRs, because each PR takes a merge and
-both resolutions of every conflict to check. Shares beyond the harness's limit on concurrent
-subagents wait and are resent as Step 3 describes.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/overlapping-pr-merge.md`
-
----
-
-### Agent 17: Dropped Assertions
-
-**Model:** Opus, because its usual answer is that nothing was lost, and a wrong "nothing" leaves a
-check gone with every test still green.
-
-Runs when the diff removes, from a test file, a whole file, a test function or class, a helper
-tests read for their expected values (a hand-kept list, an expected-value function), or a line
-that asserts (`assert`, `expect(`, `assertEqual` and the like, `pytest.raises`, `toThrow`). Agent 8
-judges the tests the change adds or rewrites; this agent judges what it takes away.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/dropped-assertions.md`
-
----
-
-### Agent 18: Doc Claims
-
-**Model:** Opus, because its usual answer is that the prose is true, and a wrong "true" sends a
-reader to run a step that does the wrong thing with nothing to warn them.
-
-Runs when the diff adds or changes prose: Markdown, a code comment or docstring, or a message a user
-or operator reads (an error, a log line, help text). That is most changes, because nearly every
-change writes a comment. A change whose prose is a few comments is a short read of those comments
-against the code beside them. When the diff changes prose in more than 5 files, launch several
-Agent 18s in the same fan-out, each with its own list of at most 5 of those files: on a replay with
-10 runbooks per agent, each run missed false claims the other found. Shares beyond the harness's
-limit on concurrent subagents wait and are resent as Step 3 describes, so a large docs PR takes
-longer rather than checking less. Agent 4 asks whether docs follow the code, and Agent 21 whether
-the prose should exist at all; this agent asks whether what the prose says is true.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/doc-claims.md`
-
----
-
-### Agent 19: Removed Knowledge
-
-**Model:** Opus, because its usual answer is that nothing was lost, and what a deletion takes leaves
-no trace at the head for anyone to notice.
-
-Runs when the diff removes prose: Markdown lines, comments or docstrings. Text that reappears at the
-head, moved or reworded, is not removed. Most removed prose should go: history, narration and
-restatements of what the code says are what the documentation standard asks a change to delete. So
-this agent's bar is not whether the removed text was true but whether a reader needs it and can no
-longer find it. Agent 17 asks this of test assertions; this agent asks it of prose. When the diff
-removes more than about 1,500 lines of prose, launch several Agent 19s in the same fan-out, each
-with its own share: a deleted file grouped with the files its content moved to, the removed lines of
-a few edited files, or the removed comments of one code area. Its share line names those files, then
-`moved to` and the destination files. Shares beyond the harness's limit on concurrent subagents wait
-and are resent as Step 3 describes.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/removed-knowledge.md`
-
----
-
-### Agent 20: Run the Verification
-
-**Model:** Opus, because its usual answer is that the PR does what it says, and a wrong "it does"
-approves a change whose stated proof was never run, or never could be.
-
-Runs for every PR scope that reaches Step 3, whatever the description holds, in any layout, from
-any author's template or none; a PR whose description gives no steps needs it most. Reading the
-code shows what the change should do; only running it shows what it does, and a description's steps
-and pasted output can come from another script, another run or another version of the UI. Agent 1
-asks whether the code matches the stated intent, and Agent 18 checks prose the diff changes. This
-agent runs the PR.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/run-the-verification.md`
-
----
-
-### Agent 21: Prose to Code
-
-**Model:** Opus, because its usual answer is that the prose is fine, and prose that should have been
-a check, a name or nothing leaves no trace a later reader notices.
-
-Runs when the diff adds or changes prose, beside Agent 18. Agent 18 asks whether the prose is true;
-this agent asks whether it should exist. It runs as one agent over every changed file, never in
-shares, because a fact repeated in several files shows only to a reader who sees them all.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/prose-to-code.md`
-
----
-
-### Agent 22: Design Causes
-
-**Model:** Opus, because a cause it misses leaves every finding as a patch and nothing shows the
-gap.
-
-The other agents report problems where they find them. This one names the choices behind them, from
-the change alone, so it can run beside them.
-
-**Instructions:** `~/.agents/skills/review-code/reviewers/design-causes.md`
-
----
 
 ## Step 3.5: Merge each report as it lands
 
@@ -762,15 +636,15 @@ claim" rule and the rule on running a PR's code in `shared-rules.md`, as every a
 own line as its report lands: a number, the agent, the edit it asks for, the tier the agent gave it
 or "none", and its outcome, written last as `row <n>`, `merged into <n>` or `dropped: <why>`. A
 paragraph that makes several points gets a line for each. A point the agent itself rejected gets no
-line, and neither do Agent 22's choices until Step 3.6.
+line, and neither do Design Causes' choices until Step 3.6.
 
 **Check only what the reports leave open.** Don't repeat a run or a read that a report shows, except
 where it alone decides the verdict, which Step 3.6's last pass checks. This replaces the global
 rule on re-checking what subagents report, because each report shows its evidence. Check these
 yourself:
 
-- **A disagreement:** a claim one report makes and another's evidence contradicts, cells of Agent
-  2's Options table included.
+- **A disagreement:** a claim one report makes and another's evidence contradicts, cells of
+  Approach's Options table included.
 - **A claim with nothing behind it:** one marked `not run`, or one about what the code does when it
   runs with no run shown.
 - **A timing a finding rests on:** time it again after the last agent finishes, because others were
@@ -803,8 +677,8 @@ author is the user.
   list each one under **Dropped** in Step 4. A claim you could not run is not speculative: it is a
   `?` row, as the paragraph above says.
 
-**Check the summary.** Correct any sentence of Agent 1's summary that another agent's verified
-evidence contradicts.
+**Check the summary.** Correct any sentence of Intent Alignment's summary that another agent's
+verified evidence contradicts.
 
 Only carry verified findings into Step 4, and the questions for claims you could not run.
 
@@ -816,25 +690,25 @@ Start this step once the last report is in. First read
 
 The review answers at three levels, each for the one below it: the approach says whether this is the
 right thing to build, the design says how the chosen option is built and which choices let whole
-categories of findings exist, and the findings are the instances. When Agent 22 did not finish, name
-the causes from the findings alone.
+categories of findings exist, and the findings are the instances. When Design Causes did not finish,
+name the causes from the findings alone.
 
-- Put each finding under the choice on Agent 22's list that produces it. An instance the agent
+- Put each finding under the choice on Design Causes' list that produces it. An instance the agent
   showed that no finding covers becomes a finding credited to Design Causes.
 - For each finding left over, name the check or structure that would have stopped it, such as a lint
   rule or a type, before calling it causeless. Findings stopped by the same kind of check share a
   cause the agent missed, such as repo conventions no lint rule holds, and so does one whose removal
-  would remove a category of future findings. Show its fix works and search for open work, as Agent
-  22 does.
-- Set each cause's level against Agent 2's Options table: approach when only another option removes
+  would remove a category of future findings. Show its fix works and search for open work, as Design
+  Causes does.
+- Set each cause's level against Approach's Options table: approach when only another option removes
   it, and design otherwise. With no Options table, call every cause design, and say the level was
   not judged.
 - A design cause whose call would be patch and that covers one or two findings is not a cause. List
   those findings as having none.
-- Every choice on Agent 22's list ends as a cause, or as a line under **Dropped** that says why and
-  names the fix it proposed.
+- Every choice on Design Causes' list ends as a cause, or as a line under **Dropped** that says why
+  and names the fix it proposed.
 
-An option is what Agent 2's Options table compares: what gets built, and where. Replacing a
+An option is what Approach's Options table compares: what gets built, and where. Replacing a
 component, a data shape or a mechanism while the chosen option stays is design.
 
 Give each design cause one call, with its reason, from the first of these questions that holds:
@@ -927,21 +801,21 @@ were not checked.
 ## Code Review
 
 ### What this change does
-[Agent 1's summary paragraph, as corrected in Step 3.5, then where the description and the diff
-differ, or leave that line out when they agree. When Agent 1 saved no summary, write the
+[Intent Alignment's summary paragraph, as corrected in Step 3.5, then where the description and the diff
+differ, or leave that line out when they agree. When Intent Alignment saved no summary, write the
 paragraph from the intent block, mark every sentence `[stated]`, and say it was not checked against
 the diff.]
 
-**Compared with the design:** [each design Agent 1 compared, by its date and the part it covers, and
+**Compared with the design:** [each design Intent Alignment compared, by its date and the part it covers, and
 the rows that are departures from it, or "no departures", then each design or change left out because
 a stranger wrote it. When nothing was compared, "not compared" and why: no design recorded and where
-you looked, only a stranger's, or Agent 1 did not finish.]
+you looked, only a stranger's, or Intent Alignment did not finish.]
 
 ### Approach: [sound | sound with gaps | better option exists | rethink, or two of them "if A1 holds" / "if not", or not judged]
-[Agent 2's approach section, as corrected in Step 3.5, in its exact shape: the paragraph, then
+[Approach's approach section, as corrected in Step 3.5, in its exact shape: the paragraph, then
 What a good fix must achieve 🎯, Assumptions 🤔 and Constraints 🧱 when it has them, Options ⚖️,
 Decided by 🧭, and Deferred ⏳ when it has one, each heading one level below this one. Name each
-approach cause from Step 3.6 by its letter in Decided by. When Agent 2 errored, never ran or
+approach cause from Step 3.6 by its letter in Decided by. When Approach errored, never ran or
 gave no verdict from the list below, the heading reads "not judged" and this line says why.]
 
 ### Design
@@ -1015,16 +889,9 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
 - **Did not finish:** [each agent that errored or never ran, and why. An agent run in shares is
   here when any share did not finish, naming that share, and is never under Found nothing then.]
 - **Models:** [the model and why, only for an agent you added or one that ran on a model other than
-  the one its heading names]
-- **Not applicable:** [each agent not launched because its condition does not hold, and why.] An Agent 14 not launched because the diff touches no agent
-  instruction file is listed as "not applicable", and does not count as never ran. So is an
-  Agent 3, 8, 10 or 11 not launched because every reviewable file is Markdown, an
-  Agent 15 not launched because the Base moved line lists no commit and no conflict, an Agent 16
-  not launched because the Overlapping open PRs line says "none", an Agent 15 or 16 not launched
-  because the scope is not a PR, and an Agent 17 not launched because the diff
-  removes no test or assertion, an Agent 18 or 21 not launched because the diff adds or changes no prose,
-  an Agent 19 not launched because it removes none, and an Agent 20 not launched because the scope
-  is not a PR, or because Step 1a ran in place of the agents.
+  the one Step 3's list names]
+- **Not applicable:** [each agent in Step 3's list not launched because its **Runs** line does not
+  hold, and why, or because Step 1a ran in place of the agents. None of these counts as never ran.]
 
 ### Prior reviews
 [Omit this section entirely if nobody else has reviewed or commented.]
@@ -1126,7 +993,7 @@ The rest of a comment, and the body, stay as they would be without the cause.
   nobody confirmed. A claim about how the code behaves is stated as run, or asked as a `?` row when
   it could not be run, never hedged.
 - The Agents section credits each row to every agent that reported it, and every row has at least
-  one name. A name is the agent's heading in Step 3 without its number, such as `Correctness`,
+  one name. A name is the agent's name in Step 3's list, such as `Correctness`,
   whatever its call was named, and an agent run in shares is one name. An agent you added is `Added:
   <its topic in two or three words>`. A row no agent reported, such as one from Step 1a's script or
   your own check, is credited to `This session`. `Design Causes` has found something when it named a
@@ -1178,35 +1045,34 @@ review and acts on its report itself, as `review-converge` does, is asked none o
 
 After presenting findings, if this is a PR and its author is the account `gh api user -q .login`
 returns, ask the user to indicate which changes to make locally or discuss further first and then
-stop and wait for a reply (skip the rest of this skill's instructions). The question recommends
-each design cause's call as What each design call does says. Each time the review resumes on the
-user's reply, such as a request to reassess or an approval to fix, read the PR's `state`,
-`mergedAt`, `mergedBy`, `closedAt` and `headRefOid` again before anything else, and say first if it
-has merged, closed or moved since the last read, as Step 1 says for a PR that is not open. When the
-Approach verdict is conditional on an assumption, ask its `?` question first, because the answer can
-change everything after it. When reviewing the user's own PR, a gap in how the organization works is
-asked as a plain question about how the process works. The question may ask where it is written
-down, but a missing record is not by itself a finding or a prerequisite: whether the process holds
-decides the finding and the verdict,
-and the user's answer about the process can settle it. When the Approach verdict is handled as
-`rethink`, as What each Approach verdict does says, ask the **rethink choice** instead of which
-changes to make: one numbered question whose options are (a) rework the PR along the winning option,
-(b) keep the approach and fix the findings, or (c) close the PR, with (a) named as recommended.
-Leave out (a) when the winning option is no change, since it then means the same as (c), and
-recommend (c). Offering a list of fixes first would invite polishing code the review says should be
-reworked. An answer of (b) means the review goes on as if the verdict were `sound with gaps`: the
-findings are offered for fixing, and on a bot's PR posted as usual afterwards. The approach finding
-is dropped, because the user chose to keep the approach. After (a) or (c), post nothing and stop,
-because reworking or closing the PR is new work that waits for its own approval. Fixes the user
-approves are pushed only after the local verification in "Working Through to a Draft PR" in the
-global `CLAUDE.md`, `wrap-up-codebase` included. They go to the PR's branch only while the PR is
-open: read its `state` again just before the push, and when it has merged or closed since, push
-nothing and say so. They are pushed with `git push origin HEAD:<PR head branch>`, because a review
-opened in a worktree of its own, as `use-orca` opens one, has a branch of its own name, and pushing
-that branch never reaches the PR. Before that push, read each overlapping PR's head again with `git
-ls-remote origin refs/pull/<n>/head`. Run Agent 16 again on each PR whose head differs from the one
-its report names, and put what it finds to the user before pushing. A merge check describes only the
-heads it merged, and an overlapping PR can move while the fixes are made.
+stop and wait for a reply (skip the rest of this skill's instructions). The question recommends each
+design cause's call as What each design call does says. Each time the review resumes on the user's
+reply, such as a request to reassess or an approval to fix, read the PR's `state`, `mergedAt`,
+`mergedBy`, `closedAt` and `headRefOid` again before anything else, and say first if it has merged,
+closed or moved since the last read, as Step 1 says for a PR that is not open. When the Approach
+verdict is conditional on an assumption, ask its `?` question first, because the answer can change
+everything after it. When reviewing the user's own PR, a gap in how the organization works is asked
+as a plain question about how the process works. The question may ask where it is written down, but
+a missing record is not by itself a finding or a prerequisite: whether the process holds decides the
+finding and the verdict, and the user's answer about the process can settle it. When the Approach
+verdict is handled as `rethink`, as What each Approach verdict does says, ask the **rethink choice**
+instead of which changes to make: one numbered question whose options are (a) rework the PR along
+the winning option, (b) keep the approach and fix the findings, or (c) close the PR, with (a) named
+as recommended. Leave out (a) when the winning option is no change, since it then means the same as
+(c), and recommend (c). Offering a list of fixes first would invite polishing code the review says
+should be reworked. An answer of (b) means the review goes on as if the verdict were `sound with
+gaps`: the findings are offered for fixing, and on a bot's PR posted as usual afterwards. The
+approach finding is dropped, because the user chose to keep the approach. After (a) or (c), post
+nothing and stop, because reworking or closing the PR is new work that waits for its own approval.
+Fixes the user approves are pushed only after the local verification in "Working Through to a Draft
+PR" in the global `CLAUDE.md`, `wrap-up-codebase` included. They go to the PR's branch only while
+the PR is open: read its `state` again just before the push, and when it has merged or closed since,
+push nothing and say so. They are pushed with `git push origin HEAD:<PR head branch>`, because a
+review opened in a worktree of its own, as `use-orca` opens one, has a branch of its own name, and
+pushing that branch never reaches the PR. Before that push, read each overlapping PR's head again
+with `git ls-remote origin refs/pull/<n>/head`. Run Overlapping PR Merge again on each PR whose head
+differs from the one its report names, and put what it finds to the user before pushing. A merge
+check describes only the heads it merged, and an overlapping PR can move while the fixes are made.
 
 Otherwise, if a bot opened the PR (`author.is_bot`, such as Dependabot or Renovate), nobody will
 act on posted findings: a bot cannot read a review or push a fix. A bot's PR never gets Request
@@ -1280,12 +1146,12 @@ On any answer other than "skip":
   A review can wait hours for its posting answer while the PR moves on. Run `overlapping_prs.py` and
   `base_moved.py` from Step 1 again too, whatever the head did, passing `--land-on` to
   `base_moved.py` for a stacked PR as Step 1 does. When `base_moved.py` lists a commit the saved
-  Base moved line did not, or newly reports a conflict, run Agent 15 on the new output and fold its
-  findings in before posting. When `overlapping_prs.py` names a PR, or prints any line under a PR,
-  that the saved Overlapping open PRs line did not, run Agent 16 on that PR and fold its findings in
-  too. Re-check each "covered by #N" finding against its new list, and take "covered by" off any
-  whose PR is no longer open. Check each PR the list newly names as Step 4 does. When it exits 2,
-  the overlaps were not re-checked, and the report to the user says so.
+  Base moved line did not, or newly reports a conflict, run Base Moves on the new output and fold
+  its findings in before posting. When `overlapping_prs.py` names a PR, or prints any line under a
+  PR, that the saved Overlapping open PRs line did not, run Overlapping PR Merge on that PR and fold
+  its findings in too. Re-check each "covered by #N" finding against its new list, and take "covered
+  by" off any whose PR is no longer open. Check each PR the list newly names as Step 4 does. When it
+  exits 2, the overlaps were not re-checked, and the report to the user says so.
   - **A read fails:** post nothing, and say which one failed, quoting the error. What changed is
     unknown, not empty.
   - **The PR merged or closed:** post nothing. Tell the user when it merged and who merged it, or
@@ -1304,22 +1170,13 @@ On any answer other than "skip":
     head, and find the merge base again.
 
     - **Exit 2 (the script could not tell):** discard this review and run it again from Step 1 on
-      the new head, with every standing agent that applies (Agents 3, 8, 10 and 11 apply unless
-      every file in the full PR diff is Markdown, Agent 14 applies when the full PR
-      diff touches an agent instruction file, Agent 15 when Step 3 says it runs, Agent 16
-      when `overlapping_prs.py` exits 1, Agent 17 when the full PR diff removes a test or an
-      assertion, Agents 18 and 21 when it adds or changes prose, Agent 19 when it removes prose,
-      Agent 20 for every PR, and Agent 22) and any added ones over the whole PR diff, as Step 3
-      always does.
+      the new head, with every agent whose **Runs** line in Step 3 holds for the full PR diff,
+      and any added ones, over the whole PR diff.
     - **Exit 1 (the PR's own changes differ):** run Steps 2 to 4 again on the new head with every
-      standing agent that applies (Agents 3, 8, 10 and 11 apply unless every file in the full PR
-      diff is Markdown, Agent 14 applies when the full PR diff touches an agent instruction file,
-      Agent 15 when Step 3 says it runs, Agent 16 when `overlapping_prs.py` exits 1, Agent 17 when
-      the full PR diff removes a test or an assertion, Agents 18 and 21 when it adds or changes
-      prose, Agent 19 when it removes prose, Agent 20 for every PR, and Agent 22) and any added
-      ones. Give them the lines the script printed as the change to review, and the full PR diff for
-      context. As Step 3 says, they get nothing from the drafted findings; in Step 3.5, drop any new
-      finding that repeats a drafted one. Then do everything the next item lists as well.
+      agent whose **Runs** line in Step 3 holds for the full PR diff, and any added ones. Give them
+      the lines the script printed as the change to review, and the full PR diff for context. As
+      Step 3 says, they get nothing from the drafted findings; in Step 3.5, drop any new finding
+      that repeats a drafted one. Then do everything the next item lists as well.
     - **Exit 0 (the PR's own changes are identical):** keep the drafted findings, and at the new
       head:
       - re-check every finding whose evidence cites a file the script shows as changed, in the PR's

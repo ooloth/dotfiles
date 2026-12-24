@@ -118,8 +118,8 @@ take the Dry-run output line from it. Build the block once: only its Diff comman
 Base moved and Overlapping open PRs lines change between rounds, as Step A says. When the sources
 and the diff still leave the problem unclear, its Problem line says "intent unclear" rather than
 inventing one. This is the one place the block departs from Step 2's "never leave this block
-generic", because a guessed problem would send `review-code`'s Agent 2 checking a premise nobody
-stated.
+generic", because a guessed problem would send `review-code`'s Approach reviewer checking a premise
+nobody stated.
 
 Also read `~/.agents/standards/README.md` and load the standards files most relevant to the change
 scope. Each round's fix subagent gets them, as Step E lists.
@@ -165,7 +165,8 @@ files every round, supplying:
 - For PR scope, the Base moved and Overlapping open PRs lines from running `review-code`'s
   `base_moved.py` and `overlapping_prs.py` again this round, as its Step 1 describes. The base
   branch and other PRs move between rounds even when this scope does not, and these lines are what
-  start its Agents 15 and 16. Outside PR scope, both lines say "not applicable: not a PR review".
+  start its Base Moves and Overlapping PR Merge reviewers. Outside PR scope, both lines say "not
+  applicable: not a PR review".
 
 Wait for `review-code` to return its findings in its Step 4 format: a summary of what the change
 does, its approach scored against the other options, then a verdict and a findings table whose
