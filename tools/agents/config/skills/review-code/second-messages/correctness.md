@@ -1,4 +1,4 @@
-# Intent Alignment: second message
+# Correctness: second message
 
 The designs file your message names holds the designs this change was approved on. Compare the code
 with them, and leave your saved file as it is:
@@ -15,4 +15,4 @@ with them, and leave your saved file as it is:
 Report your saved findings and summary first, unchanged, then the departures, then one line naming
 each design you compared.
 
-Save this report as `intent-alignment.md`, as the save rule says.
+Save this report as `correctness.md`, as the save rule says.

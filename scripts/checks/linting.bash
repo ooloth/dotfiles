@@ -64,6 +64,8 @@ bash -n tools/zsh/utils.zsh || failed+=("zsh utils parse as bash")
 echo "== skills"
 uv run tools/agents/check-skills.py || failed+=("skills")
 uv run tools/agents/check-skill-rules.py || failed+=("skill rules")
+uv run --quiet --locked pytest -q tools/agents/tests/test_standards_coverage.py ||
+  failed+=("standards coverage")
 
 if [[ ${#failed[@]} -gt 0 ]]; then
   printf '\n❌ Linting failed: %s\n' "${failed[*]}" >&2

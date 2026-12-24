@@ -1,4 +1,4 @@
-# Data Safety
+# Security and Data
 
 Question: Is data protected from external threats, personal data mishandling, and write-time
 corruption?
@@ -28,4 +28,4 @@ For each issue: file:line | what's wrong | the claim it breaks (bold lead and fi
 (Must/Should/Consider), or 'no claim' with the harm it causes | specific fix
 Only report actual violations, not theoretical what-ifs. A flaw that only a rare or crafted input
 reaches is an actual violation.
-If no concerns found, report "No data safety concerns identified."
+If no concerns found, report "No security or data concerns identified."

@@ -11,11 +11,9 @@ Instructions:
 1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/code-readability.md` and
    `~/.agents/standards/code-structure.md`, from `~/.agents/standards/deployment.md` only the two
    Shoulds headed "A large change ships as thin vertical slices" and "A change couples independent
-   designs only when separating them would gain nothing", and from
-   `~/.agents/standards/decision-making.md` only the three Musts whose headings start "Every step
-   between a decision and the problem it serves is named", "The properties a decision is scored
-   against are derived from what the system does" and "Every property belongs to one of three
-   categories". Use these standards as your evaluation criteria.
+   designs only when separating them would gain nothing", and
+   `~/.agents/standards/decision-making.md` in full. Use these standards as your evaluation
+   criteria.
 2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/,
    style guides) — CLAUDE.md is already loaded. Use them to inform your review. Until your
    second message, read the project's files only at the Base ref, from the folder the Repository

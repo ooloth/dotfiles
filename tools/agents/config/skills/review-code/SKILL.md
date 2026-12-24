@@ -283,7 +283,7 @@ priority order:
    `gh issue view <n> -R <owner>/<repo> --json title,body,comments`. Jira: invoke `use-jira` and
    request the `comment` field.
 
-   **Save the approved designs for Intent Alignment.** Copy into one file, in a new `mktemp -d`
+   **Save the approved designs for Correctness.** Copy into one file, in a new `mktemp -d`
    directory and word for word, each approach and design on the ticket that this change builds,
    oldest first, each headed with its date and the part of it this change builds. A branch or a
    stack can build several. A design for other work stays out. A later design is a change to
@@ -380,74 +380,72 @@ Markdown. An **instruction file** is any file the list under "These stop the loo
 
 Each reviewer's instructions are its file in `~/.agents/skills/review-code/reviewers/`. One on Opus
 gives an answer whose miss nothing would show, such as that nothing is wrong, or needs reasoning to
-give it. The ones on Sonnet are a deliberate exception to the global rule that a review runs on
-Opus: their misses are silent too, and ooloth/dotfiles#256 decides whether Sonnet finds as much
-there. Until it does, these choices are a guess.
+give it. Code runs on Sonnet as a deliberate exception to the global rule that a review runs on
+Opus: its misses are silent too, and ooloth/dotfiles#256 decides whether Sonnet finds as much there.
+Until it does, that choice is a guess.
 
-- **Intent Alignment** (`intent-alignment.md`, Opus)
-  - Runs: always
-  - Grades: `correctness.md`
-  - Separate because: only it compares the code with what the change says it is for, and writes the
-    summary that opens the report
 - **Approach** (`approach.md`, Opus)
   - Runs: always
-  - Grades: `code-readability.md`, `code-structure.md`, `deployment.md` (how a change is divided),
-    `decision-making.md` (deriving properties)
+  - Grades: `decision-making.md`, `code-structure.md` (whether the change is simple),
+    `code-readability.md` (whether the change is simple), `deployment.md` (how a change is divided)
   - Separate because: it sets its bar from the problem before it sees the change's account of
-    itself
-- **Structure** (`structure.md`, Sonnet)
-  - Runs: unless the change is prose-only
-  - Grades: `code-structure.md`, `code-readability.md`, `type-design.md` (decisions from several
-    conditions)
-  - Separate because: only it judges how the code is organised inside
-- **Public Surface** (`public-surface.md`, Sonnet)
-  - Runs: always
-  - Grades: `type-design.md`, `api-design.md`, `documentation.md`, `cli-design.md`
-  - Separate because: only it judges the change as its caller meets it
+    itself, which every other agent starts from
 - **Correctness** (`correctness.md`, Opus)
   - Runs: always
-  - Grades: `correctness.md`, `error-handling.md`, `type-design.md` (equality)
-  - Separate because: only it tries the inputs, states and callers the author may not have had in
-    mind
-- **Data Safety** (`data-safety.md`, Opus)
+  - Grades: `correctness.md`, `git.md`, `type-design.md` (equality)
+  - Separate because: only it compares the code with what the change says it is for, and tries the
+    inputs its author may not have had in mind
+- **Security and Data** (`security-and-data.md`, Opus)
   - Runs: always
   - Grades: `security.md`, `privacy.md`, `data-integrity.md`
-  - Separate because: only it looks for a way to reach, leak or corrupt data
-- **Runtime Behaviour** (`runtime-behaviour.md`, Opus)
-  - Runs: always
-  - Grades: `performance.md`, `async-coordination.md`, `reliability.md`, `observability.md`,
-    `instrumentation.md`
-  - Separate because: only it asks what happens under load, failure and concurrency
-- **Testing** (`testing.md`, Sonnet)
-  - Runs: unless the change is prose-only
-  - Grades: `testing.md`, `deployment.md` (test stages in a Dockerfile)
-  - Separate because: only it breaks the code to see whether a test notices
-- **Release Readiness** (`release-readiness.md`, Sonnet)
-  - Runs: always
-  - Grades: `dependencies.md`, `deployment.md`, `config.md`
-  - Separate because: only it asks whether the change can ship safely
-- **Language** (`language.md`, Sonnet)
-  - Runs: unless the change is prose-only
-  - Grades: the file the standards index names for each language or file format changed
-  - Separate because: it loads a different standard for each language
-- **Failure Paths** (`failure-paths.md`, Opus)
-  - Runs: unless the change is prose-only
-  - Grades: `error-handling.md`, `reliability.md`, `observability.md`, `instrumentation.md`,
-    `async-coordination.md`
-  - Separate because: only it traces each new failure path back to the program's entry point
-- **Out-of-Diff References** (`out-of-diff-references.md`, Opus)
+  - Separate because: only it reads the change as someone trying to reach, leak or corrupt data
+- **Effects Elsewhere** (`effects-elsewhere.md`, Opus)
   - Runs: always
   - Grades: `correctness.md` (finished work), `config.md` (combined switches)
-  - Separate because: it follows what a change takes away to code no other agent reads
-- **Coupled Changes** (`coupled-changes.md`, Opus)
+  - Separate because: only it searches outside the diff for what relies on what changed
+- **Design Causes** (`design-causes.md`, Opus)
   - Runs: always
-  - Grades: `correctness.md` (finished work), `config.md`
-  - Separate because: it follows what a change adds, such as a new reader of an existing setting, to
-    the code outside the diff that has to change with it
-- **Rule Consistency** (`rule-consistency.md`, Opus)
+  - Grades: `type-design.md` (decisions from several conditions), `code-structure.md` (causes)
+  - Separate because: it names the choices behind the problems the others report, from the change
+    alone, so it can run beside them
+- **Reliability** (`reliability.md`, Opus)
+  - Runs: unless the change is prose-only
+  - Grades: `reliability.md`, `observability.md`, `instrumentation.md`, `async-coordination.md`,
+    `error-handling.md`, `deployment.md`, `dependencies.md`, `config.md`
+  - Separate because: only it follows each wait and each failure to what a person would see
+- **Performance** (`performance.md`, Opus)
+  - Runs: when source code, a script, a query or a CI workflow changes
+  - Grades: `performance.md`
+  - Separate because: only it works out the least a path could cost, which takes setting aside how
+    the code does it now
+- **Tests** (`tests.md`, Opus)
+  - Runs: when source code, a script, a query or a test changes
+  - Grades: `testing.md`
+  - Separate because: only it breaks the code to see whether a test notices
+- **Code** (`code.md`, Sonnet)
+  - Runs: when source code, a script, a stylesheet or Terraform changes
+  - Grades: `code-structure.md`, `code-readability.md`, `type-design.md`, `api-design.md`,
+    `bash.md`, `css.md`, `python.md`, `rust.md`, `terraform.md`, `typescript.md`
+  - Separate because: only it judges the code for whoever maintains it next, whatever it does now
+- **User Experience** (`user-experience.md`, Opus)
+  - Runs: when something a person meets changes: a screen, command, flag, help text, message or
+    config key they write by hand
+  - Grades: `user-experience.md`, `cli-design.md`
+  - Separate because: only it follows the change as the person using it
+- **Docs** (`docs.md`, Opus)
+  - Runs: when prose is added, changed or removed: Markdown, a comment, a docstring, help text or a
+    message
+  - Grades: `documentation.md`, `developer-experience.md`
+  - Separate because: one owner of all the prose is what makes its fixes agree
+- **Agent Instructions** (`agent-instructions.md`, Opus)
   - Runs: when an instruction file changes
-  - Grades: `agent-harness.md`, `documentation.md`
-  - Separate because: only it reads the other rules a changed rule meets
+  - Grades: `agent-harness.md`, `README.md`
+  - Separate because: only it follows the changed instructions as the agent that will run them
+- **Run the Verification** (`run-the-verification.md`, Opus)
+  - Runs: for every PR that reaches this step, whatever its description holds
+  - Grades: no standard
+  - Separate because: only it runs the change beside its base, and a description's steps and output
+    can come from another script, run or version
 - **Base Moves** (`base-moves.md`, Opus)
   - Runs: for a PR, when `base_moved.py` exits 1, or exits 2 and the PR's stored `mergeable` is
     `CONFLICTING`
@@ -459,53 +457,21 @@ there. Until it does, these choices are a guess.
   - Grades: no standard
   - Separate because: only it merges the change with other open PRs, where a conflict resolved the
     natural way can drop an edit and leave every test passing
-- **Dropped Assertions** (`dropped-assertions.md`, Opus)
-  - Runs: when a test file loses a whole file, a test function or class, a helper tests read for
-    their expected values, or a line that asserts, such as `assert`, `expect(`, `assertEqual`,
-    `pytest.raises` or `toThrow`
-  - Grades: `testing.md`
-  - Separate because: it judges the tests a change takes away, and Testing the ones it adds or
-    rewrites
-- **Doc Claims** (`doc-claims.md`, Opus)
-  - Runs: when prose is added or changed: Markdown, a code comment or docstring, or a message a user
-    or operator reads, such as an error, a log line or help text
-  - Grades: `documentation.md`
-  - Separate because: it asks whether what the prose says is true
-- **Removed Knowledge** (`removed-knowledge.md`, Opus)
-  - Runs: when prose is removed: Markdown lines, comments or docstrings, not counting text that
-    reappears at the head, moved or reworded
-  - Grades: `documentation.md`
-  - Separate because: it asks whether a reader needs what a deletion took and can no longer find it
-- **Run the Verification** (`run-the-verification.md`, Opus)
-  - Runs: for every PR that reaches this step, whatever its description holds
-  - Grades: no standard
-  - Separate because: only it runs the change beside its base, and a description's steps and output
-    can come from another script, run or version
-- **Prose to Code** (`prose-to-code.md`, Opus)
-  - Runs: when prose is added or changed, as for Doc Claims
-  - Grades: `documentation.md`, `type-design.md`
-  - Separate because: it asks whether the prose should exist at all
-- **Design Causes** (`design-causes.md`, Opus)
-  - Runs: always
-  - Grades: `type-design.md` (decisions from several conditions), `code-structure.md`
-  - Separate because: it names the choices behind the problems the others report, from the change
-    alone, so it can run beside them
 
-**Some reviewers run in shares,** launched in the same fan-out, each with its own list:
+### Reviewers that run in shares
+
+Two reviewers can run as several copies, launched in the same fan-out, each with its own list:
 
 - **Overlapping PR Merge,** when the list names more than 3 PRs: at most 3 PRs a share, because each
   PR takes a merge and both resolutions of every conflict to check.
-- **Doc Claims,** when prose changes in more than 5 files: at most 5 of those files a share, because
-  agents given ten runbooks each missed false claims the others found.
-- **Removed Knowledge,** when more than about 1,500 lines of prose are removed: about that many
-  removed lines a share, so a change that deletes 3,000 lines gets two. A deleted file goes in the
-  same share as the files its content moved to, and the removed comments of one code area stay
-  together. A share line that holds a deleted file names it, then `moved to` and the destination
-  files.
+- **Docs,** when prose is added or changed in more than 5 files, or more than about 1,500 lines of
+  it are removed: at most 5 of those files and about 1,500 removed lines a share, because an agent
+  given more misses false claims another one finds. Deleted files count toward the lines, not the 5.
+  A deleted file goes in the same share as the files its content moved to, and the share line names
+  it, then `moved to` and those files.
 
-Prose to Code never runs in shares, because a fact repeated in several files shows only to a reader
-who sees them all. Shares beyond the harness's limit on concurrent subagents wait and are resent as
-described below, so a large change takes longer rather than checking less.
+Shares beyond the harness's limit on concurrent subagents wait and are resent as described below, so
+a large change takes longer rather than checking less.
 
 ### Adding a reviewer to one review
 
@@ -520,6 +486,9 @@ question down, do not add the agent.
 Add an agent only for a question no standing agent asks. A concern that a standing agent's question
 covers needs nothing more from this review, because that agent already asks it. Never edit an
 agent's file during a review: every review reads those files.
+
+`tools/agents/tests/test_standards_coverage.py` reads this list, so a new standard needs an owner
+here, and an agent that can name no standard or question of its own has no reason to exist.
 
 A change to this skill extends an agent rather than adding one. The new concern goes into the file
 of the agent whose question covers it, the way Approach's slicing check is part of judging the
@@ -573,14 +542,19 @@ nothing but the lines below that apply:
 
 - **A share,** for an agent run in shares, or an Overlapping PR Merge that Step 5 runs on named PRs:
   `Your share: <files or PRs>. Save your report as <name>-<n>.md.`
-- **A first part,** for Intent Alignment when Step 2 saved a design: `This is your first part: save
-  it as intent-alignment-part-1.md and stop. One more question comes in the next message.`
+- **A first part,** for Correctness when Step 2 saved a design: `This is your first part: save
+  it as correctness-part-1.md and stop. One more question comes in the next message.`
 
-**Two reviewers get a second message.** Its instructions are in
-`~/.agents/skills/review-code/second-messages/`. **Send each second message once that agent's first
-part is saved,** to Approach always and to Intent Alignment when it was asked for a first part.
-Intent Alignment's `<file>` is the one Step 2 saved the designs in, and Approach's is the change
-file:
+**Three reviewers can get a second message.** Its instructions are in
+`~/.agents/skills/review-code/second-messages/`, and each is sent as soon as what it waits for is
+there:
+
+- **Approach,** always, once its first part is saved. Its `<file>` is the change file.
+- **Correctness,** when it was asked for a first part, once that is saved. Its `<file>` is the one
+  Step 2 saved the designs in.
+- **Docs,** when it ran in shares, once every share is saved or counts as not finished. Send it to
+  one share that finished. Its `<file>` is `docs-shares.md`, which you write beside the change file:
+  the path of each saved share's report, then the files of any share that did not finish.
 
 > Read `~/.agents/skills/review-code/second-messages/<name>.md` and `<file>`, each in full, and
 > follow the first. If you can't read one in full, only reply `COULD NOT READ: <path>`.
@@ -607,7 +581,13 @@ Then do what each agent's state calls for:
 
 - **A first part is saved:** send that agent its second message with `SendMessage` before anything
   else.
-- **A final report is saved:** merge it, as Step 3.5 says.
+- **A Docs share is saved:** leave it unmerged. The one report its shares are combined into is the
+  one to merge.
+- **The step that combines the Docs shares fails, or is stopped at the time limit:** send its
+  message once more, to another share that finished when there is one. After a second failure, merge
+  the shares' reports as they are, and say under Did not finish that their fixes were not
+  reconciled.
+- **Any other final report is saved:** merge it, as Step 3.5 says.
 - **It replied `COULD NOT READ`:** never save the reply as a report. Check the path it names and
   correct it. When the reply answers its first message, start the agent again once. When it answers
   its second, send that message to the same agent again once, so its first part is kept. After a
@@ -617,9 +597,9 @@ Then do what each agent's state calls for:
   that line.
 - **It finished with neither, or errored:** start it again once, with the same prompt and model.
   After a second failure, count it as not finished.
-- **It is still running 25 minutes after the first agent started:** stop it, and count it as not
-  finished.
-- **Intent Alignment counts as not finished, and its first part is saved:** merge the first part,
+- **It is still running 25 minutes after the first agent started,** or 10 minutes after its second
+  message when that is later: stop it, and count it as not finished.
+- **Correctness counts as not finished, and its first part is saved:** merge the first part,
   which holds its findings and summary. Only the comparison with the design is missing.
 
 The last report is in when every agent has a merged final report, or counts as not finished or never
@@ -677,7 +657,7 @@ author is the user.
   list each one under **Dropped** in Step 4. A claim you could not run is not speculative: it is a
   `?` row, as the paragraph above says.
 
-**Check the summary.** Correct any sentence of Intent Alignment's summary that another agent's
+**Check the summary.** Correct any sentence of Correctness's summary that another agent's
 verified evidence contradicts.
 
 Only carry verified findings into Step 4, and the questions for claims you could not run.
@@ -757,6 +737,9 @@ property the approach lists fails because of it. Add each cause's letter to the 
   toward it, and each cell a `rethink` rests on, which is the property the PR's option fails and
   each cell that separates the winning option from it. Try each redesign you will recommend on a
   case its agent did not run. Correct what does not hold, and the verdict with it.
+- Look for edits that contradict each other and settle which one holds, such as two rows that give
+  one fact different homes. A row that corrects a doc to match behaviour another row changes needs
+  no settling, because the order in Step 4 covers it.
 - Give each finding made in this step a line, and every line an outcome.
 - Print the list grouped by outcome, and write each row from its own group of lines. The row's
   Action or detail names every edit in the group, and a line whose edit it doesn't name gets a row
@@ -801,15 +784,15 @@ were not checked.
 ## Code Review
 
 ### What this change does
-[Intent Alignment's summary paragraph, as corrected in Step 3.5, then where the description and the diff
-differ, or leave that line out when they agree. When Intent Alignment saved no summary, write the
+[Correctness's summary paragraph, as corrected in Step 3.5, then where the description and the diff
+differ, or leave that line out when they agree. When Correctness saved no summary, write the
 paragraph from the intent block, mark every sentence `[stated]`, and say it was not checked against
 the diff.]
 
-**Compared with the design:** [each design Intent Alignment compared, by its date and the part it covers, and
+**Compared with the design:** [each design Correctness compared, by its date and the part it covers, and
 the rows that are departures from it, or "no departures", then each design or change left out because
 a stranger wrote it. When nothing was compared, "not compared" and why: no design recorded and where
-you looked, only a stranger's, or Intent Alignment did not finish.]
+you looked, only a stranger's, or Correctness did not finish.]
 
 ### Approach: [sound | sound with gaps | better option exists | rethink, or two of them "if A1 holds" / "if not", or not judged]
 [Approach's approach section, as corrected in Step 3.5, in its exact shape: the paragraph, then
@@ -1012,6 +995,10 @@ The rest of a comment, and the body, stay as they would be without the cause.
   Findings section.
 - If any agent errored or never ran, the sentence under the verdict names it, so the reader knows
   the verdict did not rest on it.
+- When applying one finding's fix would change what another's should say, the sentence under the
+  verdict gives the order to apply them in: the chosen redesigns first, each replacing the fixes of
+  the rows it covers, then the other behaviour fixes, then the tests and documentation, written from
+  what the system does by then, even where a row says otherwise.
 
 **Verdict mapping:**
 

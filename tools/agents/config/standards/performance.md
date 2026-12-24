@@ -7,9 +7,10 @@ maximum:
 - **Safety:** what the work costs stays bounded for every input a caller can send, so no input, load
   or wait stalls the system or exhausts a resource, and a faster path returns what the slower one
   would.
-- **Performance:** every path someone waits on costs only the round trips and computation the work
-  cannot avoid on the network and hardware it runs on, judged at its slowest cases, and a process
-  waiting for something spends nothing while it waits.
+- **Performance:** every path someone waits on costs only the round trips and computation its answer
+  requires, at the limits physics sets for the network and hardware it runs on, whatever design
+  would reach them. It is judged at its slowest cases, and a process waiting for something spends
+  nothing while it waits.
 - **Experience:** code is as simple as the need allows, and where it is not, the count or
   measurement that justified the complexity is recorded where a maintainer will find it, so they
   can tell whether it still pays for itself.
@@ -86,6 +87,23 @@ for one caller only, such as one held on a per-tenant object, needs no caller in
 built from several inputs keeps them apart, so two different sets of inputs never make the same key.
 
 ## Should
+
+**A change to a path someone waits on, or whose data can grow, leaves it costing no more than the
+least it could, except where a named reason explains the difference.**
+The least is set by the answer the path has to give and by the physics of the hardware and network,
+and by nothing the system has chosen. The framework, the language, the storage, the process
+boundaries, the layout of the data and the layers between them are all choices, so none of them
+counts as unavoidable, and a path that is as fast as its current design allows can still be hundreds
+of times slower than the least. What remains is the round trips that must wait for one another, the
+data that must move or be read, and the computation over it, each at the full rate that network,
+disk, memory or processor can reach, with the data laid out to suit it and every spare core in use.
+What similar code costs, or what is usually fast enough, says nothing about it. What the path costs
+now is counted or measured on the same input, and at the slowest input it accepts. Each part of the
+difference that someone would notice there, as a wait or as resources used, is either removed or
+kept for a reason the change records. A layer is kept for what it gives this system now, weighed
+against everything removing it would save, including code that exists only because the path is slow,
+such as a cache. Code read on its own, without the change that wrote it, is not graded against this
+claim, because its record may sit where the reader was not given it.
 
 **Work a path repeats with the same result is done once and reused, where each repeat costs a round
 trip, a subprocess, or a large read or parse.**

@@ -56,3 +56,13 @@ Facts about the shared skills in `tools/agents/config/skills/`, which `~/.claude
   missing file skips the step or guesses at it. A placeholder such as `<file>.md` and anything under
   `@archive/` are exempt. `tools/agents/check-skills.py` checks this from
   `scripts/checks/linting.bash`.
+- Every file in `tools/agents/config/standards/` except `prioritization.md` is graded whole by
+  exactly one `review-code` reviewer, and the list of reviewers in that skill's `SKILL.md` says
+  which. A standard with no owner is never checked in a review, and one with two is read twice and
+  can return two findings for one problem. A reviewer that grades part of another reviewer's
+  standard names the part in brackets in its entry. `prioritization.md` has no owner, because it
+  governs rankings of work, which a diff rarely holds.
+  `tools/agents/tests/test_standards_coverage.py` checks this, from `scripts/checks/linting.bash` as
+  well as the full tests. It also fails when a reviewer's file has no entry or an entry no file,
+  when an entry doesn't say why its reviewer is separate, and when a reviewer isn't sent to exactly
+  the standards its entry lists.
