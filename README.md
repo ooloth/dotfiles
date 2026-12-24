@@ -87,11 +87,11 @@ coupled, and splitting by file produces a serial chain of handoffs that looks li
 isn't.
 
 [review-pr-comments-converge](./tools/agents/config/skills/review-pr-comments-converge/SKILL.md)
-does the same for reviewer feedback, and doesn't take the reviewer's word for it either: each
-comment is checked against the current code, with a claim about how the code behaves run rather
-than read, or escalated when it can't be run, before anything acts on it. What gets fixed
-automatically and what gets escalated turns on one question, does applying this require the
-author to make a choice.
+answers reviewer feedback and doesn't take the reviewer's word for it: each comment is checked
+against the current code, with a claim about how the code behaves run rather than read, or escalated
+when it can't be run, before anything acts on it. It makes the safe, obvious fixes, runs the
+project's checks on them and reports, and its own fixes never start another round. A fix that needs
+a choice, isn't worth its complexity or didn't work reaches the author as a question.
 
 [prove-it-works](./tools/agents/config/skills/prove-it-works/SKILL.md) proves or disproves a claim
 about the running system, given one sentence naming the claim or a PR, commit or URL. It sets the
