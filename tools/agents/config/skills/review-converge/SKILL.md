@@ -146,7 +146,9 @@ Round N/5: reviewing...
 Invoke the `review-code` skill directly in the main conversation (via the Skill tool, not the Agent
 tool). Skip `review-code`'s Steps 1 and 2 — scope and intent are already established in Phase 1.
 Only the intent block's Diff command, Reviewed head, Base moved and Overlapping open PRs lines
-change between rounds, refreshed as the bullets below say. Jump straight to Step 3, supplying:
+change between rounds, refreshed as the bullets below say. Read
+`~/.agents/skills/review-code/shared-rules.md` before building or running anything, then jump
+straight to Step 3, which writes new change and problem files every round, supplying:
 
 - The diff command and the reviewable file list, rebuilt this round as Phase 1 says
 - The intent block from Phase 1, with the Base ref every agent's
@@ -246,18 +248,16 @@ it, not whose change owns it.
 **Escalation discipline** — before writing an escalation:
 
 - Resolve all analytical sub-questions yourself by reading the code and tests, by running it when
-  the question is how the code behaves (as the "Back up what you claim" line in `review-code`'s Step
-  3 says), or by a read-only query (`gh api` GETs, ticket reads, another repo's config, a GET
-  against a deployed system) when the answer lives outside the repo. A read-only query changes
-  nothing, and its output is cited; a GET that writes anything on read, such as a migration, a
-  counter or a cache, is not one. Running code stays local. These need no approval. Never escalate
-  "is this a bug?", "is this intentional?", or "does X occur in production?" — answer those yourself
-  and state your conclusion. The one exception is a `?` row `review-code` returns for a claim it
-  could not run, or for an assumption its Approach verdict is conditional on, that no read-only
-  query settles:
-  escalate it with what was checked, and options that include
-  asking the author. Otherwise only the _decision_ goes to the
-  author.
+  the question is how the code behaves (as the "Back up what you claim" rule in
+  `~/.agents/skills/review-code/shared-rules.md` says), or by a read-only query (`gh api` GETs,
+  ticket reads, another repo's config, a GET against a deployed system) when the answer lives
+  outside the repo. A read-only query changes nothing, and its output is cited; a GET that writes
+  anything on read, such as a migration, a counter or a cache, is not one. Running code stays local.
+  These need no approval. Never escalate "is this a bug?", "is this intentional?", or "does X occur
+  in production?" — answer those yourself and state your conclusion. The one exception is a `?` row
+  `review-code` returns for a claim it could not run, or for an assumption its Approach verdict is
+  conditional on, that no read-only query settles: escalate it with what was checked, and options
+  that include asking the author. Otherwise only the _decision_ goes to the author.
 - Every escalated item must present ≥2 concrete lettered action options, each with a clear
   outcome. If you find yourself writing an option like "(a) No action — just confirming
   awareness", the item is not a genuine escalation. Give it one line under that round in the

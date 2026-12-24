@@ -162,6 +162,9 @@ d=$(mktemp -d) && cp -p "$(git rev-parse --git-path index)" "$d/index" && GIT_IN
 For staged changes, leave out `GIT_INDEX_FILE="$d/index" git add -A &&`, so the snapshot holds only
 what is staged and an unstaged fix can't hide a bug in it.
 
+**Read `~/.agents/skills/review-code/shared-rules.md` before building or running anything.** Every
+agent follows it, and so do you, wherever these steps name one of its rules.
+
 **Make one review checkout at the Reviewed head, in every scope:** run `mktemp -d`, then `git
 worktree add --detach <that folder>/head <Reviewed head>` as a separate command. With no clone of
 the repository, make one in a `mktemp -d` folder first. Another session can change the user's own
@@ -269,7 +272,8 @@ because install scripts run wherever the package is installed.
 
 ## Step 2: Synthesize intent
 
-Build a context block that every agent receives. Gather from these sources in priority order:
+Build the intent block that Step 3 writes into the change file. Gather from these sources in
+priority order:
 
 1. **PR title and body** — from Step 1 fetch (if PR scope)
 2. **Linked tickets, body and every comment** — any ticket the PR body, branch name or commit
@@ -377,15 +381,16 @@ retry path double-submit when the first attempt times out after the server commi
 question, and it earns an agent. If you cannot write the question down, do not add the agent.
 
 Extend rather than add. A concern that a standing agent's question covers goes into that agent's
-prompt, the way Agent 2's slicing check is part of judging the approach. Add an agent only for a
+file, the way Agent 2's slicing check is part of judging the approach. Add an agent only for a
 question no standing agent asks, or when a replay shows the agent whose question covers the concern
 missing it when asked. Every agent rereads the diff and its context, so each one added costs every
 later review.
 
-Give an added agent the same shape as the standing agents: the intent block, the file list, the
-provenance requirement, the claim-and-tier field Agents 3 to 11 put on each issue line when it
-checks standards files, and one question to answer. Record the question and why the standing
-agents did not cover it — Step 4 reports it.
+Give an added agent a file the session writes beside the change file, in the same shape as the files
+in `reviewers/`: the claim-and-tier field Agents 3 to 11 put on each issue line when it checks
+standards files, and one question to answer. Its launch names that file in place of
+`reviewers/<name>.md`. Record the question and why the standing agents did not cover it, because
+Step 4 reports it.
 
 Each standing agent's heading below names its model and why. These choices are a guess until
 ooloth/dotfiles#256 measures them. Agents 3, 4, 8, 9 and 10 run on Sonnet as a deliberate
@@ -396,76 +401,43 @@ answering takes reasoning. Run it on Sonnet only when it checks the diff against
 loads and neither Opus test applies. Keep an added agent's model and its reason,
 because Step 4 reports both.
 
-Pass each agent:
+**Write what this launch needs, each in a new folder of its own from `mktemp -d`.** Every launch
+gets new ones, a later round of `review-converge` and a rerun Step 5 asks for included, so no agent
+reads an old diff and an earlier round's reports are never merged again.
 
-- The synthesized intent block from Step 2. Agent 2 gets only its Problem and Base ref lines at
-  first, and the whole block in a second message, as its section below shows. Agent 1 gets the whole
-  block, and, when Step 2 saved any design, is sent that file's path in a second message, because a
-  reviewer that knows the design excuses what it chose. No other agent is told where that file is
-- The list of changed/reviewable files
-- Nothing from the earlier reviews fetched in Step 1, not even that they exist, except the CI dry
-  run the intent block carries
-- Its specific instructions below
-- This line, verbatim: "Read the files yourself. Do not spawn subagents."
-- This line, verbatim, because the other agents are reading the same checkout at the same time:
-  "Never change the checkout under review: no checkout, switch, stash, reset or edit."
-- This line, verbatim, because a command meant for a scratch folder runs wherever the shell already
-  is when its `cd` fails or sat in an earlier call, and that can be the user's own checkout: "Start
-  every command meant for a scratch folder with `cd <dir> || exit 1` in the same command, or run git
-  there as `git -C <dir>`, so a failed or earlier `cd` never runs it in another checkout."
-- This line, verbatim, because Homebrew updates itself before any `brew` command by default: "Run
-  every `brew` command with `HOMEBREW_NO_AUTO_UPDATE=1`, so a read never updates Homebrew."
-- This line, verbatim, because agents build the same packages in separate worktrees at the same
-  time, and a build cache keyed by package rather than by path hands one agent another's binary:
-  "Never share a build cache with another agent: no shared `CARGO_TARGET_DIR`, or any other build
-  directory keyed by package rather than by path. Build in your own worktree's default location, or
-  in a directory inside your own `mktemp -d` folder. The review checkout is the exception, because
-  everyone runs the same unchanged code there."
-- This line, verbatim, because the agents share the session's scratchpad, and two that pick the
-  same file name overwrite each other's work without either noticing: "Write scratch files only in
-  a folder you create with `mktemp -d`, never in a shared scratchpad or bare `/tmp`."
-- This line, verbatim, because agents start servers on the same machine at the same time, and a
-  cleanup that stops processes by name stops another agent's, or the user's: "Never stop a process
-  you did not start. Run a server on a port no other process is listening on, and stop it by its
-  own PID or container name, never with `pkill`, `killall` or a name pattern."
-- This line, verbatim, because Docker Desktop shows the user a dialog each time a container is
-  given the home folder, and an agent testing a path can give it one by a route it did not mean,
-  such as a symlink or a differently cased path: "Never mount the home folder, a folder above it,
-  or a path that resolves to either into a container. To test a mount, make the folders in your own
-  `mktemp -d` folder and mount only those."
-- This line, verbatim, because several agents are told to settle a claim by running something,
-  and a PR's description and code can come from someone outside the user's organization: "For a PR
-  whose author does not belong to the repository's owner, the user or the user's organization, run
-  nothing from the PR, its tests and install steps included. When you cannot tell, treat the
-  author as outside. Read instead, and say what you would have run and why you did not."
-- This line, verbatim, because the session checks only what the reports leave open: "Back up what
-  you claim. A claim about what the code does when it runs, such as what a function returns, which
-  branch runs or whether a value can be missing, rests on a run. A claim about a library's source, a
-  default, a signature, a file or unused code can rest on reading it. A type, comment or doc that
-  says something can happen is a claim to check, not evidence. Put the command and the output that
-  shows it in the finding; they don't count toward a limit of one or two lines. To read or run
-  anything, use the review checkout, already built unless Context says why not, and edit nothing
-  there. To edit, such as to break a test, copy it first with `w=$(mktemp -d) && cp -cRp <review
-  checkout> "$w/copy"` (`cp -Rp` outside macOS), run no git command that writes in the copy, and
-  remove it when done. Make a worktree of the Base ref only when a claim needs both versions. Run
-  locally only: never reach a deployed environment, send real email or messages, or write to
-  anything shared. Where you can't check a claim, write `not run:` and why."
-- The **save line**, with a path of this agent's own: "Save your whole report to `<path>` as your
-  last act, with `END OF REPORT` as its last line, and reply with only that path. The session asks
-  for this file, so save it even if you were told not to write report files. Read nothing else in
-  that folder." Every path is in one reports folder, made with `mktemp -d` for this fan-out, so an
-  earlier round's reports are never merged again. Each path is named for its agent, and each share
-  of an agent run in shares gets its own, such as `doc-claims-2.md`. Agents that get a second
-  message save their first part as `approach-part-1.md` or `intent-alignment-part-1.md`
-- This provenance requirement, verbatim:
+- **The reports folder,** empty. Each agent saves its report there under its own file's name.
+- **The change file,** `change.md`: the intent block from Step 2, the list of changed, reviewable
+  files under `Changed files:`, and `Reports folder: <path>`.
+- **The problem file,** `problem.md`, for Agent 2's launch: only the intent block's Problem and Base
+  ref lines, the changed files and the reports folder. Agent 2 sets its bar from these before it
+  sees the change's account of itself, so neither the file nor the launch says where the change file
+  is.
 
-  > For every finding, state whether the change under review **introduced** it or whether it is
-  > **pre-existing** — already true at the Base ref in Context, before this change. Decide it
-  > mechanically, not by impression: run `git show <Base ref>:<path>` (or
-  > `git log -S '<the exact line>'`) and say which you ran. A line that appears in the diff as
-  > unchanged context is pre-existing even when it sits inside a function the change rewrote.
-  > Label each finding `[introduced]` or `[pre-existing]`. If you cannot determine it, say
-  > `[provenance unknown]` rather than guessing.
+Neither file holds anything from the earlier reviews fetched in Step 1, not even that they exist,
+except the CI dry run the intent block carries. Neither says where the approved designs are, or that
+there are any, because a reviewer that knows the design excuses what it chose.
+
+**Start each agent with this sentence.** `<name>` is its file's name, and `<change file>` is the
+problem file for Agent 2 and the change file for every other agent:
+
+> In `~/.agents/skills/review-code`, read `shared-rules.md` and `reviewers/<name>.md`, then read
+> `<change file>`, each in full, and follow them. If you can't read one in full, only reply
+> `COULD NOT READ: <path>`.
+
+Add nothing else but the lines below that apply, because each agent starts only once its call is
+written, so every extra word delays all the agents after it:
+
+- **A share,** for an agent run in shares: `Your share: <files or PRs>. Save your report as
+  <name>-<n>.md.`
+- **A first part,** for Agent 1 when Step 2 saved a design: `This is your first part: save it as
+  intent-alignment-part-1.md and stop. One more question comes in the next message.`
+
+**Send each second message once that agent's first part is saved,** to Agent 2 always and to Agent 1
+when it was asked for a first part. Agent 1's `<file>` is the one Step 2 saved the designs in, and
+Agent 2's is the change file:
+
+> Read `~/.agents/skills/review-code/second-messages/<name>.md` and `<file>`, each in full, and
+> follow them. If you can't read one in full, only reply `COULD NOT READ: <path>`.
 
 Send a single message containing all Agent tool calls simultaneously, with Agent 22's call first,
 because Step 3.6 needs its list, and then Agent 20's when it runs: it runs the change, so it
@@ -490,6 +462,10 @@ Then do what each agent's state calls for:
 - **A first part is saved:** send that agent its second message with `SendMessage` before anything
   else.
 - **A final report is saved:** merge it, as Step 3.5 says.
+- **It replied `COULD NOT READ`:** never save the reply as a report. Check the path it names and
+  correct it. When the reply answers its first message, start the agent again once. When it answers
+  its second, send that message to the same agent again once, so its first part is kept. After a
+  second failure, count it as not finished.
 - **It finished, with its report only in its reply:** save the reply to its path, with
   `END OF REPORT` as the last line, then merge it. Do the same for a finished report saved without
   that line.
@@ -509,55 +485,10 @@ seconds. Wherever Step 4 says an agent errored, that includes one counted as not
 **Model:** Opus, because judging whether the code does what the intent says takes reasoning, and a
 gap it misses no later step catches.
 
-```
-Question: Does the implementation actually achieve the stated intent of this change?
+**Instructions:** `~/.agents/skills/review-code/reviewers/intent-alignment.md`
 
-**Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/correctness.md`. Use these standards as your evaluation criteria.
-2. Run the diff command from Context to read what changed.
-3. Compare the diff carefully against the Problem, Approach, and Key outcomes in the Context block.
-
-Look for gaps between stated intent and actual implementation:
-- Does the code fully address the stated problem, or only partially?
-- Are there stated outcomes not implemented or only half-implemented?
-- Are there edge cases implied by the problem statement that the implementation ignores?
-- Are there implicit requirements from the problem domain that the implementation misses, even if not explicitly stated?
-
-Also check for drift:
-- Does the code do things unrelated to the stated intent? (scope creep, unrelated refactoring bundled in)
-- Are commit messages consistent with what the diff actually changes?
-
-For each gap: what the stated intent says | what the implementation actually does | what's missing or misaligned
-If implementation matches intent: report "Implementation aligns with stated intent."
-
-After your findings, write a summary under the heading `Summary`, for a reader who has not seen the PR, the ticket or the code. The final review report puts it before every finding, so the reader understands the change before judging it. It is one paragraph in plain sentences: the problem the change addresses and why it matters, then what the change does about it. Mark a sentence `[stated]` when only the PR, the ticket or the commit messages say it and the diff does not confirm it. Then write `Where the description and the diff differ:` and each difference, or "none".
-
-[insert only when Step 2 saved a design: "This is your first part. Save it as the save line says, and stop. One more question comes in the next message."]
-```
-
-Its second message, sent once its first part is saved:
-
-```
-The designs this change was approved on: [path of the file Step 2 saved]
-
-Compare the code with them, and leave your saved file as it is:
-1. Take each thing the designs state in turn, within the parts this change builds: each type and its fields, each function, each assertion and where it sits, each failure, what each prompt or message says, each test, each file and each observable behaviour.
-2. A departure is a place where the code does something else or leaves it out, and nothing in the file records the change. Say what the design said, what the code does and the property it breaks.
-3. A departure that breaks a property is a finding. Put the rest in one finding whose fix is to record them on the ticket, or in a commit message when there is none.
-4. Never drop or soften a saved finding because a design chose what it is about. Keep it, and say the design chose it.
-
-Report your saved findings and summary first, unchanged, then the departures, then one line naming each design you compared.
-
-[insert the save line, with this agent's final path]
-```
+**Second message,** sent once its first part is saved:
+`~/.agents/skills/review-code/second-messages/intent-alignment.md`
 
 ---
 
@@ -565,79 +496,10 @@ Report your saved findings and summary first, unchanged, then the departures, th
 
 **Model:** Opus, because weighing one approach against others takes reasoning.
 
-```
-Question: Does the stated problem name the real need, is this approach right for it, is it the simplest correct solution, and would delivering it as several smaller changes have paid for itself?
+**Instructions:** `~/.agents/skills/review-code/reviewers/approach.md`
 
-**Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence. End with the approach section described below.**
-
-Context:
-[insert only the Problem and Base ref lines of the synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/code-readability.md` and `~/.agents/standards/code-structure.md`, from `~/.agents/standards/deployment.md` only the two Shoulds headed "A large change ships as thin vertical slices" and "A change couples independent designs only when separating them would gain nothing", and from `~/.agents/standards/decision-making.md` only the three Musts whose headings start "Every step between a decision and the problem it serves is named", "The properties a decision is scored against are derived from what the system does" and "Every property belongs to one of three categories". Use these standards as your evaluation criteria.
-2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/, style guides) — CLAUDE.md is already loaded. Use them to inform your review.
-3. Check the Problem and work out what a solution needs, reading only the code and docs as they are at the Base ref. Read no later commit, ticket or PR yet:
-   - The Problem line is the author's framing. Read the code and docs it describes, at the Base ref, and check its premise: is the thing it calls broken or missing actually so, and is it the cause or only a symptom?
-   - List the properties a solution must have, derived from what the system does, each marked safety, performance or experience. Keep only the properties that bind. Your Context leaves out the change's account of itself, so that your bar comes from what the system does.
-   - For each property, trace the harm of a miss to where it ends: who is finally affected, how often, how they would find out, and what it takes to put right. Read it from what the system does. A silent harm runs for longer, which makes a bad one worse, but being silent does not make a small one large. This says how much standing machinery the property justifies, meaning the code, concepts and rules a maintainer lives with afterwards. It can justify a lot: where a miss does serious damage, spreads or can't be undone, the design that prevents it is the right one however large it is.
-   - List the options a competent engineer would weigh for this problem. An option earns a place only if such an engineer could have chosen it. Include no change as an option when leaving the code as it is could beat every fix. Always include the option of no longer doing the thing that fails, in the cases where it fails, when the system could. Do not add a weak option to fill the list.
-   - Save the properties and options as the save line says, and stop. The rest of your instructions come in the next message.
-```
-
-Its second message, sent once its first part is saved:
-
-```
-Context:
-[insert synthesized intent block]
-
-Instructions, continued:
-4. Leave your saved file as it is. Run the diff command from Context to read what changed. Add the PR's own option to your list if it is missing, and any property Context names that binds and is missing, marked as taken from the change.
-5. Read the unchanged files the diff calls or imports, to see existing patterns and available utilities.
-
-Approach check — ask this first:
-Score every option, the PR's included, against every property. Name each step between the change and the problem it serves; a step you cannot name is a gap. Settle each score by reading, or by running something where the rule you were given on running a PR's code allows it. A score that turns only on an assumption nothing you can read or run settles is scored both ways: the Options table shows it as if the assumption holds, and you rescore every cell the assumption touches, in every option's row, as if it does not. When the winner or the verdict differs between the two, the verdict is conditional on that assumption, as Assumptions below says, and Decided by gives both outcomes. Any other score you cannot settle is a ❌, and Decided by says why. A rejection the Context records is a claim to check against the code, not proof the option was weighed.
-
-Pick one verdict, or two conditional on an assumption as Assumptions below says:
-- `sound`: the PR's option wins, and `rethink` below does not hold.
-- `sound with gaps`: the PR's option wins, but it fails properties that fixes inside it can meet.
-- `better option exists`: merging the PR solves the problem and leaves the code better than before, but another option scores better. This holds even when the PR's option also has gaps a fix inside it could meet, and those gaps are then ordinary findings. The approach section says what switching to it would cost.
-- `rethink`: merging the PR would leave the problem unsolved or the code worse, and no fix inside its approach changes that. This holds even when the PR's option scores best, and then the winning option may be no change. The approach finding names the property it fails, the standards claim or ticket property that binds it with its tier (or "no claim" and the harm), and what switching to the winning option would cost.
-
-After your findings, write the approach section in exactly this shape, as plain Markdown:
-
-`# Approach: <verdict>`, then one paragraph saying what the winning option does and why it wins.
-
-`## What a good fix must achieve 🎯`: a table with an empty first header, a `Property` column and a `Category` column, one row per binding property, numbered `P1`, `P2` and so on, each in one line. When Recorded decisions carries the ticket's own numbered properties, the table starts with those that bind, under the ticket's numbers, and the properties you add are numbered after them, so one label means one property across the ticket and the review. `Category` is `🛡️ Safety`, `⚡ Performance` or `🙂 Experience`.
-
-`## Assumptions 🤔`: only those that, if wrong, would change which option wins. A premise the PR, the ticket or the commit messages state but the repo does not record, such as where or how the system runs, is an assumption even when the author states it as fact, and the PR's own premise is the first one to list. Write what you observed about each into its wording rather than labelling it checked or unchecked. Number them `A1`, `A2` and so on. Decide whether one changes the verdict by the rescoring above, never by judging whether it is likely to hold: say for each what would win if it is false. An assumption that would change the verdict if it is wrong, and that nothing you can read or run settles, is a question for the author: report it as a `?` finding that asks it, and write the verdict as conditional on it, such as `# Approach: sound with gaps if A1 holds, rethink if not`. Only when there are some.
-
-`## Constraints 🧱`: facts about the code or environment that limit which options can work, each one read in the code or config or seen in a run. A claim taken from the PR or the ticket is never a constraint. Only when there are some.
-
-`## Options ⚖️`: a table with `Option`, then one column per property (`P1`, `P2`, …), then `Leaves behind`, and nothing else. The winning option is the first row, in bold, starting with 🏆 and ending in "(chosen)". The PR's option ends in "(this PR)". When it wins, it is the first row and ends in "(this PR, chosen)" instead. Every cell is ✅ or ❌. A `Leaves behind` cell is ✅ when the option adds nothing a maintainer keeps in mind that a property does not need, and otherwise ❌ followed by what it adds.
-
-`## Decided by 🧭`: one short paragraph reasoning through what separated the options, including when they all score ✅. Say which options the Context records as rejected and whether each reason holds, and say which options nobody wrote down. Never say an option was considered: the record shows only what someone wrote down, not what they weighed. End with a line that starts `**Worth it:**` and always appears. It gives the worst harm the winning option prevents and the lightest workable option would allow, with what it takes to notice and put right; then everything the winning option leaves for a maintainer to live with, including what a property needs; then whether the first outweighs the second. When it does, say so plainly, however large the design. When it does not, name the lighter option and the property it gives up, and say the choice is the user's. Never drop the property or change the winner yourself. The size of the diff, the time to build it and how quickly it could ship are never reasons for or against an option.
-
-`## Deferred ⏳`: only when a better change lies outside this PR's scope, such as a fix to a deeper cause.
-
-Simplicity check — ask this next:
-What is the minimum code that correctly solves the stated problem? Compare it to what was written. If the answer is substantially less, that gap is the most important finding. Look for:
-- Abstractions for a single call site, or layers that exist for one use case
-- Problems being solved that were never stated — hypothetical future requirements, speculative flexibility
-- Existing utilities, patterns, or libraries in the project or standard library that would make this trivial
-- Complexity whose justification isn't obvious to a competent reader of the problem statement
-- A type, enum variant or field that restates a fact an existing one already holds, found by searching the repo for the nouns it stands for and for what its value is computed from
-
-Ground every observation in the actual code and the problem being solved. Don't flag superficial rewrites.
-
-Slicing check: would delivering this as several smaller changes, each mergeable and verifiable end to end on its own, have paid for itself (the two `deployment.md` Shoulds named in step 1)? If so, name the cut points: which files and modules go in each, in what order, and what running the system would verify each by. Judge size by the designs a reviewer must weigh, not by lines; tests and fixtures count for little.
-
-For slicing: report the cut points, or "Splitting would not have paid for itself" and why in one line.
-
-[insert the save line, with this agent's final path]
-```
+**Second message,** sent once its first part is saved:
+`~/.agents/skills/review-code/second-messages/approach.md`
 
 ---
 
@@ -646,27 +508,7 @@ For slicing: report the cut points, or "Splitting would not have paid for itself
 **Model:** Sonnet, because it checks the diff against the structure and readability standards it
 loads.
 
-```
-Question: Is the internal organisation of this code sound?
-
-**Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/code-structure.md` and `~/.agents/standards/code-readability.md`, and from `~/.agents/standards/type-design.md` the Must headed "A decision made from several conditions is made by one pure function". Use these standards as your evaluation criteria.
-2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/, style guides) — CLAUDE.md is already loaded. Use them to inform your review.
-3. Run the diff command from Context to read what changed.
-4. Read related unchanged files to understand existing structural patterns and conventions.
-5. Ask of every decision the change makes: is it made from conditions spread across handlers, flags, `Option`s read as state or early returns, where one function returning an explicit outcome type would make the combinations nobody listed impossible? Name the implicit state machine and the enum it would become.
-
-For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | specific alternative
-If structure is sound, report "Structure and internal organisation look solid."
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/structure.md`
 
 ---
 
@@ -675,26 +517,7 @@ If structure is sound, report "Structure and internal organisation look solid."
 **Model:** Sonnet, because it checks the diff against the interface and documentation standards it
 loads.
 
-```
-Question: From the caller's perspective, is this code well-designed and discoverable?
-
-**Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/type-design.md`, `~/.agents/standards/api-design.md`, and `~/.agents/standards/documentation.md`. If the project has a CLI binary or command-line interface, also load `~/.agents/standards/cli-design.md`. Use these standards as your evaluation criteria.
-2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/, style guides) — CLAUDE.md is already loaded. Use them to inform your review.
-3. Run the diff command from Context to read what changed.
-4. Find all documentation that could be affected: .md files, help text, docstrings, CLI --help output, code comments in changed files.
-
-For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | specific fix
-If the public surface is well-designed and documented, report "Public surface is well-designed and documented."
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/public-surface.md`
 
 ---
 
@@ -702,27 +525,7 @@ If the public surface is well-designed and documented, report "Public surface is
 
 **Model:** Opus, because a correctness bug it misses ships silently.
 
-```
-Question: Does this code behave correctly across all inputs, states, and callers?
-
-**Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/correctness.md` and `~/.agents/standards/error-handling.md`, and from `~/.agents/standards/type-design.md` only the Must headed "A domain type's equality is the domain's equality". Use these standards as your evaluation criteria.
-2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/, style guides) — CLAUDE.md is already loaded. Use them to inform your review.
-3. Run the diff command from Context to read what changed. For files under 500 lines, read the full file. For larger files, read each changed section plus ~30 lines of context.
-4. Read 2-3 similar unchanged files to understand existing patterns for error handling and validation.
-5. For each value the diff compares, hashes, sorts or uses as a key that names something, such as a login, an email address, a hostname, a token or a path, find what the domain treats as the same value, from the project's docs or the provider's, and check that the comparison follows it, whether it is written inline or comes from the type's equality. A wrapper type proves nothing about equality until you have read how it compares.
-
-For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | concrete impact | specific fix
-Skip theoretical what-ifs — report actual problems in the code. A defect that only a rare or crafted input reaches is an actual problem.
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/correctness.md`
 
 ---
 
@@ -730,29 +533,7 @@ Skip theoretical what-ifs — report actual problems in the code. A defect that 
 
 **Model:** Opus, because a security, privacy or data-loss bug it misses ships silently.
 
-```
-Question: Is data protected from external threats, personal data mishandling, and write-time corruption?
-
-**Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/security.md`, `~/.agents/standards/privacy.md`, and `~/.agents/standards/data-integrity.md`. Use these standards as your evaluation criteria.
-2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/, style guides) — CLAUDE.md is already loaded. Use them to inform your review.
-3. Run the diff command from Context to read what changed, then read surrounding context.
-4. If database models or migrations changed, read them in full.
-5. Check every surface the change touches that `security.md` lists under In scope, such as a script, CI job or setup doc that handles a secret, or an agent session and its tool permissions, against the `security.md` claims for that surface, and not only the data the change stores.
-6. For PR scope, open every image in the PR description (the signed URLs are in `gh api repos/<owner>/<repo>/pulls/<n> -H "Accept: application/vnd.github.html+json" -q .body_html`) and read the description's pasted output. Judge each against the repo's own data classification: a value, count, name or screenshot read from data the repo restricts is a finding even when no identifier appears, because the classification covers the data, not only its labels. If the repo's rules forbid this session from viewing that data, say so and stop rather than opening it.
-
-For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | specific fix
-Only report actual violations, not theoretical what-ifs. A flaw that only a rare or crafted input reaches is an actual violation.
-If no concerns found, report "No data safety concerns identified."
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/data-safety.md`
 
 ---
 
@@ -761,33 +542,7 @@ If no concerns found, report "No data safety concerns identified."
 **Model:** Opus, because a failure under load or concurrency that it misses shows up only in
 production.
 
-```
-Question: How does this code behave under real-world conditions — load, failure, and concurrency?
-
-**Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/performance.md`, `~/.agents/standards/async-coordination.md`, `~/.agents/standards/reliability.md`, `~/.agents/standards/observability.md`, and `~/.agents/standards/instrumentation.md`. Use these standards as your evaluation criteria.
-2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/, style guides) — CLAUDE.md is already loaded. Use them to inform your review.
-3. Run the diff command from Context to read what changed, then read surrounding context.
-4. Check how similar operations are handled in unchanged files.
-
-Observability:
-- If this fails in production, would we know? Is the failure diagnosable from logs alone?
-
-Recorded costs:
-- Check Context's Recorded costs line against `performance.md`'s Musts on what a design records and on complexity added for speed. A record that line quotes is present, and a measurement for complexity added for speed also needs the comment beside the code that `performance.md` asks for. A path or an optimisation with no record is a finding unless `performance.md` exempts it: a count the code itself shows, a one-line standard-library memo, or code reviewed without the design or change that added it.
-
-For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | concrete impact | specific fix
-Only report actual problems, not theoretical micro-optimizations. A cost that `performance.md`'s Must on algorithmic complexity catches at the worst input a caller can send is an actual problem, even when typical traffic never reaches it.
-If no concerns found, report "No runtime behaviour concerns identified."
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/runtime-behaviour.md`
 
 ---
 
@@ -796,37 +551,7 @@ If no concerns found, report "No runtime behaviour concerns identified."
 **Model:** Sonnet, because it checks the tests against the testing standard and runs the breaks it
 proposes, so its strongest claims are tested rather than argued.
 
-```
-Question: Is the test suite trustworthy and sufficient to catch regressions in this change?
-
-**Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/testing.md`. Use these standards as your evaluation criteria.
-2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/, style guides) — CLAUDE.md is already loaded. Use them to inform your review.
-3. Run the diff command from Context to read what changed.
-4. Find and read the corresponding test files (new and existing).
-5. Read 2-3 existing test files to understand the project's test conventions and style.
-
-Coverage:
-- Are critical paths tested? (auth, payments, data integrity, error paths)
-- Specify exact missing cases: not "add tests" but "add tests for: expired token, missing token, wrong signature"
-- For a test stage in a Dockerfile, whether the change adds it or you recommend one, check that the final stage depends on it or that the pipeline builds it as a target, reading the pipeline config wherever you can: BuildKit skips a stage nothing depends on (`deployment.md`, the Should on test stages in a multi-stage Dockerfile).
-
-Sensitivity:
-- For each test the change adds or rewrites whose name or docstring says what it guards (a property, a commit, a rollback, an isolation), name the line of code it guards and a one-line break of that line: delete the commit, drop the savepoint, skip the reset, return a constant.
-- Make the cheapest breaks, at most three, and run only the test that should catch each. Make them in a copy of the review checkout, never in the checkout itself.
-- A test that still passes under its break is a finding: name the test, the break, and why its setup cannot produce the failure (a shared session, a fixture that raises before writing, an environment that never holds the guarded value).
-
-For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | specific fix
-If tests are well-designed, report "Test design is solid and coverage is appropriate."
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/testing.md`
 
 ---
 
@@ -835,30 +560,7 @@ If tests are well-designed, report "Test design is solid and coverage is appropr
 **Model:** Sonnet, because it checks the diff against the dependency, deployment and config
 standards it loads.
 
-```
-Question: Is this change ready to ship responsibly — dependencies justified, deployment safe, config correct?
-
-**Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/dependencies.md`, `~/.agents/standards/deployment.md`, and `~/.agents/standards/config.md`. Use these standards as your evaluation criteria.
-2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/, style guides) — CLAUDE.md is already loaded. Use them to inform your review.
-3. Run the diff command from Context to read what changed.
-4. If package files changed, read them in full. If config or env handling changed, read those files in full. If CI workflows, Dockerfiles or deployment manifests changed, read them in full, because several `deployment.md` claims are judged by what those files lack.
-5. Measured changes: when Context's Expected effect line names an outcome, check it against `deployment.md`'s Shoulds on measured changes.
-   - Name the query that would measure the outcome in production, or the benchmark where nothing serves production traffic.
-   - Say whether the signal records before the change's behaviour serves: it is already in production (from the base branch or the platform), or this diff adds it while the change stays behind a flag that is off until a baseline is taken. A signal this diff adds with the change's behaviour live has no before reading: that is a finding, with the recommendation to ship the signal first in its own PR, deployed before this one. A benchmark may ship in the same diff, because it can run on the base commit.
-   - Flag a line that reads "promised, none recorded".
-
-For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | specific recommendation
-If no concerns found, report "No release readiness concerns identified."
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/release-readiness.md`
 
 ---
 
@@ -866,28 +568,7 @@ If no concerns found, report "No release readiness concerns identified."
 
 **Model:** Sonnet, because it checks the diff against the language standards it loads.
 
-```
-Question: Does this code use the language correctly, following the project's established idioms?
-
-**Report every finding you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If nothing found, say so in one sentence.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`. Its file index names one file per language or file format, and each of those entries says which files it covers, by extension or by kind (stylesheets, bash scripts).
-2. Load each of those language files whose entry covers at least one changed file, and only those. Decide from the index entries, not from a list you already know, because the index is where a new language file is added.
-3. If no language-specific reference files apply to the changed files, report "No language-specific reference files apply to this change." and stop.
-4. Otherwise, run the diff command from Context to read what changed.
-
-Apply the loaded standards to the changed files. Look for violations specific to the language — idioms, error handling patterns, type system conventions, and anti-patterns called out in the standards files.
-
-For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes | specific fix
-If no language-specific issues found, report "No language-specific concerns identified."
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/language.md`
 
 ---
 
@@ -896,27 +577,7 @@ If no language-specific issues found, report "No language-specific concerns iden
 **Model:** Opus, because tracing whether a failure path is reachable takes reasoning, and an
 unreachable path it misses still looks correct.
 
-```
-Question: For each failure path this change adds or moves — a throw, a non-zero exit, an error return, a new branch that gives up — is it reachable from the program's real entry point, and when it fires, what does the process observably do?
-
-**Answer the question path by path first, then report every issue you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If the change adds no failure path, say so in one sentence and stop.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/error-handling.md`, `~/.agents/standards/reliability.md`, `~/.agents/standards/observability.md`, `~/.agents/standards/instrumentation.md`, and `~/.agents/standards/async-coordination.md`. Use these as your evaluation criteria.
-2. Run the diff command from Context. List every failure path the diff adds or relocates. A path that merely changes its message is not one; a path that changes when, whether, or how loudly it fires is.
-3. For each path, find the program's real entry point (the binary, the `main`, the script the scheduler runs, the handler the framework calls) and trace whether anything reachable from it reaches that path. Grep for importers of the module, then importers of those. Say plainly when nothing does: an unreachable failure path protects nothing, however correct it looks.
-4. For each reachable path, read the enclosing function IN FULL plus its callers, and determine what actually happens when it fires. Name the observable outcome: exit code, what appears in logs, and whether remaining work continues, is skipped, or is silently reported as success.
-5. Check specifically for handlers that do not catch what they look like they catch: a synchronous throw evaluated while building an argument, before the promise/future it is passed to exists; a throw in a constructor or at module load; an error raised outside the `try` that visually surrounds it; a rejected promise nothing awaits.
-6. Judge each outcome against the intent block. A change whose stated point is failing earlier or louder has not delivered it if the failure is caught and logged deep in the stack, or if the process still exits 0.
-
-For each issue: file:line | the path | reachable from where, or not at all | what the process actually does | why that is wrong given the intent | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/failure-paths.md`
 
 ---
 
@@ -925,27 +586,7 @@ For each issue: file:line | the path | reachable from where, or not at all | wha
 **Model:** Opus, because its answer is often that nothing else references what the change removes, a
 miss nobody checks.
 
-```
-Question: For each thing this change withdraws, restricts or renames — a route, page, command, flag, field, column, config key, file path, URL, message or permission that is removed, gated, renamed or narrowed — which references to it live OUTSIDE the diff, and does each one still work, or is it now broken, dead or misleading?
-
-**Answer thing by thing first, then report every issue you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If the change withdraws, restricts or renames nothing, say so in one sentence and stop.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/correctness.md` (the Must "Implementation is complete and finished") and `~/.agents/standards/config.md` (the Should on combinations of switches). Use these as your evaluation criteria.
-2. Run the diff command from Context. List every thing the diff withdraws, restricts or renames, and for each, every identifier a reference to it could use: its name, its path or URL, its key, its label, and any helper that builds it.
-3. Search the whole repository for each identifier, excluding the changed files. Search for the identifier itself, not for the rule the change introduces, because a reference that never mentions the rule is the one most likely to be broken. Include code that generates links or messages the system sends (emails, notifications, redirects), documentation, config and deployment files, and tests. If the project's deployment config or consumers live in another repository you can read, search there too; if you cannot, say which repository and what you would have searched for.
-4. For each reference found, decide whether it still works after the change. A reference is broken when it calls, links, navigates or points to something that is now gone, refused or renamed; misleading when it describes the old state as current.
-5. Where the change introduces switches, modes or options that can be combined, list each combination the system accepts (does not refuse at startup). For each accepted combination, check every consumer of those switches, including consumers outside the diff, and report any that misbehaves under it. Treat a comment or doc calling a combination supported as a claim to check.
-6. Pre-existing references the change newly breaks are findings for this change: label them `[pre-existing]` for the line and say the change is what breaks them.
-
-For each issue: file:line | the reference | the thing it points to | why it is broken or misleading after this change | what would fix it, or which ticket should own it
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/out-of-diff-references.md`
 
 ---
 
@@ -959,26 +600,7 @@ existing setting makes that setting's validators and other readers answer for th
 new side effect on a shared path reaches every caller and every screen in front of that path. The
 code that has to change with it is outside the diff, so no other agent's reading reaches it.
 
-```
-Question: For each thing this change adds or gives a new meaning to — a new consumer of an existing setting, field, function or table; a new side effect on an existing path (a send that now copies someone, a write that now notifies); a new exemption, permission or default; a value an existing consumer will now receive — which code outside the diff must change with it for the system to stay consistent, and did the change make that change?
-
-**Answer thing by thing first, then report every issue you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If the change adds nothing that code outside the diff depends on, say so in one sentence and stop.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/correctness.md` (the Must "Implementation is complete and finished") and `~/.agents/standards/config.md`. Use these as your evaluation criteria.
-2. Run the diff command from Context. List every thing the diff adds or gives a new meaning to, in the sense of the Question.
-3. For each, find what outside the diff shares it: the other readers of the setting or field, the validators and boot checks that guard it, every caller of the path that gained the side effect, and every screen, endpoint or message in front of those callers. Search for the identifier itself and follow callers up to the entry point. Read each one you find.
-4. For each, decide whether it still holds now that the thing means more than it did. Examples of what fails: a validator that runs only in a mode the new consumer does not need; a second reader that parses the value differently; a stored copy of the value that is never compared with the new one; a screen that triggers the path but does not show the new effect; a pre-existing gap the new behaviour now depends on.
-5. Label each finding `[coupled change missing]` when the change should have made the coupled change itself, or `[pre-existing gap made relevant]` when the gap was already there and this change is what makes it matter. Say whether the PR's author could fix it in this PR, or whether it needs another repository, another team's code, or a decision the author cannot make.
-
-For each issue: file:line (outside the diff) | the thing the change added | what at that location now has to change | what it does instead | label | fixable in this PR or not, and why | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/coupled-changes.md`
 
 ---
 
@@ -989,29 +611,7 @@ For each issue: file:line (outside the diff) | the thing the change added | what
 Runs only when the diff touches an agent instruction file, which is any file the list under
 "These stop the loop" in the global `CLAUDE.md` names.
 
-```
-Question: Across the agent instruction files this change edits and the ones they refer to, can an agent follow every rule at once, or do two rules conflict, overlap without saying which wins, or leave a situation none of them covers?
-
-**Answer rule by rule first, then report every issue you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If the change edits no agent instruction file (any file the list under "These stop the loop" in the global `CLAUDE.md` names), say so in one sentence and stop.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/agent-harness.md` and `~/.agents/standards/documentation.md`. Use these as your evaluation criteria.
-2. Run the diff command from Context. List every rule the diff adds, changes or removes in an agent instruction file: each sentence that tells an agent to do or not do something, to ask, or to stop.
-3. For each rule, find every other rule about the same situation: the same action (commit, push, post, merge, ask, approve, edit instructions), the same kind of branch or repo, or the same skill. Look in the changed files and in the files they name or that name them: the global and project `CLAUDE.md`, each skill a rule mentions, each skill that invokes a changed skill, and the permissions in `settings.json`. Search for the action's words ("commit", "push", "approval", "exception", "only", "never", "without asking"), not for the rule's own wording, because the rule it conflicts with will be worded differently.
-4. For each pair, decide which holds: both can be followed in every case; they conflict, so following one breaks the other, in a situation you name; one overrides the other without saying so; or a situation falls between them, which you name.
-5. Check order. Where a rule says one action happens before or after another ("before anything is pushed", "first", "once", "only after"), find every rule that requires one of those actions earlier or later, such as a fix that must be pushed before a reply can cite its commit. Name the sequence an agent would have to follow, and say whether any sequence satisfies every rule.
-6. Check every category a rule applies to, such as "agent instruction files", "a repo that ships through PRs" or "every finding in X". Find each place that lists or defines its members, and say whether the lists agree, and whether a rule that relies on the category can tell which files or cases are in it.
-7. Check every count and cross-reference a changed rule makes or that points at a changed rule, such as "the one exception", "two exceptions", "step 3 below" or "the list under X": does what it points to still say that?
-8. A conflict between a changed rule and one the diff did not touch is a finding for this change when the diff introduced it.
-
-For each issue: file:line | the rule | file:line of the rule it meets | the situation where an agent cannot follow both, or that neither covers | which should win, or what wording would reconcile them | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or 'no claim' with the harm it causes
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/rule-consistency.md`
 
 ---
 
@@ -1023,29 +623,7 @@ relies on, leaves nothing for anyone to notice.
 Runs when Step 3 says. Its effort follows how relevant the base's commits are: it sorts them
 first, and spends one line on each that cannot affect the PR.
 
-```
-Question: For each commit the base gained since the merge base, does this PR's code, description, docs or tests rely on anything it changed or removed? And once the base is merged into this PR, where does each of the PR's edits land, and does any edit disappear, duplicate what the base already did, or point at content the base moved or removed?
-
-**Sort the commits first, then answer commit by commit and edit by edit, then report every issue you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If Context's Base moved line lists no commit and no conflict, say so in one sentence and stop.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Fetch what the Base moved line names before reading any of it: `git fetch origin <base tip> <PR head>`, plus the `--land-on` branch's tip when the line lists one. When the line says "not checked", run `git log --format='%h %an %s' <merge base>..<base tip>` to list the commits yourself. Then sort every commit, those on a `--land-on` branch included, into two groups, judging from its subject, its author and `git show --stat <commit>`. **Unrelated:** it changes nothing the PR's code, description, docs or tests touch, call or describe. **Relevant:** it shares a file with the PR, or it changes or removes something the PR relies on, such as a revert of an earlier change the PR builds on. A commit by the PR's own author counts like any other: the author knowing about a commit does not mean the PR accounts for it. List each unrelated commit in one line saying why, and spend nothing more on it. When no commit is relevant and nothing conflicts, say so and stop.
-2. For each relevant commit, read it in full with `git show <commit>`. Search the PR's diff, its description and the Context for anything that relies on what the commit changed or removed: a handler, a response, a behaviour, a file path, a claim in a doc. Say whether the PR still holds once it lands on the base tip, and what breaks if it does not.
-3. For the commits that share a file with the PR, run the diff command from Context and list each of the PR's edits, hunk by hunk, in the files the Base moved line names.
-4. Merge each tip into the PR head without touching any checkout: `git merge-tree --write-tree <base tip> <PR head>`, and for a stacked PR `git merge-tree --write-tree <--land-on tip> <PR head>` as well, since that is where the stack lands and GitHub's `mergeable` only answers for the PR's own base. List each file that conflicts and each that merges cleanly, for each tip.
-5. For each base commit that shares a file, read what it did to the shared files with `git show <commit>`. Where it moved content out of a file, find where that content lives at the base tip with `git grep` on distinctive phrases from the PR's edit.
-6. For each PR edit, decide which holds: it merges in place; it conflicts, and taking the base's side drops it; its content moved, so it belongs in a file you name, where the merged tree still holds the old text; the base already made the same change, so it is redundant; or it points at something the base removed.
-7. A clean merge of the destination file is not evidence the edit survived. Read the merged tree's copy of each destination (`git cat-file -p <tree>:<path>`) and check for the edit's text.
-
-For a commit the PR relies on: the base commit and its author | what in the PR relies on it (file:line, or the description's sentence) | what breaks once the PR lands on the base tip | what would reconcile them
-For an edit: PR file:line | the edit | where it lands after the merge (file:line at the base tip) | what is lost or wrong | where to re-apply it
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/base-moves.md`
 
 ---
 
@@ -1055,36 +633,12 @@ For an edit: PR file:line | the edit | where it lands after the merge (file:line
 every test passing.
 
 Runs only for PR scope, when `overlapping_prs.py` in Step 1 exits 1. When the list names more
-than 3 PRs, launch several Agent 16s in the same fan-out, each with its own list of at most 3 of
-those PRs and the line "Your overlapping PRs: #…" naming them, because each PR takes a merge and
+than 3 PRs, launch several Agent 16s in the same fan-out, each with its own share of at most 3 of
+those PRs, because each PR takes a merge and
 both resolutions of every conflict to check. Shares beyond the harness's limit on concurrent
 subagents wait and are resent as Step 3 describes.
 
-```
-Question: For each open PR in your share (the "Your overlapping PRs" line, or Context's Overlapping open PRs line when there is no share), once it and this PR are merged in either order, does any of this PR's edits disappear, conflict in a way whose likely resolution drops it, or stop working because the other PR changed what it relies on? And where the two add or delete files in the same folder, does the merged tree still pass the tests and checks that cover that folder?
-
-**Answer PR by PR first, then report every issue you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Run the diff command from Context, and list this PR's edits, hunk by hunk, in the files each overlapping PR shares.
-2. For each overlapping PR, read its diff (`gh pr diff <n> -R <owner>/<repo>`) and fetch its head, taking its SHA from `git ls-remote origin refs/pull/<n>/head` and never from `FETCH_HEAD`, which other agents fetching in the same repository overwrite, then running `git fetch origin refs/pull/<n>/head` so that commit is stored locally. Take and fetch this PR's head, `<this head>` below, the same way. Merge it with this PR's head without touching any checkout: `git merge-tree --write-tree <this head> <other head>`. List each shared file that conflicts and each that merges cleanly.
-3. For each conflict, resolve it each way, taking this PR's side and the other PR's side, in a scratch worktree (run `mktemp -d`, then `git worktree add --detach <that folder>/wt <this head>` as a separate command, then `git merge --no-commit <other head>`), and say which side a resolver would most likely take and why, such as whose comment or wording is newer. For the likely side, read the result and check for each of this PR's edits.
-4. For a clean merge, read the merged tree's copy of each shared file (`git cat-file -p <tree>:<path>`) and check for each edit's text: a clean merge is not evidence the edit survived.
-5. For a PR listed under a shared folder, check its folder line for files both PRs number the same, such as two migrations or decision records; the line names the number when it found one. Then, only when the other PR's author association on its line is `owner` or `member` (a `collaborator` counts as outside), run the folder's tests and checks three times, each in a scratch worktree of its own under a folder from `mktemp -d`, called `<scratch dir>` here: on this PR's head merged with the other, and on each head alone (`git worktree add --detach <scratch dir>/<name> <head>`). For the merged run, use instruction 3's worktree with its likely resolution when the merge conflicts; otherwise run `git worktree add --detach <scratch dir>/merged <this head>`, then `git merge --no-commit <other head>` in it. Both trust rules apply: the line you were given on running a PR's code still covers this PR's own author, and the association covers the other PR's. For pytest that is `pytest -q <folder>`. Install what the repo's docs say in each worktree first. A folder a head no longer has, or one that holds no tests (pytest exits 4 or 5), has no run to compare, so say so and rely on the name and number check. A run that cannot start, such as from a missing dependency, is reported as "could not run" and why, never as a pass. For any other association, run nothing from the other PR or the merged tree: read the merged tree's copy of the folder (`git ls-tree <tree> <folder>/`, `git cat-file -p`) and say what you would have run.
-6. Where a resolution drops an edit, run the tests that cover it in instruction 3's worktree for that resolution, under the same association rule as instruction 5, and say whether they still pass.
-7. Order the findings: an edit that disappears with every test green comes first, and its fix is usually a test in this PR that would fail; a merged tree that fails where each head passes comes next.
-8. Remove every worktree you added.
-
-Start with each PR in your share and the head SHA you merged it at.
-For each issue: this PR's file:line | the other PR | the merge or resolution that loses or breaks the edit | whether tests notice | what this PR could add so they would
-For each shared folder that breaks: the folder | the other PR | what fails in the merged tree, or the name or number both PRs add | whether each head alone passes, or "could not run" and why, or "not run: outside author"
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/overlapping-pr-merge.md`
 
 ---
 
@@ -1098,26 +652,7 @@ tests read for their expected values (a hand-kept list, an expected-value functi
 that asserts (`assert`, `expect(`, `assertEqual` and the like, `pytest.raises`, `toThrow`). Agent 8
 judges the tests the change adds or rewrites; this agent judges what it takes away.
 
-```
-Question: For each assertion the change removes from the tests, is the same property still asserted for the same inputs after the change, or does the change say why that property is dropped?
-
-**Answer property by property first, then report every issue you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If the change removes no test, assertion or expected-value helper, say so in one sentence and stop.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/testing.md`. Use these as your evaluation criteria.
-2. Run the diff command from Context. List every removed test file, test function or class, expected-value helper, and line that asserts. For each, write the property it checked in one sentence: which inputs, which expected outcome.
-3. For each property, look at the head for a test that still checks it: a rewritten version in the diff, a test elsewhere, or a check that runs at boot or import. Read the candidate and confirm it fails when the property breaks, for the same inputs. A narrower check is not the same property: fewer routes or rows, one caller where there were several, a made-up id where the old test used a real row, a field the new check lets default.
-4. Where a candidate's coverage is in doubt and a break is cheap, break the property and run only the candidate. Make each break in a copy of the review checkout, never in the checkout itself. At most three breaks.
-5. For each property nothing checks any more, look for the change's stated reason in the PR body, the commit messages, and Context's Recorded decisions. A reason counts only when it covers this property; "the new tests replace the old ones" covers none. A property dropped for a reason whose replacement misses a case the reason claims to cover is a challenge to that reason: name the case.
-
-For each issue: removed test or assertion (file:line at the base) | the property it checked | where it is checked now, or "nowhere" | the stated reason, or "none" | an input that now passes unnoticed | the test that would catch it
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/dropped-assertions.md`
 
 ---
 
@@ -1136,29 +671,7 @@ limit on concurrent subagents wait and are resent as Step 3 describes, so a larg
 longer rather than checking less. Agent 4 asks whether docs follow the code, and Agent 21 whether
 the prose should exist at all; this agent asks whether what the prose says is true.
 
-```
-Question: Is every factual claim the change's prose makes true at the head, against the code, config, deployment files, other repositories and tools it describes, and does every command, query and step it gives work as written?
-
-**Answer claim by claim first, then report every issue you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each. If the change adds or changes no prose that states a fact, say so in one sentence and stop.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list, or this agent's share of the files whose prose changed]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/documentation.md`: the Musts "Docs reflect current behavior", "A doc or comment holds only what its source of truth cannot say", "Recorded facts name their source" and "Every command or procedure a doc says works has been shown to do what the doc says". Use these as your evaluation criteria. Also read the repository's own `docs/standards/` files, if it has any, for the copied facts it sanctions.
-2. Run the diff command from Context. In your files, list every added or changed sentence that states a fact (what code does, a name, path, route, setting, default, count or limit, which environments differ, what a tool or vendor does, what a command returns) and every command, query and procedure step. Text the change moved counts as written by it. Before checking a claim, ask whether the doc should make it at all: a list of members, a count, a value or an ID range copied from code, configuration or a canonical page, or a description of code elsewhere, goes stale at the next change even when it is true today. Report such a claim as a finding whose fix is to delete it and point at its source (the `file::symbol`, the config file, the page, or the check that enforces it), not to correct it, and report it whether or not it is true now. A value a procedure needs in order to run, such as the log message a reader searches for, a resource name in a command, or a statement to execute, is part of the procedure and not a copied fact, and so is anything the repository's own standards sanction.
-3. For each claim, read the source that decides it: the cited symbol and its callers, the settings class, the model or migration, the deployment files. For a claim about another repository, read it at its default branch if you can (a local clone after `git fetch`, or `gh api`), and if you cannot, say which repository and what you would have read. For a claim about a tool or vendor, read its `--help` or documentation and quote the line. A claim about code is checked against the code, never against another doc.
-4. For each command, check every flag against `--help`. For each SQL statement, check every table, column and predicate against the models, and that a count meant to guard a write uses the same predicate as the write. Where it is cheap and changes nothing, run the command read-only or against a scratch database; never against a deployed environment, and never a write.
-5. For each absolute claim (only, every, never, no, nothing, always, the one), search for the exception: another path, mode, environment or input for which it does not hold. An absolute claim is the kind most often false with nothing to show it.
-6. For each procedure, walk it as its reader would: the state each step assumes, whether a step can act on the wrong row, environment or person, and what the reader is told when a result is not the one expected. Check each step's condition against the rest of the same doc and the docs it links, for a case described there that the condition also matches. A step that asks the reader to change data gives the statement to run.
-7. A claim made false by the change's own code counts here only when the change also wrote the claim; a claim elsewhere that the code change makes false is Agent 12's and 13's question.
-8. For each decision record the change adds or edits (in `docs/decisions/`, `docs/adrs/`, a top-level `adrs/`, or wherever the repo's context file says records live), examine it as **Examining a record** in `~/.claude/skills/write-decision-record/SKILL.md` says. Report each problem as an issue.
-
-For each issue: file:line | the claim as written | the source that decides it (`file::symbol`, command and its output, or quoted documentation) | false, unverified, or copied (true now, but restating its source) and why | the fix. Then the claims found true, one line each with their source, or, when there are more than 20, their count per file.
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/doc-claims.md`
 
 ---
 
@@ -1174,32 +687,11 @@ this agent's bar is not whether the removed text was true but whether a reader n
 longer find it. Agent 17 asks this of test assertions; this agent asks it of prose. When the diff
 removes more than about 1,500 lines of prose, launch several Agent 19s in the same fan-out, each
 with its own share: a deleted file grouped with the files its content moved to, the removed lines
-of a few edited files, or the removed comments of one code area. Name each share's files and the
-destination files in its prompt. Shares beyond the harness's limit on concurrent subagents wait and
+of a few edited files, or the removed comments of one code area. Its share line names those
+files and the destination files. Shares beyond the harness's limit on concurrent subagents wait and
 are resent as Step 3 describes.
 
-```
-Question: For each statement the change removes, is it true at the head, needed by a reader to act correctly, and stated nowhere else at the head, including in the code?
-
-**Answer statement by statement first, then report every issue you would act on, most severe first, one or two lines each. List the removals you judged safe as the instructions say. If the change removes no prose, say so in one sentence and stop.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/documentation.md`, in particular the Musts "Comments and documents describe the present", "A rule is stated without the incident that produced it" and "History survives only as a forward-facing instruction". They describe removals that are correct.
-2. Run the diff command from Context with `-M`, so a moved file reads as a rename. List every removed statement: a sentence, list item, table row or comment. Drop each one whose content reappears at the head, found by searching the head for its distinctive terms rather than its exact words. When a file's content moved into another, compare the two row by row and section by section, never file by file: a move that carries most of a file can still drop one row.
-3. Sort each remaining statement into one of two kinds:
-   - **Safe:** history or narration of how the code got here; a restatement of what the code at the head shows through its names, types or tests; a duplicate of text at the head (cite where); a description of a past state; or a claim false at the head (cite the evidence).
-   - **Lost:** true at the head, read in the code; something a reader needs to act correctly, such as a reason, a constraint, a warning, a procedure, a symptom to diagnose by, or a guard someone might otherwise remove; and stated nowhere at the head.
-4. For each lost statement, name where it belongs at the head: a doc, a decision record, a comment beside the code it explains, an invariant, or a ticket when it describes work still to do.
-5. Never report a safe removal as a finding, and never recommend restoring narration or a restatement of the code.
-
-For each issue: removed text (file:line at the base) | why a reader needs it | where it belongs at the head. Then each safe removal in one line with its kind, or, when there are more than 30, a count per kind with three examples each.
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/removed-knowledge.md`
 
 ---
 
@@ -1215,27 +707,7 @@ and pasted output can come from another script, another run or another version o
 asks whether the code matches the stated intent, and Agent 18 checks prose the diff changes. This
 agent runs the PR.
 
-```
-Question: Run the PR's own verification steps as written, then run what `prove-it-works` would if you had written the PR, base against head included. Which steps fail or show something other than the description says, which pasted output could not have come from the steps beside it, which claims does a run contradict or leave unshown, and what behaviour changes that no claim mentions?
-
-**Report every issue you would act on, most severe first, one or two lines each. List anything you considered and rejected in one line each.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/skills/prove-it-works/SKILL.md` and take its "Who the proof is for" as your stance: you are the reviewer who doubts the change.
-2. Run only what the rule you were given on running a PR's code allows. When it allows nothing, report which steps you would have run and why you did not.
-3. Run the PR's head in the review checkout, and its base in a detached worktree of your own: run `mktemp -d`, then `git worktree add --detach <that folder>/base <Base ref from Context>` as a separate command, and remove it when done. In that worktree, install what the repo's docs say.
-4. Run each verification step the description gives, exactly as written and in order, saving each one's output in your folder. Compare each result with what the step expects and with any output pasted under it. Output whose format the step could not print (other labels, other variable names, other addresses) came from somewhere else: report it.
-5. Then do what `prove-it-works` would do if you were the PR's author. Its claims are the rows of the design's Observable behaviour table, from the ticket, where there is one. Without one, list the behaviour the change adds and keeps from the ticket's Ideal state and approach and from the diff. Then run the PR's base and head side by side to find what else changes. Run each row you can as a reviewer could. This finds what the PR's own steps cannot: a behaviour no claim mentions, and a claim with no step. Where a step needs a browser, another machine or a deployed system, say which and what it would show.
-6. A step that fails because its text is wrong is a finding with the corrected step. A claim the run does not bear out is a finding with the output. A behaviour the run shows that no claim and no design row mentions is a finding: a bug to fix, or a design change for the author to record.
-
-For each issue: the step or claim as written | what you ran | what it printed, quoted from your saved output | why it does not hold | the fix. Then the steps that held, one line each with the file holding their output.
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/run-the-verification.md`
 
 ---
 
@@ -1248,33 +720,7 @@ Runs when the diff adds or changes prose, beside Agent 18. Agent 18 asks whether
 this agent asks whether it should exist. It runs as one agent over every changed file, never in
 shares, because a fact repeated in several files shows only to a reader who sees them all.
 
-```
-Question: For each comment, docstring and doc sentence the change writes, what is it for, and could a type, a name, an assertion, a test, a lint rule, a script, or the one file that already states it do that job instead?
-
-**Answer sentence by sentence first, then report every issue you would act on, most severe first, one or two lines each. List the sentences you judged worth keeping in one line each with why no check could carry them. If the change writes no prose, say so in one sentence and stop.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list: every changed file]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then from `~/.agents/standards/documentation.md` the Musts "Non-obvious code is made obvious, and a comment carries only what code cannot", "A doc or comment holds only what its source of truth cannot say" and "A doc or comment states what must hold, not how the code holds it today", and the Should "An invariant a machine could check is checked by a machine, not asserted in prose"; and `~/.agents/standards/type-design.md`. Prose is the last resort: nothing checks it, so each sentence is a claim someone keeps true by hand, and a reader reads all of it to find the part that matters.
-2. Run the diff command from Context. List every comment, docstring and doc sentence the change adds or edits, in every changed file, as `location | what it is for`.
-3. For each, find what could do its job instead:
-   - A rule the code must keep (a range, an order, a set of allowed values, a name that must match another file): a type, an assertion, a startup validation, a test, a lint rule, or a schema or policy check in CI.
-   - A warning not to change something: a test that fails when it changes.
-   - An explanation of what the code does or what a name means: a better name, a smaller function or a clearer structure, and then nothing.
-   - A fact stated elsewhere, in another changed or unchanged file, in the code or config itself, or in a tool's own documentation such as how a platform behaves in general: nothing here, or at most a pointer to the one place a reader acting on it looks first, usually the file that enforces it. Search the whole diff and the head for each fact. Copies count whether or not they agree yet.
-   - Evidence or verification output, such as what a log line shows when a step worked: the PR description.
-   - Steps a reader must run in order: a script or a task-runner target that runs them in that order.
-   - A plan, a ticket number or what a later change will do: the ticket, and the sentence says only what is true now or goes.
-4. A sentence stays only when none of these can carry it: a reason or tradeoff behind a choice, a rejected option, or a fact about a system outside the repo that a reader could not guess, with where to check it. What stays is as short as it can be, usually one line. Such a sentence stays even when a test is added beside it: a test pins what the code does, never why another option lost or what an outside system does.
-5. A fix names the mechanism, the file it goes in and what it checks or asserts, and deletes the prose. Never propose a fix that adds prose where a check could carry the point. Where the repository has no place to run a check, such as no CI, say so and propose the smallest one.
-
-For each issue: file:line | the sentence | what it is for | what carries it instead (mechanism, file, what it checks), or "shorten" with the shorter text. Then each kept sentence in one line with why no check could carry it.
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/prose-to-code.md`
 
 ---
 
@@ -1286,36 +732,7 @@ gap.
 The other agents report problems where they find them. This one names the choices behind them, from
 the change alone, so it can run beside them.
 
-```
-Question: Which choices does this change make, or build on, that let whole categories of problems exist, and what would make each whole category impossible rather than fixing each instance?
-
-**Report every choice you would act on, most severe first. List anything you considered and rejected in one line each. If the change makes and builds on no such choice, say so in one sentence and why.**
-
-Context:
-[insert synthesized intent block]
-
-Changed files:
-[insert file list]
-
-Instructions:
-1. Read `~/.agents/standards/README.md`, then from `~/.agents/standards/type-design.md` the Must headed "A decision made from several conditions is made by one pure function", and `~/.agents/standards/code-structure.md`.
-2. Run the diff command from Context, and read the unchanged code around it, as much as you need to see the choices behind it.
-3. List each choice the change makes, or adds more code or prose to, that lets a whole category of problems exist. Common causes, as examples and not a complete list:
-   - A state machine spread across booleans, `Option`s read as state, maps and early returns in several handlers, where one pure function returning an outcome type would name every case
-   - A rule copied in prose into several files, where one home and pointers, or a check, would hold it
-   - A value or permission decided by matching strings, where a type or a parser would refuse the wrong one
-   - Separate timeouts that do not add up to the one deadline the caller has
-   - A lock, an order or a rule kept by convention at each call site, where a type that can only be got by taking the lock, or one entry point, would keep it
-   - Work run in the background whose failure has nowhere to surface
-   - Two derivations of one value held together by runtime assertions
-   - A check that reports success when it could not run
-   - A convention only prose holds, where a lint rule or a test could
-4. Before saying a fix makes a category impossible, show it would: read or run enough to see it catches every problem it is credited with and does not fail on code that is fine, such as a check that would flag the tree as it stands. Where it would miss cases, say which, and call it narrower.
-5. For each choice, find the open work that changes it. Search the project's open tickets, through the skill for its tracker, such as `use-gh`, `use-jira` or `use-linear`, and the repository's open pull requests, read-only, by the choice's nouns and the files it lives in, and read each result whose title or files touch the choice, and read the ticket or PR any recorded deferral of the choice names, whatever its state. Only an item whose author belongs to the repository's owner, the user or the user's organization counts as open work that changes the choice; name any other author's item separately, marked as not counting. Say what you searched, where, and how many results came back. A search that fails, or that cannot show it returned every match, leaves other work unknown, never none.
-6. Start each command that could run long with `timeout 60`, and report within five minutes, listing what you did not get to. Without a limit this agent took up to 7.7 minutes and could finish last.
-
-For each choice: a letter | the choice and where it is made | the problems it could produce, with any instance you showed by a run or by reading | what would make the category impossible | what that would still miss | what you ran and what it showed | the open work that changes the choice, and what you searched.
-```
+**Instructions:** `~/.agents/skills/review-code/reviewers/design-causes.md`
 
 ---
 
@@ -1323,7 +740,7 @@ For each choice: a letter | the choice and where it is made | the problems it co
 
 Merge a report as soon as its file is saved, while the other agents still run. When you have nothing
 to work on, wait for the next one with Step 3's command. Your own runs follow the "Back up what you
-claim" line and the rule on running a PR's code, as every agent's do.
+claim" rule and the rule on running a PR's code in `shared-rules.md`, as every agent's do.
 
 **Keep a numbered list of findings** in `findings.txt` in the reports folder. Each finding gets its
 own line as its report lands: a number, the agent, the edit it asks for, the tier the agent gave it
@@ -1377,7 +794,9 @@ Only carry verified findings into Step 4, and the questions for claims you could
 
 ## Step 3.6: Match the findings to the design causes
 
-Start this step once the last report is in.
+Start this step once the last report is in. First read
+`~/.agents/skills/review-code/second-messages/approach.md`, which defines the Approach verdicts, and
+`~/.agents/skills/review-code/reviewers/design-causes.md`, which says how to search for open work.
 
 The review answers at three levels, each for the one below it: the approach says whether this is the
 right thing to build, the design says how the chosen option is built and which choices let whole
@@ -1471,8 +890,8 @@ agents' and Step 1a's. Read each earlier finding and open question, and give it 
 - **not checked**: nothing you did bears on it. Say so rather than adopting their claim.
 
 When the earlier point is a claim about how the code behaves, agreed, disputed and answered each
-rest on a run, as the "Back up what you claim" line in Step 3 describes, on Step 1a's path too. One
-you can't run is not checked, and says what you checked instead.
+rest on a run, as the "Back up what you claim" rule in `shared-rules.md` describes, on Step 1a's
+path too. One you can't run is not checked, and says what you checked instead.
 
 An earlier finding is a claim to verify, not a finding of yours. One you have not checked does not
 enter Findings, however confident it sounds. Note where a review describes an older commit than the
@@ -1889,8 +1308,8 @@ On any answer other than "skip":
       head:
       - re-check every finding whose evidence cites a file the script shows as changed, in the PR's
         diff or outside it. Read each such file in the moved review checkout, and run again there
-        each claim about how the code behaves, as the "Back up what you claim" line in Step 3 says.
-        Keep, correct or strike each finding, and say which;
+        each claim about how the code behaves, as the "Back up what you claim" rule in
+        `shared-rules.md` says. Keep, correct or strike each finding, and say which;
       - unless the script lists no files outside the PR's diff, launch one agent shaped like an
         added agent in Step 3, with this question: "Do the changes between the two heads, in the
         files outside the PR's diff that the script lists, break or contradict anything this PR's
