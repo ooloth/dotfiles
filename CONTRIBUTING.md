@@ -29,7 +29,7 @@ can't pass what CI's bash 3.2 fails:
 /bin/bash scripts/checks/formatting.bash      # ruff format
 uv run scripts/checks/docs.py                 # Markdown prose wraps at 100 columns; see the script
 /bin/bash scripts/checks/types.bash           # ty
-/bin/bash scripts/checks/linting.bash         # ruff check, shellcheck, zsh utils, skills
+/bin/bash scripts/checks/linting.bash         # ruff check, shellcheck, zsh utils, skills, standards
 /bin/bash scripts/checks/tests.bash           # link.bash check mode alongside one pytest run of every test
 /bin/bash scripts/checks/tests.bash <file>... # only these test files, across every core
 uv run --locked pytest [<file>...]            # the same tests, without link.bash, xdist or --exact

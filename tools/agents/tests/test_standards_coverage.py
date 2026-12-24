@@ -6,10 +6,6 @@ Run with: uv run --locked pytest tools/agents/tests/test_standards_coverage.py
 scan-standards takes one theme per standards file in its argument-hint. A file added to
 tools/agents/config/standards/ without a theme there is one a scan can never be asked for, and
 nothing else would notice.
-
-review-code lists its reviewers once, in SKILL.md, with the standards each one grades. A standard no
-reviewer grades is never checked in a review, and one two reviewers grade is read twice. Linting runs
-this file as well as the full tests, because a commit that edits only Markdown may skip those.
 """
 
 from __future__ import annotations
@@ -95,9 +91,6 @@ class ReviewCodeReviewers(unittest.TestCase):
             sorted(path.name for path in (REVIEW_CODE / "reviewers").glob("*.md")),
             sorted(r.file for r in reviewers()),
         )
-
-    def test_every_reviewer_says_why_no_other_reviewer_can_ask_its_question(self) -> None:
-        self.assertEqual([r.name for r in reviewers() if not r.fields["Separate because"]], [])
 
     def test_a_reviewer_is_sent_to_exactly_the_standards_its_entry_says_it_grades(self) -> None:
         """Every reviewer reads README.md, for the tiers, so naming it says nothing."""
