@@ -121,9 +121,9 @@ inventing one. This is the one place the block departs from Step 2's "never leav
 generic", because a guessed problem would send `review-code`'s Agent 2 checking a premise nobody
 stated.
 
-Also read `~/.agents/standards/README.md` and load the standards files most relevant to the
-change scope. These standards are passed to every subagent alongside the intent block and
-quality gate throughout the run.
+Also read `~/.agents/standards/README.md` and load the standards files most relevant to the change
+scope. These standards are passed to each round's fix subagent alongside the intent block and
+quality gate.
 
 ---
 
@@ -147,8 +147,9 @@ Invoke the `review-code` skill directly in the main conversation (via the Skill 
 tool). Skip `review-code`'s Steps 1 and 2 — scope and intent are already established in Phase 1.
 Only the intent block's Diff command, Reviewed head, Base moved and Overlapping open PRs lines
 change between rounds, refreshed as the bullets below say. Read
-`~/.agents/skills/review-code/shared-rules.md` before building or running anything, then jump
-straight to Step 3, which writes new change and problem files every round, supplying:
+`~/.agents/skills/review-code/shared-rules.md` before building or running anything and follow the
+rules `review-code`'s steps name, then jump straight to Step 3, which writes new change and problem
+files every round, supplying:
 
 - The diff command and the reviewable file list, rebuilt this round as Phase 1 says
 - The intent block from Phase 1, with the Base ref every agent's

@@ -35,7 +35,7 @@ Instructions:
    with the other, and on each head alone (`git worktree add --detach <scratch dir>/<name> <head>`).
    For the merged run, use instruction 3's worktree with its likely resolution when the merge
    conflicts; otherwise run `git worktree add --detach <scratch dir>/merged <this head>`, then
-   `git merge --no-commit <other head>` in it. Both trust rules apply: the line you were given on
+   `git merge --no-commit <other head>` in it. Both trust rules apply: the rule you were given on
    running a PR's code still covers this PR's own author, and the association covers the other PR's.
    For pytest that is `pytest -q <folder>`. Install what the repo's docs say in each worktree first.
    A folder a head no longer has, or one that holds no tests (pytest exits 4 or 5), has no run to

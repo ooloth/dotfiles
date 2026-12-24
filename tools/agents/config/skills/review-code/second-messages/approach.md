@@ -1,5 +1,7 @@
 # Approach: second message
 
+Context now means the change file this message names.
+
 Instructions, continued:
 4. Leave your saved file as it is. Run the diff command from Context to read what changed. Add the
    PR's own option to your list if it is missing, and any property Context names that binds and is

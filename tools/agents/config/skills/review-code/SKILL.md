@@ -374,7 +374,8 @@ PR scope when Step 1's `base_moved.py` exits 1, or exits 2 for a PR whose stored
 removes a test or an assertion, Agents 18 and 21 run when the diff adds or changes prose, Agent 19
 runs when the diff removes prose, and Agent 20 runs for every PR scope that reaches this step, and
 Agent 22 always runs. Together these are the standing agents. You may add more in the same fan-out
-when this particular change raises a question none of these prompts ask.
+when this particular change raises a question no file in `reviewers/` asks. Read the question at the
+top of each before adding one.
 
 The bar is a named question, not a topic. "Add a concurrency agent" is a topic. "Does the new
 retry path double-submit when the first attempt times out after the server committed?" is a
@@ -386,9 +387,9 @@ question no standing agent asks, or when a replay shows the agent whose question
 missing it when asked. Every agent rereads the diff and its context, so each one added costs every
 later review.
 
-Give an added agent a file the session writes beside the change file, in the same shape as the files
-in `reviewers/`: the claim-and-tier field Agents 3 to 11 put on each issue line when it checks
-standards files, and one question to answer. Its launch names that file in place of
+Give an added agent a file the session writes beside the change file, in the same shape as
+`reviewers/correctness.md`: the claim-and-tier field Agents 3 to 11 put on each issue line when it
+checks standards files, and one question to answer. Its launch names that file in place of
 `reviewers/<name>.md`. Record the question and why the standing agents did not cover it, because
 Step 4 reports it.
 
@@ -407,25 +408,27 @@ reads an old diff and an earlier round's reports are never merged again.
 
 - **The reports folder,** empty. Each agent saves its report there under its own file's name.
 - **The change file,** `change.md`: the intent block from Step 2, the list of changed, reviewable
-  files under `Changed files:`, and `Reports folder: <path>`.
+  files under `Changed files:`, and `Reports folder: <path>`. On a rerun Step 5 asks for, it also
+  holds the lines Step 5 says to give the agents.
 - **The problem file,** `problem.md`, for Agent 2's launch: only the intent block's Problem and Base
   ref lines, the changed files and the reports folder. Agent 2 sets its bar from these before it
   sees the change's account of itself, so neither the file nor the launch says where the change file
   is.
 
 Neither file holds anything from the earlier reviews fetched in Step 1, not even that they exist,
-except the CI dry run the intent block carries. Neither says where the approved designs are, or that
-there are any, because a reviewer that knows the design excuses what it chose.
+except the CI dry run the intent block carries. Neither names the file Step 2 saved the designs in,
+because a reviewer that knows the design excuses what it chose.
 
 **Start each agent with this sentence.** `<name>` is its file's name, and `<change file>` is the
 problem file for Agent 2 and the change file for every other agent:
 
 > In `~/.agents/skills/review-code`, read `shared-rules.md` and `reviewers/<name>.md`, then read
-> `<change file>`, each in full, and follow them. If you can't read one in full, only reply
+> `<change file>`, each in full, and follow the first two. If you can't read one in full, only reply
 > `COULD NOT READ: <path>`.
 
-Add nothing else but the lines below that apply, because each agent starts only once its call is
-written, so every extra word delays all the agents after it:
+The shared rules already hold what the global `CLAUDE.md` asks every subagent to be told. Each agent
+starts only once its call is written, so every extra word delays all the agents after it. Add
+nothing but the lines below that apply:
 
 - **A share,** for an agent run in shares: `Your share: <files or PRs>. Save your report as
   <name>-<n>.md.`
@@ -437,7 +440,7 @@ when it was asked for a first part. Agent 1's `<file>` is the one Step 2 saved t
 Agent 2's is the change file:
 
 > Read `~/.agents/skills/review-code/second-messages/<name>.md` and `<file>`, each in full, and
-> follow them. If you can't read one in full, only reply `COULD NOT READ: <path>`.
+> follow the first. If you can't read one in full, only reply `COULD NOT READ: <path>`.
 
 Send a single message containing all Agent tool calls simultaneously, with Agent 22's call first,
 because Step 3.6 needs its list, and then Agent 20's when it runs: it runs the change, so it
@@ -680,16 +683,16 @@ the prose should exist at all; this agent asks whether what the prose says is tr
 **Model:** Opus, because its usual answer is that nothing was lost, and what a deletion takes leaves
 no trace at the head for anyone to notice.
 
-Runs when the diff removes prose: Markdown lines, comments or docstrings. Text that reappears at
-the head, moved or reworded, is not removed. Most removed prose should go: history, narration and
+Runs when the diff removes prose: Markdown lines, comments or docstrings. Text that reappears at the
+head, moved or reworded, is not removed. Most removed prose should go: history, narration and
 restatements of what the code says are what the documentation standard asks a change to delete. So
 this agent's bar is not whether the removed text was true but whether a reader needs it and can no
 longer find it. Agent 17 asks this of test assertions; this agent asks it of prose. When the diff
 removes more than about 1,500 lines of prose, launch several Agent 19s in the same fan-out, each
-with its own share: a deleted file grouped with the files its content moved to, the removed lines
-of a few edited files, or the removed comments of one code area. Its share line names those
-files and the destination files. Shares beyond the harness's limit on concurrent subagents wait and
-are resent as Step 3 describes.
+with its own share: a deleted file grouped with the files its content moved to, the removed lines of
+a few edited files, or the removed comments of one code area. Its share line names those files, then
+`moved to` and the destination files. Shares beyond the harness's limit on concurrent subagents wait
+and are resent as Step 3 describes.
 
 **Instructions:** `~/.agents/skills/review-code/reviewers/removed-knowledge.md`
 
