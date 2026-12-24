@@ -176,14 +176,14 @@ do these changes address? If unclear, note "intent unclear" — do not invent on
 
 Each comment is validated once in a run, and the run's own fixes are never a reason to validate it
 again. Keep a **decided list** of every comment that has a verdict: auto-fixed, escalated, dismissed
-or acknowledged. A decided comment keeps its verdict and its drafted reply for the rest of the run,
-unless Phase 4's check reopens it.
+or acknowledged. A decided comment is not validated again unless Phase 4's check reopens it.
 
 Each time the code is about to change, by this run's fixes or by someone else's commits coming in,
 first note the commit `git stash create` prints in the working root, or `HEAD` when it prints
-nothing. That is the **code before the change**, with any uncommitted work in it, and Step C
-compares failed checks with it. When commits come in and fixes follow before the quality gate has
-run, it is the code from before the commits.
+nothing. That is the **code before the change**, and Step C compares failed checks with it. The
+commit holds uncommitted changes to tracked files but no untracked files, so note those too, from
+`git ls-files --others --exclude-standard`. When commits come in and fixes follow before the quality
+gate has run, it is the code from before the commits.
 
 One pass is Steps A to C, once each. The first pass starts here, and Phase 4 starts another when the
 PR moved before posting. Before each pass, emit:
@@ -333,9 +333,10 @@ output that shows it, and never call it fixed. Don't try the fix again: the opti
 be done next. A fix that made the gate fail stays in the working tree, and its question says so.
 
 **When the gate fails, find out what caused it.** Run the failing checks again on the code before
-the change, in a detached worktree made in a folder from `mktemp -d` and removed when done,
-prepared as the project needs, such as with its dependencies installed. Compare the failures one by
-one, not check by check, since a check that failed before can fail for a new reason too.
+the change, in a detached worktree made in a folder from `mktemp -d` and removed when done, prepared
+as the project needs, such as with its dependencies installed. Copy in any untracked file noted then
+that the checks need. Compare the failures one by one, not check by check, since a check that failed
+before can fail for a new reason too.
 
 - **The same failure is there:** it was already failing. Say so in one line under Working tree, and
   ask nothing about it.
@@ -428,7 +429,7 @@ These replies go out as the PR author to their teammates. Write as a colleague w
 # review-pr-comments-converge report
 
 **PR:** [number] — [title]
-**Outcome:** [Clean | Questions open]
+**Outcome:** [Clean | Escalations open]
 
 ---
 
