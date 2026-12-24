@@ -17,7 +17,10 @@ Instructions:
    against are derived from what the system does" and "Every property belongs to one of three
    categories". Use these standards as your evaluation criteria.
 2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/,
-   style guides) — CLAUDE.md is already loaded. Use them to inform your review.
+   style guides) — CLAUDE.md is already loaded. Use them to inform your review. Until your
+   second message, read the project's files only at the Base ref, from the folder the Repository
+   line names, with `git -C <Repository> show <Base ref>:<path>` and
+   `git -C <Repository> grep <pattern> <Base ref>`.
 3. Check the Problem and work out what a solution needs, reading only the code and docs as they are
    at the Base ref. Read no later commit, ticket or PR yet:
    - The Problem line is the author's framing. Read the code and docs it describes, at the Base ref,

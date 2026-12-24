@@ -345,6 +345,9 @@ Overlapping open PRs: [each PR from Step 1's list with its number, title, author
   association, base and the files or folders it shares with this one, folder lines verbatim; "none" when the check found none; "not checked" and the reason when it
   exited 2; "skipped: the PR is <MERGED or CLOSED>, <when, and who merged it>" when Step 1 skipped
   the check for a PR that is not open; "not applicable: not a PR review" outside PR scope. An agent may run `gh pr diff <n> -R <owner>/<repo>` on any PR listed here]
+PR: [`<owner>/<repo>#<n>`, then its author's login, "the user" when it is theirs, and the author's
+  association with the repository, from `gh api repos/<owner>/<repo>/pulls/<n> -q
+  .author_association`; "not applicable: not a PR review" outside PR scope]
 Base moved: [`base_moved.py`'s output from Step 1, verbatim, on exit 0 or 1; "not checked:
   <reason from stderr>" and `mergeable` on exit 2; "skipped: the PR is <MERGED or CLOSED>, <when,
   and who merged it>" when Step 1 skipped the check for a PR that is not open; "not applicable: not a
@@ -379,13 +382,18 @@ top of each before adding one.
 
 The bar is a named question, not a topic. "Add a concurrency agent" is a topic. "Does the new
 retry path double-submit when the first attempt times out after the server committed?" is a
-question, and it earns an agent. If you cannot write the question down, do not add the agent.
+question, and it earns an agent when no standing agent already asks it. If you cannot write the
+question down, do not add the agent.
 
-Extend rather than add. A concern that a standing agent's question covers goes into that agent's
-file, the way Agent 2's slicing check is part of judging the approach. Add an agent only for a
-question no standing agent asks, or when a replay shows the agent whose question covers the concern
-missing it when asked. Every agent rereads the diff and its context, so each one added costs every
-later review.
+Add an agent only for a question no standing agent asks. A concern that a standing agent's question
+covers needs nothing more from this review, because that agent already asks it. Never edit an
+agent's file during a review: every review reads those files.
+
+A change to this skill extends an agent rather than adding one. The new concern goes into the file
+of the agent whose question covers it, the way Agent 2's slicing check is part of judging the
+approach. A new standing agent is for a question none of them asks, or for a concern a replay shows
+the covering agent missing when asked. Every agent rereads the diff and its context, so each one
+added costs every later review.
 
 Give an added agent a file the session writes beside the change file, in the same shape as
 `reviewers/correctness.md`: the claim-and-tier field Agents 3 to 11 put on each issue line when it
@@ -408,12 +416,15 @@ reads an old diff and an earlier round's reports are never merged again.
 
 - **The reports folder,** empty. Each agent saves its report there under its own file's name.
 - **The change file,** `change.md`: the intent block from Step 2, the list of changed, reviewable
-  files under `Changed files:`, and `Reports folder: <path>`. On a rerun Step 5 asks for, it also
-  holds the lines Step 5 says to give the agents.
+  files under `Changed files:`, and `Reports folder: <path>`. On a rerun Step 5 asks for, the new
+  output of `base_moved.py` and `overlapping_prs.py` replaces the block's Base moved and Overlapping
+  open PRs lines. When that rerun is for a head whose own changes differ, the lines
+  `compare_heads.py` printed go under `Change to review:`.
 - **The problem file,** `problem.md`, for Agent 2's launch: only the intent block's Problem and Base
-  ref lines, the changed files and the reports folder. Agent 2 sets its bar from these before it
-  sees the change's account of itself, so neither the file nor the launch says where the change file
-  is.
+  ref lines, the changed files, the reports folder and `Repository: <path>`, the clone the review
+  checkout was made from, never the review checkout, which holds the change. Agent 2 sets its bar
+  from these before it sees the change's account of itself, so neither the file nor the launch says
+  where the change file is.
 
 Neither file holds anything from the earlier reviews fetched in Step 1, not even that they exist,
 except the CI dry run the intent block carries. Neither names the file Step 2 saved the designs in,
@@ -430,8 +441,8 @@ The shared rules already hold what the global `CLAUDE.md` asks every subagent to
 starts only once its call is written, so every extra word delays all the agents after it. Add
 nothing but the lines below that apply:
 
-- **A share,** for an agent run in shares: `Your share: <files or PRs>. Save your report as
-  <name>-<n>.md.`
+- **A share,** for an agent run in shares, or an Agent 16 that Step 5 runs on named PRs: `Your
+  share: <files or PRs>. Save your report as <name>-<n>.md.`
 - **A first part,** for Agent 1 when Step 2 saved a design: `This is your first part: save it as
   intent-alignment-part-1.md and stop. One more question comes in the next message.`
 
@@ -476,6 +487,8 @@ Then do what each agent's state calls for:
   After a second failure, count it as not finished.
 - **It is still running 25 minutes after the first agent started:** stop it, and count it as not
   finished.
+- **Agent 1 counts as not finished, and its first part is saved:** merge the first part, which holds
+  its findings and summary. Only the comparison with the design is missing.
 
 The last report is in when every agent has a merged final report, or counts as not finished or never
 run. While a second message is still owed, start no other command that takes more than a few
@@ -915,7 +928,7 @@ were not checked.
 
 ### What this change does
 [Agent 1's summary paragraph, as corrected in Step 3.5, then where the description and the diff
-differ, or leave that line out when they agree. When Agent 1 errored or never ran, write the
+differ, or leave that line out when they agree. When Agent 1 saved no summary, write the
 paragraph from the intent block, mark every sentence `[stated]`, and say it was not checked against
 the diff.]
 
