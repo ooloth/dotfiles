@@ -1,7 +1,7 @@
 # Docs: second message
 
-Every other share is finished, or counts as not finished. Your message names the reports that were
-saved. You are the one reviewer allowed to read others' reports, and only these.
+Every other share is finished, or counts as not finished. The file your message names lists the
+reports that were saved. You are the one reviewer allowed to read others' reports, and only these.
 
 Turn them and your own into one set of fixes that can all be applied together:
 

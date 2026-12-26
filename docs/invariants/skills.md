@@ -63,6 +63,4 @@ Facts about the shared skills in `tools/agents/config/skills/`, which `~/.claude
   standard names the part in brackets in its entry. `prioritization.md` has no owner, because it
   governs rankings of work, which a diff rarely holds.
   `tools/agents/tests/test_standards_coverage.py` checks this, from `scripts/checks/linting.bash` as
-  well as the full tests. It also fails when a reviewer's file has no entry or an entry no file,
-  when an entry doesn't say why its reviewer is separate, and when a reviewer isn't sent to exactly
-  the standards its entry lists.
+  well as the full tests.

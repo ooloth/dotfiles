@@ -497,7 +497,7 @@ the covering agent missing when asked. Every agent rereads the diff and its cont
 added costs every later review.
 
 Give an added agent a file the session writes beside the change file, in the same shape as
-`reviewers/correctness.md`: the claim-and-tier field that file puts on each issue line, when it
+`reviewers/tests.md`: the claim-and-tier field that file puts on each issue line, when it
 checks standards files, and one question to answer. Its launch names that file in place of
 `reviewers/<name>.md`. Record the question and why the standing agents did not cover it, because
 Step 4 reports it.
@@ -554,7 +554,8 @@ there:
   Step 2 saved the designs in.
 - **Docs,** when it ran in shares, once every share is saved or counts as not finished. Send it to
   one share that finished. Its `<file>` is `docs-shares.md`, which you write beside the change file:
-  the path of each saved share's report, then the files of any share that did not finish.
+  the path of each saved share's report, then the files of any share that did not finish. When none
+  finished, send nothing and count Docs as not finished.
 
 > Read `~/.agents/skills/review-code/second-messages/<name>.md` and `<file>`, each in full, and
 > follow the first. If you can't read one in full, only reply `COULD NOT READ: <path>`.
@@ -598,13 +599,15 @@ Then do what each agent's state calls for:
 - **It finished with neither, or errored:** start it again once, with the same prompt and model.
   After a second failure, count it as not finished.
 - **It is still running 25 minutes after the first agent started,** or 10 minutes after its second
-  message when that is later: stop it, and count it as not finished.
+  message when that is later: stop it, and count it as not finished. A share stopped while combining
+  the Docs reports is a failed combining step instead, as above.
 - **Correctness counts as not finished, and its first part is saved:** merge the first part,
   which holds its findings and summary. Only the comparison with the design is missing.
 
 The last report is in when every agent has a merged final report, or counts as not finished or never
-run. While a second message is still owed, start no other command that takes more than a few
-seconds. Wherever Step 4 says an agent errored, that includes one counted as not finished.
+run. While Approach or Correctness is still owed its second message, start no other command that
+takes more than a few seconds. Wherever Step 4 says an agent errored, that includes one counted as
+not finished.
 
 ## Step 3.5: Merge each report as it lands
 
@@ -866,11 +869,13 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
 
 - **Findings listed:** [the list's counts, such as "41: 27 rows, 10 merged, 4 dropped", taken from
   `findings.txt` with a command just before writing. With no such file, write it before the report]
-- **Found something:** [each agent with the rows it found, such as "Correctness (rows 1, 4), Doc
-  Claims (row 2)", and last "This session (row 3)" with what it ran or read that found the row]
+- **Found something:** [each agent with the rows it found, such as "Correctness (rows 1, 4), Docs
+  (row 2)", and last "This session (row 3)" with what it ran or read that found the row]
 - **Found nothing:** [each agent that finished and has no row credited to it]
 - **Did not finish:** [each agent that errored or never ran, and why. An agent run in shares is
   here when any share did not finish, naming that share, and is never under Found nothing then.]
+- **Not checked:** [each file, claim or path an agent's report says it did not get to, with the
+  agent's name]
 - **Models:** [the model and why, only for an agent you added or one that ran on a model other than
   the one Step 3's list names]
 - **Not applicable:** [each agent in Step 3's list not launched because its **Runs** line does not

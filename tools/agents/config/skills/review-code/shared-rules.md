@@ -59,7 +59,7 @@ Save your whole report as your last act, in the reports folder the change file n
 reviewer file's name>.md` unless your instructions or your message give another name. Make `END OF
 REPORT` its last line, and reply with only its path. The session asks for this file, so save it even
 if you were told not to write report files. Read nothing else in that folder, unless a second
-message names a report there for you to read.
+message sends you to reports there.
 
 ## Provenance
 
