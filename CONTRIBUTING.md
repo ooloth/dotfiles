@@ -28,7 +28,7 @@ run one on its own, run its command below, as `check` does:
 /bin/bash scripts/checks/formatting.bash      # ruff format
 uv run scripts/checks/docs.py                 # Markdown prose wraps at 100 columns; see the script
 /bin/bash scripts/checks/types.bash           # ty
-/bin/bash scripts/checks/linting.bash         # ruff check, shellcheck, zsh utils, skills
+/bin/bash scripts/checks/linting.bash         # every linter; the script's header lists them
 /bin/bash scripts/checks/tests.bash           # link.bash check mode alongside one pytest run of every test
 /bin/bash scripts/checks/tests.bash <file>... # only these test files, across every core
 uv run --locked pytest [<file>...]            # the same tests, without link.bash, xdist or --exact

@@ -1,4 +1,4 @@
-"""Tests that every standards file can be reached by the skill that scans for it.
+"""Tests that the standards files match the themes a scan accepts and the reviewers that grade them.
 
 Run with: uv run --locked pytest tools/agents/tests/test_standards_coverage.py
 
@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import re
 import unittest
+from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 
 CONFIG = Path(__file__).resolve().parent.parent / "config"
@@ -33,3 +35,176 @@ class ScanStandardsThemes(unittest.TestCase):
     def test_every_theme_scan_standards_accepts_has_a_standards_file(self) -> None:
         files = {path.stem for path in STANDARDS.glob("*.md")}
         self.assertEqual(sorted(argument_hint_themes() - files), [])
+
+
+REVIEW_CODE = CONFIG / "skills" / "review-code"
+REVIEWER_LIST = "the list under 'The reviewers' in review-code's SKILL.md"
+FIELDS = ("Runs", "Grades", "Separate because")
+# docs/invariants/skills.md says why.
+GRADED_BY_NO_REVIEWER = {"prioritization.md"}
+MOST_REVIEWERS = 15
+CLAIM = r'"[^"]+"'
+GRADE = rf"`([\w-]+\.md)`(?: \(({CLAIM}(?:, {CLAIM})*)\))?"
+
+
+@dataclass(frozen=True)
+class Grade:
+    """A standard a reviewer grades: the claims named, or the whole file when none are."""
+
+    standard: str
+    claims: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Reviewer:
+    name: str
+    file: str
+    grades: tuple[Grade, ...]
+
+    @property
+    def text(self) -> str:
+        return on_one_line((REVIEW_CODE / "reviewers" / self.file).read_text())
+
+
+def on_one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
+def section(start: str, end: str) -> str:
+    found = re.search(rf"{start}(.*?){end}", (REVIEW_CODE / "SKILL.md").read_text(), re.M | re.S)
+    assert found, f"review-code's SKILL.md has nothing between {start!r} and {end!r}"
+    return found[1]
+
+
+def reviewers() -> list[Reviewer]:
+    entries = re.split(r"^- ", section(r"^### The reviewers$", r"^##"), flags=re.M)[1:]
+    assert entries, f"{REVIEWER_LIST} is empty"
+    parsed = [parse_reviewer(entry) for entry in entries]
+    problems = [problem for problem in parsed if isinstance(problem, str)]
+    assert not problems, "\n".join(problems)
+    return [entry for entry in parsed if isinstance(entry, Reviewer)]
+
+
+def parse_reviewer(entry: str) -> Reviewer | str:
+    """The entry's reviewer, or what is wrong with the entry."""
+    head, *lines = re.split(r"\n  - ", entry.strip())
+    title = re.fullmatch(r"\*\*(.+)\*\* \(`([\w-]+\.md)`, (?:Opus|Sonnet)\)", head)
+    if not title:
+        return f"an entry starts with its reviewer's name, file and model, not {head!r}"
+    fields = [(name, on_one_line(text)) for name, _, text in (x.partition(":") for x in lines)]
+    if tuple(name for name, _ in fields) != FIELDS or not all(text for _, text in fields):
+        return f"{title[1]} has the fields {fields}, not one filled-in line for each of {FIELDS}"
+    grades = parse_grades(dict(fields)["Grades"])
+    if grades is None:
+        return f"{title[1]}'s Grades line is neither 'no standard' nor standards with quoted claims"
+    return Reviewer(title[1], title[2], grades)
+
+
+def parse_grades(line: str) -> tuple[Grade, ...] | None:
+    if line == "no standard":
+        return ()
+    if not re.fullmatch(rf"{GRADE}(?:, {GRADE})*", line):
+        return None
+    return tuple(
+        Grade(standard, tuple(re.findall(r'"([^"]+)"', claims)))
+        for standard, claims in re.findall(GRADE, line)
+    )
+
+
+def owns(reviewer: Reviewer, standard: str) -> bool:
+    return any(grade.standard == standard and not grade.claims for grade in reviewer.grades)
+
+
+def claims_in(standard: str) -> set[str]:
+    """The bold sentences that open each claim, without the closing full stop."""
+    leads = re.findall(r"^\*\*(.+?)\*\*", (STANDARDS / standard).read_text(), re.M | re.S)
+    return {on_one_line(lead).rstrip(".") for lead in leads}
+
+
+class ReviewCodeReviewers(unittest.TestCase):
+    def test_every_standard_is_graded_whole_by_exactly_one_reviewer(self) -> None:
+        standards = {path.name for path in STANDARDS.glob("*.md")} - GRADED_BY_NO_REVIEWER
+        owners = {
+            standard: [reviewer.file for reviewer in reviewers() if owns(reviewer, standard)]
+            for standard in standards
+        }
+        self.assertEqual(
+            {standard: files for standard, files in owners.items() if len(files) != 1},
+            {},
+            f"give each standard one reviewer that grades it whole, in {REVIEWER_LIST}",
+        )
+
+    def test_a_claim_the_list_moves_opens_a_claim_in_its_standard_and_moves_once(self) -> None:
+        moved = Counter(
+            (grade.standard, claim)
+            for reviewer in reviewers()
+            for grade in reviewer.grades
+            for claim in grade.claims
+        )
+        for (standard, claim), times in moved.items():
+            with self.subTest(standard=standard, claim=claim):
+                self.assertIn(
+                    claim, claims_in(standard), "no claim's bold sentence is exactly this"
+                )
+                self.assertEqual(times, 1, "given to more than one reviewer")
+
+    def test_a_reviewer_quotes_exactly_the_claims_the_list_moves_to_it_or_from_it(self) -> None:
+        """A partial grader quotes the claims it grades, and an owner those it leaves out. A quoted
+        claim the list does not move is one nobody grades, or two reviewers do."""
+        everyone = reviewers()
+        for reviewer in everyone:
+            quoted = set(re.findall(r'"([^"]+)"', reviewer.text))
+            for grade in reviewer.grades:
+                moved_away = {
+                    claim
+                    for other in everyone
+                    for theirs in other.grades
+                    if other != reviewer and theirs.standard == grade.standard
+                    for claim in theirs.claims
+                }
+                expected = set(grade.claims) or moved_away
+                with self.subTest(reviewer=reviewer.name, standard=grade.standard):
+                    self.assertEqual(quoted & claims_in(grade.standard), expected)
+
+    def test_an_owner_is_told_to_leave_the_claims_it_quotes(self) -> None:
+        everyone = reviewers()
+        for reviewer in everyone:
+            left = " ".join(re.findall(r'Leave (?:these claims )?(?:to |")[^.]*\.', reviewer.text))
+            for grade in reviewer.grades:
+                for claim in set(re.findall(r'"([^"]+)"', reviewer.text)) & claims_in(
+                    grade.standard
+                ):
+                    if not grade.claims:
+                        with self.subTest(reviewer=reviewer.name, claim=claim):
+                            self.assertIn(f'"{claim}"', left)
+
+    def test_every_reviewer_file_is_listed_and_every_listed_file_exists(self) -> None:
+        self.assertEqual(
+            sorted(path.name for path in (REVIEW_CODE / "reviewers").glob("*.md")),
+            sorted(reviewer.file for reviewer in reviewers()),
+        )
+
+    def test_a_reviewer_is_sent_to_exactly_the_standards_its_entry_says_it_grades(self) -> None:
+        """Every reviewer that grades a standard reads README.md, for the tiers, so that one says
+        nothing."""
+        for reviewer in reviewers():
+            sent_to = set(re.findall(r"standards/([\w-]+\.md)", reviewer.text)) - {"README.md"}
+            with self.subTest(reviewer=reviewer.name):
+                self.assertEqual(
+                    sorted(sent_to),
+                    sorted({grade.standard for grade in reviewer.grades} - {"README.md"}),
+                )
+
+    def test_adding_a_reviewer_takes_a_deliberate_edit_here(self) -> None:
+        self.assertLessEqual(
+            len(reviewers()), MOST_REVIEWERS, "docs/invariants/skills.md says when to add one"
+        )
+
+    def test_every_second_message_is_for_a_reviewer_that_gets_one(self) -> None:
+        text = section(r"reviewers can get a second message\.\*\*", r"^> Read")
+        named = set(re.findall(r"^- \*\*(.+?),\*\*", text, re.M))
+        files = {reviewer.name: reviewer.file for reviewer in reviewers()}
+        self.assertEqual(
+            sorted(path.name for path in (REVIEW_CODE / "second-messages").glob("*.md")),
+            sorted(files.get(name, f"no reviewer named {name}") for name in named),
+        )

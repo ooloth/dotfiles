@@ -42,12 +42,15 @@ abstraction, that solution is used rather than reimplemented.
 
 **Implementation is complete and finished.**
 Every stated outcome exists in the code. There are no half-implemented paths, silently missing
-behaviors, known hacks, or deferred cleanup. A rule the change introduces holds everywhere its
-meaning reaches, including places the change did not touch, such as generated messages or
-configuration kept elsewhere. Those places include every use of the thing the rule constrains, such
-as its name or its key, not only places that mention the rule. Incomplete work and shortcuts don't
+behaviors, known hacks, or deferred cleanup. Incomplete work and shortcuts don't
 ship as permanent fixtures — they compound and they're easiest to address while the context is still
 loaded.
+
+**A rule a change introduces holds everywhere its meaning reaches.**
+That includes places the change did not touch, such as generated messages or configuration kept
+elsewhere, and every use of the thing the rule constrains, such as its name or its key, not only
+places that mention the rule. The place most likely to break the rule is one that does not mention
+it, so nothing there shows that it had to change.
 
 **Runtime invariants and violable contracts are asserted, not only tested.**
 Conditions that must always hold — such as a precondition on an input or a constraint on internal

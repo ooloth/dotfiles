@@ -519,10 +519,11 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      each fresh review finds something and so never ends the rounds by itself. Such a session still
      makes step 11's offer and runs `wrap-up-session` in its last message. A rework along a review's
      `rethink` verdict is the exception: it replaces the approach the review judged rather than
-     answering its findings, so it is a new change and gets its own review round. So is a redesign I
-     choose for a cause a review calls **redesign in this change**: it replaces the structure the
-     review's findings came from rather than answering them one by one. Each such round starts only
-     on my choice, so I bound the chain of rounds.
+     answering its findings, so the review session has it reviewed by blind subagents, as
+     `review-code` says, and starts no new session. So is a redesign I choose for a cause a review
+     calls **redesign in this change**: it replaces the structure the review's findings came from
+     rather than answering them one by one. Each such round starts only on my choice, so I bound the
+     chain of rounds.
 10. Repeat for the remaining changes
 11. Before closing, ask: did this work establish an invariant that must always hold, or a reusable
     standard for approaching this kind of problem? If not, say nothing. If so, offer to record it in
@@ -630,12 +631,12 @@ fixes on the branch. Then it starts an independent review of the branch's commit
 the building session's worktree, which the building session has left. It shows me its findings and,
 once I give the signal, merges: from a worktree of a freshly fetched `origin/<default>` in a `mktemp
 -d` folder, run `git merge --no-ff <branch>`, push with `git push origin HEAD:<default>`, then
-remove that worktree and fast-forward the main checkout with
-`git -C <main checkout> pull --ff-only`. The merge does not go through `/commit`, and `--no-ff`
-makes it a commit even when the default branch has not moved. Never rebase the branch onto the
-default branch to land it, for the reason Shell gives. When I answer the findings by choosing a
-rework, along a `rethink` verdict or a redesign, the review session stops without merging, and the
-rework's own review is the one that merges.
+remove that worktree and fast-forward the main checkout with `git -C <main checkout> pull
+--ff-only`. The merge does not go through `/commit`, and `--no-ff` makes it a commit even when the
+default branch has not moved. Never rebase the branch onto the default branch to land it, for the
+reason Shell gives. When I answer a review's findings by choosing a redesign or a rework, the review
+session makes it, has it checked by blind subagents and merges it on my signal, as `review-code`
+says.
 
 ## Working Through to a Draft PR
 

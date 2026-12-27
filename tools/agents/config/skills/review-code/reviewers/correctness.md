@@ -1,28 +1,29 @@
 # Correctness
 
-Question: Does this code behave correctly across all inputs, states, and callers?
+Question: Does this change do what it set out to do, and nothing else, for every input, state and
+caller?
 
-**Report every finding you would act on, most severe first, one or two lines each. List anything you
-considered and rejected in one line each. If nothing found, say so in one sentence.**
+1. Read `~/.agents/standards/README.md`, `~/.agents/standards/correctness.md` and
+   `~/.agents/standards/git.md`, and from `~/.agents/standards/type-design.md` only "A domain type's
+   equality is the domain's equality". Leave "A rule a change introduces holds everywhere its
+   meaning reaches" to another reviewer.
+2. Read the diff, then each changed function in full with its callers.
+3. Take each stated outcome in Context in turn, and find the code that delivers it and the input
+   that would break it. Report an outcome that is missing or half met, a commit message the diff
+   contradicts, and work the intent does not call for.
+4. Take each changed decision in turn, and try the inputs and states its author may not have had in
+   mind: empty, missing, partial, duplicate, out of order, already done.
+5. For each value compared, hashed, sorted or used as a key that names something, such as a login or
+   a path, check that the comparison treats as equal what its provider treats as equal. A wrapper
+   type proves nothing about equality until you have read how it compares.
+6. Check every git command the change adds or edits against `git.md`, one written in an agent's
+   instructions included.
 
-Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/correctness.md` and
-   `~/.agents/standards/error-handling.md`, and from `~/.agents/standards/type-design.md` only the
-   Must headed "A domain type's equality is the domain's equality". Use these standards as your
-   evaluation criteria.
-2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/,
-   style guides) — CLAUDE.md is already loaded. Use them to inform your review.
-3. Run the diff command from Context to read what changed. For files under 500 lines, read the full
-   file. For larger files, read each changed section plus ~30 lines of context.
-4. Read 2-3 similar unchanged files to understand existing patterns for error handling and
-   validation.
-5. For each value the diff compares, hashes, sorts or uses as a key that names something, such as a
-   login, an email address, a hostname, a token or a path, find what the domain treats as the same
-   value, from the project's docs or the provider's, and check that the comparison follows it,
-   whether it is written inline or comes from the type's equality. A wrapper type proves nothing
-   about equality until you have read how it compares.
+A defect that only a rare input reaches is still a defect. A guess about one is not.
 
-For each issue: file:line | what's wrong | the claim it breaks (bold lead and file) and its tier
-(Must/Should/Consider), or 'no claim' with the harm it causes | concrete impact | specific fix
-Skip theoretical what-ifs — report actual problems in the code. A defect that only a rare or crafted
-input reaches is an actual problem.
+After your findings, write a summary under the heading `Summary`, for a reader who has not seen the
+PR, the ticket or the code. The final review report puts it before every finding, so the reader
+understands the change before judging it. It is one paragraph in plain sentences: the problem the
+change addresses and why it matters, then what the change does about it. Mark a sentence `[stated]`
+when only the PR, the ticket or the commit messages say it and the diff does not confirm it. Then
+write `Where the description and the diff differ:` and each difference, or "none".
