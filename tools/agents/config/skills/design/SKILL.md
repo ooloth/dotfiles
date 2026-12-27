@@ -23,12 +23,13 @@ Read-only exploration is allowed.
    ambiguous.
 2. Load `~/.agents/standards/type-design.md`, `~/.agents/standards/correctness.md`,
    `~/.agents/standards/testing.md` and `~/.agents/standards/decision-making.md`. The last applies
-   because Phase 2 chooses between options. When the slice adds a path, a store or a dependency,
-   also load `~/.agents/standards/performance.md` for its Musts on what a design records about
-   cost, on network hops and on complexity. When the slice sets out to move a measurable outcome,
-   also load `~/.agents/standards/deployment.md` for its Shoulds on measured changes. Also load any
-   language-specific reference file that applies to this codebase
-   (`~/.agents/standards/rust.md`, `~/.agents/standards/python.md`, etc.).
+   because Phase 2 chooses between options. When the slice adds a path, a store or a dependency, or
+   changes a path someone waits on or whose data can grow, also load
+   `~/.agents/standards/performance.md` for its Musts on what a design records about cost, on
+   network hops and on complexity, and for its Should on the least a changed path could cost. When
+   the slice sets out to move a measurable outcome, also load `~/.agents/standards/deployment.md`
+   for its Shoulds on measured changes. Also load any language-specific reference file that applies
+   to this codebase (`~/.agents/standards/rust.md`, `~/.agents/standards/python.md`, etc.).
 3. Explore the codebase to understand:
    - Existing domain types and naming conventions
    - Existing testing patterns and what paradigms are already in use
@@ -408,7 +409,9 @@ sees how the change fits together to solve the problem:
 1. `# Design`, then one paragraph saying how the pieces of the change work together, and what is
    carried by structure, by runtime checks and by tests. When the slice adds a path or a store, the
    paragraph ends with what each will cost, as `performance.md`'s Must "A design records what each
-   path and store it adds will cost" asks.
+   path and store it adds will cost" asks. When the slice changes a path someone waits on or whose
+   data can grow, the paragraph also gives each reason `performance.md`'s Should on a changed path
+   asks for.
 2. In the terminal only, `## What the design must deliver 🎯`: the approach's property table (`P1`,
    `P2`, …), plus a row for each property Phase 2 derived, numbered after the approach's. On the
    ticket, the approach comment above already holds the approach's rows. Every property the design
@@ -488,12 +491,11 @@ until the user gives explicit approval.
 
 When the work is on a ticket (GitHub Issue, Linear, Jira, etc.), the comment is the design above
 without the approach's rows of the property table, what the review changed, the open decisions and
-the approval request. An
-open decision settled during design goes in the section it affects, with its reason. Offer to post
-it, then post it once the user approves. If answers to the open decisions change the text, show the
-changed text and offer to post that instead. When the work is not on a ticket, no comment is
-written, and the Expected effect subsection and the opening paragraph's cost estimate go in the PR's
-description, or in the commit message where the repo lands work by merge. On a
-ticket or off one, a settled decision that something else will be built on also goes through the
-project's decision process, as the global `CLAUDE.md` says.
-Then proceed with the first slice.
+the approval request. An open decision settled during design goes in the section it affects, with
+its reason. Offer to post it, then post it once the user approves. If answers to the open decisions
+change the text, show the changed text and offer to post that instead. When the work is not on a
+ticket, no comment is written, and the Expected effect subsection and the opening paragraph's cost
+estimate and reasons go in the PR's description, or in the commit message where the repo lands work
+by merge. On a ticket or off one, a settled decision that something else will be built on also goes
+through the project's decision process, as the global `CLAUDE.md` says. Then proceed with the first
+slice.

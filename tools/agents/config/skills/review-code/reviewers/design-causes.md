@@ -8,9 +8,9 @@ in one line each. If the change makes and builds on no such choice, say so in on
 why.**
 
 Instructions:
-1. Read `~/.agents/standards/README.md`, then from `~/.agents/standards/type-design.md` the Must
-   headed "A decision made from several conditions is made by one pure function", and
-   `~/.agents/standards/code-structure.md`.
+1. Read `~/.agents/standards/README.md`, then from `~/.agents/standards/type-design.md` only
+   "A decision made from several conditions is made by one pure function, from a snapshot of those
+   conditions to an outcome type that names every case".
 2. Run the diff command from Context, and read the unchanged code around it, as much as you need to
    see the choices behind it.
 3. List each choice the change makes, or adds more code or prose to, that lets a whole category of
@@ -36,13 +36,11 @@ Instructions:
    the skill for its tracker, such as `use-gh`, `use-jira` or `use-linear`, and the repository's
    open pull requests, read-only, by the choice's nouns and the files it lives in, and read each
    result whose title or files touch the choice, and read the ticket or PR any recorded deferral of
-   the choice names, whatever its state. Only an item whose author belongs to the repository's
-   owner, the user or the user's organization counts as open work that changes the choice; name any
-   other author's item separately, marked as not counting. Say what you searched, where, and how
+   the choice names, whatever its state.  Say what you searched, where, and how
    many results came back. A search that fails, or that cannot show it returned every match, leaves
    other work unknown, never none.
 6. Start each command that could run long with `timeout 60`, and report within five minutes, listing
-   what you did not get to. Without a limit this agent took up to 7.7 minutes and could finish last.
+   what you did not get to. The session needs your list before it can group the findings.
 
 For each choice: a letter | the choice and where it is made | the problems it could produce, with
 any instance you showed by a run or by reading | what would make the category impossible | what that

@@ -3,23 +3,17 @@
 Question: Does the stated problem name the real need, is this approach right for it, is it the
 simplest correct solution, and would delivering it as several smaller changes have paid for itself?
 
-**Report every finding you would act on, most severe first, one or two lines each. List anything you
-considered and rejected in one line each. If nothing found, say so in one sentence. End with the
-approach section described below.**
+Your second message says how the final report ends.
 
 Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/code-readability.md` and
-   `~/.agents/standards/code-structure.md`, from `~/.agents/standards/deployment.md` only the two
-   Shoulds headed "A large change ships as thin vertical slices" and "A change couples independent
-   designs only when separating them would gain nothing", and from
-   `~/.agents/standards/decision-making.md` only the three Musts whose headings start "Every step
-   between a decision and the problem it serves is named", "The properties a decision is scored
-   against are derived from what the system does" and "Every property belongs to one of three
-   categories". Use these standards as your evaluation criteria.
-2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/,
-   style guides) — CLAUDE.md is already loaded. Use them to inform your review. Until your
-   second message, read the project's files only at the Base ref, from the folder the Repository
-   line names, with `git -C <Repository> show <Base ref>:<path>` and
+1. Read `~/.agents/standards/README.md` and `~/.agents/standards/decision-making.md` in full, from
+   `~/.agents/standards/code-readability.md` only "Abstractions earn their place" and "Complexity
+   matches the problem", and from `~/.agents/standards/deployment.md` only "A large change ships as
+   thin vertical slices, each verified end to end before the next builds on it" and "A change
+   couples independent designs only when separating them would gain nothing". Use these claims as
+   your evaluation criteria.
+2. Until your second message, read the project's files, its docs included, only at the Base ref,
+   from the folder the Repository line names, with `git -C <Repository> show <Base ref>:<path>` and
    `git -C <Repository> grep <pattern> <Base ref>`.
 3. Check the Problem and work out what a solution needs, reading only the code and docs as they are
    at the Base ref. Read no later commit, ticket or PR yet:
