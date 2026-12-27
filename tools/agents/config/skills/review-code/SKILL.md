@@ -377,10 +377,12 @@ except that Step 5 says when Base Moves and Overlapping PR Merge run again on th
 these are the standing agents.
 
 **Read the file index in `~/.agents/standards/README.md` before choosing.** A change is **in scope**
-for a reviewer when the index entry of any standard it grades whole covers part of the change. A
-**Runs** line says whether that is enough to start it and what else is. A **prose-only** change is
-one whose every reviewable file is Markdown. An **instruction file** is any file the list under
-"These stop the loop" in the global `CLAUDE.md` names, and any other prompt that starts an agent.
+for a reviewer when the index entry of any standard it grades whole covers part of the change. The
+part of an entry that covers only claims the reviewer leaves out does not count, such as how a
+change is divided into PRs for Reliability. A **Runs** line says whether that is enough to start it
+and what else is. A **prose-only** change is one whose every reviewable file is Markdown. An
+**instruction file** is any file the list under "These stop the loop" in the global `CLAUDE.md`
+names, and any other prompt that starts an agent.
 
 A standard is graded whole by one reviewer. Brackets hold the claims of another reviewer's standard
 that a reviewer grades in its place, and the reviewer that grades the rest leaves those claims out.
@@ -411,7 +413,8 @@ is unmeasured (ooloth/dotfiles#256).
   - Runs: always
   - Grades: `correctness.md` ("A rule a change introduces holds everywhere its meaning reaches"),
     `config.md` ("Every combination of switches the system accepts is one every consumer of those
-    switches handles")
+    switches handles"), `documentation.md` ("A change updates every doc that describes what it
+    changes")
   - Separate because: only it searches the whole repository, and others that use it, for everything
     that relies on what changed
 - **Design Causes** (`design-causes.md`, Opus)
@@ -438,7 +441,7 @@ is unmeasured (ooloth/dotfiles#256).
   - Grades: `testing.md`
   - Separate because: only it breaks the code to see whether a test notices
 - **Code** (`code.md`, Sonnet)
-  - Runs: when the change is in scope, unless it is prose-only
+  - Runs: when the change is in scope, unless it is prose-only and moves or renames no file
   - Grades: `code-structure.md`, `code-readability.md`, `type-design.md`, `api-design.md`,
     `bash.md`, `css.md`, `python.md`, `rust.md`, `terraform.md`, `typescript.md`
   - Separate because: only it judges the code for whoever maintains it next, whatever it does now
@@ -449,6 +452,7 @@ is unmeasured (ooloth/dotfiles#256).
 - **Docs** (`docs.md`, Opus)
   - Runs: when any prose is added, changed or removed: Markdown, a comment, a docstring, help text
     or a message. Also when an interface, command or setting that a person or another system uses is
+    added, changed or removed
   - Grades: `documentation.md`, `developer-experience.md`
   - Separate because: one owner of all the prose is what makes its fixes agree
 - **Agent Instructions** (`agent-instructions.md`, Opus)
@@ -595,17 +599,17 @@ Then do what each agent's state calls for:
   `COULD NOT READ`, check the path it names and correct it. An agent a retry recovers counts as
   finished.
 
-| How it failed                        | First message | Second message   | Combining the Docs shares |
-| ------------------------------------ | ------------- | ---------------- | ------------------------- |
-| Replied `COULD NOT READ`             | Start again   | Resend, to it    | Resend, to another share  |
-| Errored, or ended without a report   | Start again   | Resend, to it    | Resend, to another share  |
-| Failed that step a second time       | Not finished  | Not finished     | Merge the shares as saved |
-| Reached its time limit               | Not finished  | Not finished     | Merge the shares as saved |
+| How it failed                      | First message | Second message | Combining the Docs shares |
+| ---------------------------------- | ------------- | -------------- | ------------------------- |
+| Replied `COULD NOT READ`           | Start again   | Resend, to it  | Resend, to another share  |
+| Errored, or ended without a report | Start again   | Resend, to it  | Resend, to another share  |
+| Failed that step a second time     | Not finished  | Not finished   | Merge the shares as saved |
+| Reached its time limit             | Not finished  | Not finished   | Merge the shares as saved |
 
 - **Start again** means a new agent with the same prompt and model. **Resend** means the same second
   message, to the same share when no other share finished.
-- **The time limit** is 25 minutes after the first agent started, or 10 minutes after the last
-  message you sent the agent when that is later. Stop an agent that reaches it.
+- **The time limit** is 25 minutes after the agent was last started, or 10 minutes after the last
+  message you sent it when that is later. Stop an agent that reaches it.
 - **Correctness not finished, with its first part saved:** merge the first part, which holds its
   findings and summary. Only the comparison with the design is missing.
 - **Docs shares merged as saved:** say under Did not finish that their fixes were not reconciled.
@@ -669,8 +673,8 @@ author is the user.
   `?` row, as the paragraph above says.
 
 **Check that the Docs shares are all accounted for.** When `docs.md` combines shares, compare the
-counts it ends with against the shares' own reports, and take any finding it leaves out from the
-share that made it.
+number of findings it gives for each share with that share's own report, and take any finding it
+leaves out from the share that made it.
 
 **Check the summary.** Correct any sentence of Correctness's summary that another agent's
 verified evidence contradicts.
@@ -962,15 +966,26 @@ to. A rethink choice asked in its place leaves the calls unasked.
   counts what else it removes, never pointing at another comment, so it reads without jumping
   elsewhere. The redesign is offered as the better fix, never deferred or ranked below the patch. A
   redesign the user chooses replaces the structure the findings came from rather than answering
-  them, so it is handled as the rethink choice's (a) is, and nothing is posted. When the user
-  chooses a redesign or a rework, this session does it: it applies the change in the branch's
-  worktree, runs the version before and the version after on the same inputs, and reports what
-  improved, what did not and what was not tested. It does not review or merge its own rework. A
-  fresh session does that.
+  them. It is handled as the paragraph after this list says, and nothing is posted.
 - **Redesign in that work:** the question recommends patches and names that work and what it
   changes, and each finding's inline comment names that work instead of offering the redesign.
 - **Redesign as a follow-up:** the question recommends patches and offers to draft the follow-up
   ticket, after searching the tracker as the ticket offer in Step 5 does.
+
+**When the user chooses a redesign or a rework, the review session does it.**
+
+- It presents the design the global `CLAUDE.md` asks for, covering every other fix chosen in the
+  same answer, and waits for approval.
+- It makes and commits the change in the branch's worktree, then checks the facts itself: the
+  project's checks, a deliberate break for each new test, the versions before and after on the same
+  inputs, and that each finding is closed.
+- It starts blind subagents for the judgement: every standing agent whose **Runs** line holds for
+  the rework's own changes, launched as Step 3 says and told nothing of the earlier findings or its
+  own reasoning.
+- It lists each of their findings with what happened to it, fixes the patches, and drops one only
+  with the run or source that shows it wrong. A new design cause goes back to the user.
+- It reports what improved, what did not and what was not tested, and merges only on the user's
+  signal.
 
 The rest of a comment, and the body, stay as they would be without the cause.
 
@@ -1096,37 +1111,36 @@ no finding appears in it twice.
 
 - **When the user can push to the repo** (`viewerPermission` is `ADMIN`, `MAINTAIN` or `WRITE`) and
   there are findings, ask which to fix on the PR's branch, recommending each design cause's call as
-  What each design call does says, or the rethink choice when the Approach verdict is handled
-  as `rethink`. The answer naming the fixes also approves committing them and pushing them to the
-  PR's branch while the PR is open, with `git push origin HEAD:<PR head branch>`, merging trunk in
-  first when the branch conflicts, never rebasing. An answer that chooses a redesign instead is
-  handled as What each design call does says. A fix that adopts a release the review has
-  not checked, such as a newer version than the PR's, checks that release from the registry before
-  anything installs it: its hash, resolved host, publisher, install scripts, new dependencies,
-  `engines`, provenance and publish age, read from the registry without installing it. Nothing
-  installs that release until those checks pass. Recheck the fix commits at the new head, even when
-  the fixes edit source files. Before the push, `review_dependency_bump.py` and `gh pr checks` still
-  read the PR's old head, so do every check the script makes on the fix commits by hand, for each
-  lockfile entry they change: its hash and resolved host against the registry, its publisher,
-  install scripts, new dependencies, `engines`, provenance and publish age, `npm ls` for every
-  parent's range, `npm ci --dry-run --ignore-scripts` with CI's npm, and the audit at the merge base
-  and at the new head. Then make Step 1a's step 3 judgements on them, including the changelog for a
-  runtime dependency. Run the project's checks and tests, then `prove-it-works` on the fix commits'
-  claim, so the changed system runs and not only its tests. Step 1a keeps a release off this machine
-  while it is being judged; once the user approves fixing the PR and every release the fix adopts
-  has passed those registry checks, its head is the user's own change and runs here like one. Run
-  `wrap-up-codebase` on the fix commits, applying its fixes and putting its asks to the user, before
-  anything is pushed. Check the overlapping PRs' heads first, as the paragraph on the user's own PR
-  says. Do not rerun the other review agents: the commits answer this review's findings, and a
-  change gets one review round. Once pushed, run `review_dependency_bump.py` on the PR again and
-  read `gh pr checks`, so the review of the new head rests on the script's report, not only the
-  checks by hand. The pushed head becomes the saved state, along with its base and fresh runs of
-  `base_moved.py` and `overlapping_prs.py`, so the check before posting compares against the PR as
-  pushed and finds no head move from the fix commits or a trunk merge made for them. Then, unless
-  the rethink choice or
-  a chosen redesign ended the review, draft the review of the new head and ask the posting question
-  below. Its "yes" means Approve, or Comment when the user leaves unfixed a `must` that counts
-  toward the verdict, and that Comment names the `must` in its body.
+  What each design call does says, or the rethink choice when the Approach verdict is handled as
+  `rethink`. The answer naming the fixes also approves committing them and pushing them to the PR's
+  branch while the PR is open, with `git push origin HEAD:<PR head branch>`, merging trunk in first
+  when the branch conflicts, never rebasing. An answer that chooses a redesign instead is handled as
+  What each design call does says. A fix that adopts a release the review has not checked, such as a
+  newer version than the PR's, checks that release from the registry before anything installs it:
+  its hash, resolved host, publisher, install scripts, new dependencies, `engines`, provenance and
+  publish age, read from the registry without installing it. Nothing installs that release until
+  those checks pass. Recheck the fix commits at the new head, even when the fixes edit source files.
+  Before the push, `review_dependency_bump.py` and `gh pr checks` still read the PR's old head, so
+  do every check the script makes on the fix commits by hand, for each lockfile entry they change:
+  its hash and resolved host against the registry, its publisher, install scripts, new dependencies,
+  `engines`, provenance and publish age, `npm ls` for every parent's range, `npm ci --dry-run
+  --ignore-scripts` with CI's npm, and the audit at the merge base and at the new head. Then make
+  Step 1a's step 3 judgements on them, including the changelog for a runtime dependency. Run the
+  project's checks and tests, then `prove-it-works` on the fix commits' claim, so the changed system
+  runs and not only its tests. Step 1a keeps a release off this machine while it is being judged;
+  once the user approves fixing the PR and every release the fix adopts has passed those registry
+  checks, its head is the user's own change and runs here like one. Run `wrap-up-codebase` on the
+  fix commits, applying its fixes and putting its asks to the user, before anything is pushed. Check
+  the overlapping PRs' heads first, as the paragraph on the user's own PR says. Do not rerun the
+  other review agents: the commits answer this review's findings, and a change gets one review
+  round. Once pushed, run `review_dependency_bump.py` on the PR again and read `gh pr checks`, so
+  the review of the new head rests on the script's report, not only the checks by hand. The pushed
+  head becomes the saved state, along with its base and fresh runs of `base_moved.py` and
+  `overlapping_prs.py`, so the check before posting compares against the PR as pushed and finds no
+  head move from the fix commits or a trunk merge made for them. Then, unless the user chose a
+  rework or a redesign, draft the review of the new head and ask the posting question below. Its
+  "yes" means Approve, or Comment when the user leaves unfixed a `must` that counts toward the
+  verdict, and that Comment names the `must` in its body.
 - **When the user cannot push,** ask the posting question below. Its "yes" means Comment, with
   the findings in the body, or under `rethink` with only the approach part.
 

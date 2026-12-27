@@ -10,11 +10,11 @@ the change is covered by `performance.md` or by step 2, say so in one sentence a
 1. Read `~/.agents/standards/README.md` and `~/.agents/standards/performance.md`.
 2. Read the diff, then list each path it touches that someone waits on or whose data can grow. For
    each, follow it from what starts it to what the person sees, or to where the data ends up. A
-   procedure in an instruction file is such a path: count the steps an agent takes one after
-   another, the agents it starts, and any read, search or run it repeats with the same result.
+   procedure an agent follows, such as a skill's steps, is such a path: count the steps an agent
+   takes one after another, the agents it starts, and any read, search or run it repeats with the
+   same result.
 3. **The least it could cost.** Set aside how the code does it, and work out the least as
-   `performance.md`'s Should on a changed path defines it: which answers must arrive before the next
-   question can be asked, how much data must move or be read, and what must be computed. Turn that
+   `performance.md`'s Should on a changed path defines it. Turn that
    into time and memory, say where each rate comes from, and name the design that would come
    closest.
 4. **What it costs now.** Count it on the same input, and at the slowest input it accepts: the round

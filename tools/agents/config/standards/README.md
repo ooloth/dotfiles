@@ -87,7 +87,7 @@ extra file costs one read, and a skipped one means missed guidance.
 - **`code-structure.md`** — directory layout, import graphs, module boundaries, feature
   organisation, manifests that define packages or workspaces
 - **`config.md`** — startup code, env var read sites, feature flag and mode switch read sites,
-  config parsing and validation
+  config parsing and validation, config files external tools read, such as CI workflows
 - **`correctness.md`** — all non-generated source files; loaded for every code task
 - **`css.md`** — stylesheets, style blocks, CSS-in-JS, design tokens; contrast, motion, responsive
   layout
@@ -96,11 +96,13 @@ extra file costs one read, and a skipped one means missed guidance.
 - **`decision-making.md`** — architecture decision records, spikes and benchmarks, any choice of
   tool, runtime, platform or data shape
 - **`dependencies.md`** — package manifests, such as package.json or Cargo.toml,
-  base images, automatic update config, platform and runtime versions
+  base images, automatic update config, platform and runtime versions, third-party code loaded at
+  runtime
 - **`deployment.md`** — any change to code that runs in a deployed environment; CI/CD config,
   Dockerfiles, infrastructure manifests, migration files, spend limits; runbooks and the manual
   steps a deploy needs; how a change is divided into PRs, in any repo that ships through them;
-  pre-commit hook config and the task runner's check command
+  pre-commit hook config and the task runner's check command; change descriptions that record a
+  measured outcome
 - **`developer-experience.md`** — README, CONTRIBUTING.md, onboarding docs, setup instructions,
   the operator document, under whatever name it has
 - **`documentation.md`** — any file change that affects documented behaviour or has accompanying
@@ -133,11 +135,12 @@ extra file costs one read, and a skipped one means missed guidance.
   docs, password storage, token generation, encryption, outbound connections, input parsing, model
   calls and agent sessions that read untrusted text, agent tool permissions, rate limits, audit
   logging and access configuration for production
-- **`terraform.md`** — .tf and .tfvars files, CI/CD that runs plan or apply
+- **`terraform.md`** — .tf and .tfvars files, their lockfiles, CI/CD that runs plan or apply,
+  runbooks and READMEs on manual steps beside managed infrastructure
 - **`testing.md`** — test files and test directories
 - **`type-design.md`** — type definitions, function signatures, domain models, API boundary types
 - **`typescript.md`** — .ts and .tsx files; loaded alongside language-agnostic files
 - **`user-experience.md`** — any user-facing output: CLI messages, API error responses, error text,
-  onboarding docs
+  user-facing docs, tutorials and examples, onboarding docs
 
 The file names above match the file system, and a name that doesn't is a gap to repair.

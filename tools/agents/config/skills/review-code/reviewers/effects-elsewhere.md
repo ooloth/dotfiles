@@ -3,21 +3,21 @@
 Question: For each thing this change adds, gives a new meaning, restricts, renames or removes, what
 outside the diff relies on it, and does each of those still hold?
 
-1. Read `~/.agents/standards/README.md`, from `~/.agents/standards/correctness.md` only
-   "A rule a change introduces holds everywhere its meaning reaches", and from
-   `~/.agents/standards/config.md` only "Every combination of switches the system accepts is one
-   every consumer of those switches handles".
+1. Read `~/.agents/standards/README.md`, from `~/.agents/standards/correctness.md` only "A rule a
+   change introduces holds everywhere its meaning reaches", from
+   `~/.agents/standards/documentation.md` only "A change updates every doc that describes what it
+   changes", and from `~/.agents/standards/config.md` only "Every combination of switches the system
+   accepts is one every consumer of those switches handles".
 2. Read the diff and make one list of every such thing: a setting, field, variant, command, route,
    path, message, rule, permission, default or side effect, and a value an existing reader will now
    receive. Beside each, write every identifier something else could reach it by: its name, its
    path, its key, its label, the helper that builds it.
 3. Search the whole repository for each identifier outside the changed files, and any other
    repository that uses it and you can read. When you can't read one, say which and what you would
-   have searched for. Search for the thing itself, never for the new rule, because the place most
-   likely to be broken is one that does not mention the rule. Look at other readers and writers,
-   validators and startup checks, every caller of a path that gained a side effect, the screens and
-   messages in front of them, agent instructions, tests, docs, config, and open tickets that
-   describe it.
+   have searched for. Search for the thing itself, never for the new rule. Look at other readers and
+   writers, validators and startup checks, every caller of a path that gained a side effect, the
+   screens and messages in front of them, agent instructions, tests, docs, config, and open tickets
+   that describe it.
 4. Read each place you find and decide. It is **broken** when it calls, links or points to something
    gone, refused or renamed. It is **misleading** when it states the old behaviour as current. It is
    **left behind** when it still works but had to change too, such as a second reader that parses

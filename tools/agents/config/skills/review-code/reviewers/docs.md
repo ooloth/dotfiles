@@ -3,21 +3,21 @@
 Question: After this change, does a reader find everything they need to act correctly, all of it
 true, each fact in one place, and nothing else?
 
-**Report one set of fixes that can all be applied together, most severe first, one or two lines
-each. Where two fixes would touch the same text, settle on one. List anything you considered and
-rejected in one line each. If nothing found, say so in one sentence.**
+**Report one set of fixes that can all be applied together. Where two fixes would touch the same
+text, settle on one.**
 
 When your message gives you a share, read all the changed prose as step 2 says, and report fixes
-only to the files in your share, which no other share covers. A fix that belongs in a file no share
-holds, such as an unchanged README, is reported by every share that finds it. A fact repeated across
-files stays only in the file that enforces it, or else the one a reader acting on it opens first, so
-each share cuts its own copies.
+only to the files in your share, which no other share covers. A fact step 6 finds missing whose home
+is in no share, such as a new command absent from an unchanged README, is still reported, by every
+share that finds it. A fact repeated across files stays only in the file that enforces it, or else
+the one a reader acting on it opens first, so each share cuts its own copies.
 
 1. Read `~/.agents/standards/README.md`, `~/.agents/standards/documentation.md` and
    `~/.agents/standards/developer-experience.md`, and the project's own `docs/standards/` for copied
    facts it allows.
 2. Read every changed file's prose together, because a fact repeated across files shows only to a
-   reader who has seen them all. Prose is Markdown, comments, docstrings, help text and messages.
+   reader who has seen them all. In a share, read your own files in full and the others in the diff.
+   Prose is Markdown, comments, docstrings, help text and messages.
 3. **Should it be here?** For each sentence the change writes or moves, ask what it is for. A type,
    a name, a test, a lint rule, a script, or the one place that already says it often does the job
    better, and the fix is then that and deleting the sentence. What stays is a reason, a tradeoff, a
@@ -26,8 +26,8 @@ each share cuts its own copies.
    it: the code, the config, the tool's own help. Never against another doc. Open the source for
    each one. Look hardest at absolute words such as only, every, never and always, and search for
    the exception. Check every count and cross-reference. Walk each procedure as its reader would,
-   and check each flag against `--help`. Leave a doc outside the diff that the change made stale to
-   another reviewer.
+   and check each flag against `--help`. Leave "A change updates every doc that describes what it
+   changes" to another reviewer.
 5. **Is anything lost?** For each statement the change removes, search the head for its content. It
    is lost only when it is still true, a reader needs it to act, and nothing at the head says it,
    code included. When a file's content moved, compare it section by section, because a move that

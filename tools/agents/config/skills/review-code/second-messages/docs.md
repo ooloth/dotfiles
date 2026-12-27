@@ -8,7 +8,7 @@ Turn them and your own into one set of fixes that can all be applied together:
 1. Keep every separate problem, and merge duplicates.
 2. Where two fixes contradict each other, edit the same text, or each delete a fact because the
    other place keeps it, open the source, settle it, and say where the fact stays.
-3. Write one line per fix, with the share it came from, in the form your first instructions gave.
+3. Write one line per fix, in the form your first instructions gave.
 4. Account for every finding: one line per share with how many it reported, and beside each of your
    fixes, the share and its finding. Name any finding you left out and why.
 5. End with `Settled:` and each conflict you resolved, then the `Checked:` total, then

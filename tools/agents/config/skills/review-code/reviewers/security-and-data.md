@@ -17,7 +17,8 @@ Instructions:
    read the description's pasted output. Judge each against the repo's own data classification: a
    value, count, name or screenshot read from data the repo restricts is a finding even when no
    identifier appears, because the classification covers the data, not only its labels. If the
-   repo's rules forbid this session from viewing that data, say so and stop rather than opening it.
+   repo's rules forbid this session from viewing that data, say so, leave it unopened and carry on
+   with the rest.
 
 Only report actual violations, not theoretical what-ifs. A flaw that only a rare or crafted input
 reaches is an actual violation.

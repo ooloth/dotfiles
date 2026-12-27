@@ -82,7 +82,7 @@ def reviewers() -> list[Reviewer]:
     parsed = [parse_reviewer(entry) for entry in entries]
     problems = [problem for problem in parsed if isinstance(problem, str)]
     assert not problems, "\n".join(problems)
-    return [r for r in parsed if isinstance(r, Reviewer)]
+    return [entry for entry in parsed if isinstance(entry, Reviewer)]
 
 
 def parse_reviewer(entry: str) -> Reviewer | str:
@@ -111,6 +111,10 @@ def parse_grades(line: str) -> tuple[Grade, ...] | None:
     )
 
 
+def owns(reviewer: Reviewer, standard: str) -> bool:
+    return any(grade.standard == standard and not grade.claims for grade in reviewer.grades)
+
+
 def claims_in(standard: str) -> set[str]:
     """The bold sentences that open each claim, without the closing full stop."""
     leads = re.findall(r"^\*\*(.+?)\*\*", (STANDARDS / standard).read_text(), re.M | re.S)
@@ -120,40 +124,75 @@ def claims_in(standard: str) -> set[str]:
 class ReviewCodeReviewers(unittest.TestCase):
     def test_every_standard_is_graded_whole_by_exactly_one_reviewer(self) -> None:
         standards = {path.name for path in STANDARDS.glob("*.md")} - GRADED_BY_NO_REVIEWER
-        whole = {(g.standard, r.name) for r in reviewers() for g in r.grades if not g.claims}
-        owners = {s: sorted(name for graded, name in whole if graded == s) for s in standards}
+        owners = {
+            standard: [reviewer.file for reviewer in reviewers() if owns(reviewer, standard)]
+            for standard in standards
+        }
         self.assertEqual(
-            {s: who for s, who in owners.items() if len(who) != 1},
+            {standard: files for standard, files in owners.items() if len(files) != 1},
             {},
             f"give each standard one reviewer that grades it whole, in {REVIEWER_LIST}",
         )
 
-    def test_a_claim_graded_by_another_reviewer_is_left_out_by_its_files_owner(self) -> None:
-        owner = {g.standard: r for r in reviewers() for g in r.grades if not g.claims}
-        moved = [(r, g.standard, c) for r in reviewers() for g in r.grades for c in g.claims]
-        times = Counter((standard, claim) for _, standard, claim in moved)
-        for grader, standard, claim in moved:
+    def test_a_claim_the_list_moves_opens_a_claim_in_its_standard_and_moves_once(self) -> None:
+        moved = Counter(
+            (grade.standard, claim)
+            for reviewer in reviewers()
+            for grade in reviewer.grades
+            for claim in grade.claims
+        )
+        for (standard, claim), times in moved.items():
             with self.subTest(standard=standard, claim=claim):
-                self.assertIn(claim, claims_in(standard), "no claim opens with these words")
-                self.assertEqual(times[standard, claim], 1, "graded by more than one reviewer")
-                self.assertIn(f'"{claim}"', grader.text, f"{grader.file} is not sent to it")
-                left_out = owner[standard].text.partition("Leave ")[2]
-                self.assertIn(f'"{claim}"', left_out, f"{owner[standard].file} still grades it")
+                self.assertIn(
+                    claim, claims_in(standard), "no claim's bold sentence is exactly this"
+                )
+                self.assertEqual(times, 1, "given to more than one reviewer")
+
+    def test_a_reviewer_quotes_exactly_the_claims_the_list_moves_to_it_or_from_it(self) -> None:
+        """A partial grader quotes the claims it grades, and an owner those it leaves out. A quoted
+        claim the list does not move is one nobody grades, or two reviewers do."""
+        everyone = reviewers()
+        for reviewer in everyone:
+            quoted = set(re.findall(r'"([^"]+)"', reviewer.text))
+            for grade in reviewer.grades:
+                moved_away = {
+                    claim
+                    for other in everyone
+                    for theirs in other.grades
+                    if other != reviewer and theirs.standard == grade.standard
+                    for claim in theirs.claims
+                }
+                expected = set(grade.claims) or moved_away
+                with self.subTest(reviewer=reviewer.name, standard=grade.standard):
+                    self.assertEqual(quoted & claims_in(grade.standard), expected)
+
+    def test_an_owner_is_told_to_leave_the_claims_it_quotes(self) -> None:
+        everyone = reviewers()
+        for reviewer in everyone:
+            left = " ".join(re.findall(r'Leave (?:these claims )?(?:to |")[^.]*\.', reviewer.text))
+            for grade in reviewer.grades:
+                for claim in set(re.findall(r'"([^"]+)"', reviewer.text)) & claims_in(
+                    grade.standard
+                ):
+                    if not grade.claims:
+                        with self.subTest(reviewer=reviewer.name, claim=claim):
+                            self.assertIn(f'"{claim}"', left)
 
     def test_every_reviewer_file_is_listed_and_every_listed_file_exists(self) -> None:
         self.assertEqual(
             sorted(path.name for path in (REVIEW_CODE / "reviewers").glob("*.md")),
-            sorted(r.file for r in reviewers()),
+            sorted(reviewer.file for reviewer in reviewers()),
         )
 
     def test_a_reviewer_is_sent_to_exactly_the_standards_its_entry_says_it_grades(self) -> None:
         """Every reviewer that grades a standard reads README.md, for the tiers, so that one says
         nothing."""
-        for r in reviewers():
-            sent_to = set(re.findall(r"standards/([\w-]+\.md)", r.text)) - {"README.md"}
-            with self.subTest(reviewer=r.name):
+        for reviewer in reviewers():
+            sent_to = set(re.findall(r"standards/([\w-]+\.md)", reviewer.text)) - {"README.md"}
+            with self.subTest(reviewer=reviewer.name):
                 self.assertEqual(
-                    sorted(sent_to), sorted({g.standard for g in r.grades} - {"README.md"})
+                    sorted(sent_to),
+                    sorted({grade.standard for grade in reviewer.grades} - {"README.md"}),
                 )
 
     def test_adding_a_reviewer_takes_a_deliberate_edit_here(self) -> None:
@@ -163,8 +202,8 @@ class ReviewCodeReviewers(unittest.TestCase):
 
     def test_every_second_message_is_for_a_reviewer_that_gets_one(self) -> None:
         text = section(r"reviewers can get a second message\.\*\*", r"^> Read")
-        named = {name for name in re.findall(r"^- \*\*(.+?),\*\*", text, re.M)}
-        files = {r.name: r.file for r in reviewers()}
+        named = set(re.findall(r"^- \*\*(.+?),\*\*", text, re.M))
+        files = {reviewer.name: reviewer.file for reviewer in reviewers()}
         self.assertEqual(
             sorted(path.name for path in (REVIEW_CODE / "second-messages").glob("*.md")),
             sorted(files.get(name, f"no reviewer named {name}") for name in named),

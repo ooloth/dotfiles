@@ -13,9 +13,9 @@ overlaps or grows, and would anyone find out?
    switches the system accepts is one every consumer of those switches handles". Read how the
    project handles similar operations in unchanged files.
 2. Read the diff, then each changed function in full with its callers up to the program's real entry
-   point: the binary, the script the scheduler runs, the handler the framework calls. A procedure in
-   an instruction file is run by an agent, so its entry point is the request that starts it, and its
-   steps, waits, retries and refusals are read the same way.
+   point: the binary, the script the scheduler runs, the handler the framework calls. Read a
+   procedure an agent or a person follows, such as a skill or a runbook, the same way: its entry
+   point is what starts it, and its steps, waits, retries and refusals are its code.
 3. List every call that leaves the process, every wait, every loop over data that can grow, and
    every path that gives up. For each, say what bounds its time, its size and how many run at once.
 4. For each path that gives up, trace whether the entry point can reach it, and what a person then

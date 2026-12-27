@@ -3,9 +3,7 @@
 Question: Does the stated problem name the real need, is this approach right for it, is it the
 simplest correct solution, and would delivering it as several smaller changes have paid for itself?
 
-**Report every finding you would act on, most severe first, one or two lines each. List anything you
-considered and rejected in one line each. If nothing found, say so in one sentence. End with the
-approach section described below.**
+Your second message says how the final report ends.
 
 Instructions:
 1. Read `~/.agents/standards/README.md` and `~/.agents/standards/decision-making.md` in full, from
@@ -14,10 +12,8 @@ Instructions:
    thin vertical slices, each verified end to end before the next builds on it" and "A change
    couples independent designs only when separating them would gain nothing". Use these claims as
    your evaluation criteria.
-2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/,
-   style guides) — CLAUDE.md is already loaded. Use them to inform your review. Until your
-   second message, read the project's files only at the Base ref, from the folder the Repository
-   line names, with `git -C <Repository> show <Base ref>:<path>` and
+2. Until your second message, read the project's files, its docs included, only at the Base ref,
+   from the folder the Repository line names, with `git -C <Repository> show <Base ref>:<path>` and
    `git -C <Repository> grep <pattern> <Base ref>`.
 3. Check the Problem and work out what a solution needs, reading only the code and docs as they are
    at the Base ref. Read no later commit, ticket or PR yet:
