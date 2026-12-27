@@ -16,9 +16,7 @@
 # Skill-script allow rules: every Bash allow rule in tools/claude/config/settings.json that names a
 # skill script is written `Bash(uv run ~/.claude/skills/<skill>/scripts/<file> *)`, and every skill
 # writes that script's command the same way (tools/agents/check-skill-rules.py).
-# Standards: every standards file has a theme a scan can ask for and one review-code reviewer that
-# grades it (tools/agents/tests/test_standards_coverage.py). This runs here as well as in the full
-# tests, because a commit that edits only Markdown may skip those.
+# Standards coverage: what tools/agents/tests/test_standards_coverage.py tests.
 # Each fails when it finds nothing to check.
 set -uo pipefail
 
@@ -67,6 +65,7 @@ bash -n tools/zsh/utils.zsh || failed+=("zsh utils parse as bash")
 echo "== skills"
 uv run tools/agents/check-skills.py || failed+=("skills")
 uv run tools/agents/check-skill-rules.py || failed+=("skill rules")
+# Runs here as well as in the full tests, because a commit that edits only Markdown may skip those.
 uv run --quiet --locked pytest -q tools/agents/tests/test_standards_coverage.py ||
   failed+=("standards coverage")
 

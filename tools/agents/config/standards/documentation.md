@@ -13,12 +13,13 @@ rest of it, as `decision-making.md` defines them. At its maximum:
 
 ## Must
 
-**Docs reflect current behavior.**
-A doc says only what is true of the system it describes, whether it is new or already in the repo.
-When behavior changes, the docs that describe it change too. After a merge, no doc still describes
-behavior the merge changed, such as a removed flag or an outdated command signature. A doc that
-describes something another repo or system owns is checked against that source whenever the doc is
-reviewed, because a change there reaches the doc without a merge here.
+**Docs reflect current behavior.** A doc says only what is true of the system it describes, whether
+it is new or already in the repo. When behavior changes, the docs that describe it change too. After
+a merge, no doc still describes behavior the merge changed, such as a removed flag or an outdated
+command signature. A doc that describes something another repo or system owns is checked against
+that source as it stands now, such as the repo's default branch freshly fetched rather than an old
+local copy, whenever the doc is reviewed, because a change there reaches the doc without a merge
+here.
 
 **Public interfaces are documented.**
 Every interface a caller uses, such as an API or a CLI command, has documentation
@@ -184,6 +185,12 @@ or one link from them, so a reader who starts where everyone starts reaches it i
 Every value the reader would otherwise look up is filled in, or the doc says exactly where to get
 it. A placeholder with no source sends the reader to guess, and a guess aimed at the wrong target
 runs without complaint. Illustrative values in examples that run against nothing are out of scope.
+
+**A step's condition holds only in the cases the step is for.**
+A reader applies a step wherever its condition matches, so a condition that also matches a case
+another step or a linked doc handles sends them to do the wrong thing. So does a step that can act
+on an environment or a person other than the one it means without saying which. Each step reads as
+correct on its own, so the fault shows only beside the rest of the procedure.
 
 **A check a procedure asks the reader to run can be seen to fail.**
 A step that has the reader compare an answer with an expected one is a test run by hand, and the

@@ -76,7 +76,7 @@ extra file costs one read, and a skipped one means missed guidance.
 - **`agent-harness.md`** — agent context files, such as CLAUDE.md or AGENTS.md, skills, subagent
   definitions, routines, any prompt that starts another agent, harness config, tool permissions
 - **`api-design.md`** — exported function signatures, REST/RPC routes, SDK surface, interface
-  declarations
+  declarations, config keys that systems outside the team's reach read
 - **`async-coordination.md`** — async functions, awaited operations, concurrent tasks, lifecycle
   state (loading/error/success/cancelled), event handlers
 - **`bash.md`** — .sh and .bash files and other bash scripts, and any code that builds a command
@@ -84,7 +84,8 @@ extra file costs one read, and a skipped one means missed guidance.
 - **`cli-design.md`** — CLI binaries, command definitions, flag declarations, help text, exit code
   handling
 - **`code-readability.md`** — all non-generated source files; loaded for every code task
-- **`code-structure.md`** — directory layout, import graphs, module boundaries, feature organisation
+- **`code-structure.md`** — directory layout, import graphs, module boundaries, feature
+  organisation, manifests that define packages or workspaces
 - **`config.md`** — startup code, env var read sites, feature flag and mode switch read sites,
   config parsing and validation
 - **`correctness.md`** — all non-generated source files; loaded for every code task
@@ -97,9 +98,9 @@ extra file costs one read, and a skipped one means missed guidance.
 - **`dependencies.md`** — package manifests, such as package.json or Cargo.toml,
   base images, automatic update config, platform and runtime versions
 - **`deployment.md`** — any change to code that runs in a deployed environment; CI/CD config,
-  Dockerfiles, infrastructure manifests, migration files, spend limits; how a change is
-  divided into PRs, in any repo that ships through them; pre-commit hook config and the task
-  runner's check command
+  Dockerfiles, infrastructure manifests, migration files, spend limits; runbooks and the manual
+  steps a deploy needs; how a change is divided into PRs, in any repo that ships through them;
+  pre-commit hook config and the task runner's check command
 - **`developer-experience.md`** — README, CONTRIBUTING.md, onboarding docs, setup instructions,
   the operator document, under whatever name it has
 - **`documentation.md`** — any file change that affects documented behaviour or has accompanying

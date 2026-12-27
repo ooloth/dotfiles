@@ -8,9 +8,9 @@ in one line each. If the change makes and builds on no such choice, say so in on
 why.**
 
 Instructions:
-1. Read `~/.agents/standards/README.md`, then from `~/.agents/standards/type-design.md` the Must
-   headed "A decision made from several conditions is made by one pure function", and
-   `~/.agents/standards/code-structure.md`.
+1. Read `~/.agents/standards/README.md`, then from `~/.agents/standards/type-design.md` only
+   "A decision made from several conditions is made by one pure function, from a snapshot of those
+   conditions to an outcome type that names every case".
 2. Run the diff command from Context, and read the unchanged code around it, as much as you need to
    see the choices behind it.
 3. List each choice the change makes, or adds more code or prose to, that lets a whole category of

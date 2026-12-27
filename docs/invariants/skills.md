@@ -56,11 +56,15 @@ Facts about the shared skills in `tools/agents/config/skills/`, which `~/.claude
   missing file skips the step or guesses at it. A placeholder such as `<file>.md` and anything under
   `@archive/` are exempt. `tools/agents/check-skills.py` checks this from
   `scripts/checks/linting.bash`.
-- Every file in `tools/agents/config/standards/` except `prioritization.md` is graded whole by
-  exactly one `review-code` reviewer, and the list of reviewers in that skill's `SKILL.md` says
-  which. A standard with no owner is never checked in a review, and one with two is read twice and
-  can return two findings for one problem. A reviewer that grades part of another reviewer's
-  standard names the part in brackets in its entry. `prioritization.md` has no owner, because it
-  governs rankings of work, which a diff rarely holds.
-  `tools/agents/tests/test_standards_coverage.py` checks this, from `scripts/checks/linting.bash` as
-  well as the full tests.
+- Every claim in `tools/agents/config/standards/` has exactly one `review-code` reviewer that grades
+  it, so none goes unchecked and no problem is graded twice. One reviewer grades each file whole,
+  and leaves out the claims another reviewer grades in its place. The list of reviewers in that
+  skill's `SKILL.md` says which. `tools/agents/tests/test_standards_coverage.py` compares the list,
+  the reviewers' files and the standards, and names the one file nobody grades, `prioritization.md`,
+  which governs rankings of work, which a diff rarely holds. It can't tell whether a reviewer starts
+  on every change its standards cover.
+- A standing `review-code` reviewer is added only when it replaces one, or when a replay shows that
+  no existing reviewer can find what it finds. Any other new question goes into the file of the
+  reviewer whose question covers it. Each reviewer reads the whole change again, so each one added
+  costs every later review. `tools/agents/tests/test_standards_coverage.py` holds the most reviewers
+  the list may have, and the commit that raises it names the replay.

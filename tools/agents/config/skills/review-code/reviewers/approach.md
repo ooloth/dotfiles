@@ -8,12 +8,12 @@ considered and rejected in one line each. If nothing found, say so in one senten
 approach section described below.**
 
 Instructions:
-1. Read `~/.agents/standards/README.md`, then `~/.agents/standards/code-readability.md` and
-   `~/.agents/standards/code-structure.md`, from `~/.agents/standards/deployment.md` only the two
-   Shoulds headed "A large change ships as thin vertical slices" and "A change couples independent
-   designs only when separating them would gain nothing", and
-   `~/.agents/standards/decision-making.md` in full. Use these standards as your evaluation
-   criteria.
+1. Read `~/.agents/standards/README.md` and `~/.agents/standards/decision-making.md` in full, from
+   `~/.agents/standards/code-readability.md` only "Abstractions earn their place" and "Complexity
+   matches the problem", and from `~/.agents/standards/deployment.md` only "A large change ships as
+   thin vertical slices, each verified end to end before the next builds on it" and "A change
+   couples independent designs only when separating them would gain nothing". Use these claims as
+   your evaluation criteria.
 2. Search for project docs defining standards or preferences (README.md, CONTRIBUTING.md, docs/,
    style guides) — CLAUDE.md is already loaded. Use them to inform your review. Until your
    second message, read the project's files only at the Base ref, from the folder the Repository

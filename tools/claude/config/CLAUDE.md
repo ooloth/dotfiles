@@ -630,12 +630,13 @@ fixes on the branch. Then it starts an independent review of the branch's commit
 the building session's worktree, which the building session has left. It shows me its findings and,
 once I give the signal, merges: from a worktree of a freshly fetched `origin/<default>` in a `mktemp
 -d` folder, run `git merge --no-ff <branch>`, push with `git push origin HEAD:<default>`, then
-remove that worktree and fast-forward the main checkout with
-`git -C <main checkout> pull --ff-only`. The merge does not go through `/commit`, and `--no-ff`
-makes it a commit even when the default branch has not moved. Never rebase the branch onto the
-default branch to land it, for the reason Shell gives. When I answer the findings by choosing a
-rework, along a `rethink` verdict or a redesign, the review session stops without merging, and the
-rework's own review is the one that merges.
+remove that worktree and fast-forward the main checkout with `git -C <main checkout> pull
+--ff-only`. The merge does not go through `/commit`, and `--no-ff` makes it a commit even when the
+default branch has not moved. Never rebase the branch onto the default branch to land it, for the
+reason Shell gives. When the user chooses a redesign or a rework, this session does it: it applies
+the change in the branch's worktree, runs the version before and the version after on the same
+inputs, and reports what improved, what did not and what was not tested. It does not review or merge
+its own rework. A fresh session does that.
 
 ## Working Through to a Draft PR
 

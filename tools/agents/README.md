@@ -19,6 +19,6 @@ tracked.
 `check-skills.py` checks every skill in `config/skills/` that git does not ignore against
 `docs/invariants/skills.md`, from `scripts/checks/linting.bash`. `check-skill-rules.py` checks that
 every allow rule in `tools/claude/config/settings.json` for a skill script matches the command every
-skill writes for it. Their tests are in `tests/`. `tests/test_standards_coverage.py` is a check of
-its own: it fails when a standards file has no theme in `scan-standards`, or no single reviewer in
-`review-code` that grades it.
+skill writes for it. Their tests are in `tests/`.
+`tests/test_standards_coverage.py` is a check of its own, which `scripts/checks/linting.bash` also
+runs. `docs/invariants/skills.md` says what it holds.

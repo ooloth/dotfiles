@@ -164,9 +164,8 @@ files every round, supplying:
   with `git worktree remove --force`.
 - For PR scope, the Base moved and Overlapping open PRs lines from running `review-code`'s
   `base_moved.py` and `overlapping_prs.py` again this round, as its Step 1 describes. The base
-  branch and other PRs move between rounds even when this scope does not, and these lines are what
-  start its Base Moves and Overlapping PR Merge reviewers. Outside PR scope, both lines say "not
-  applicable: not a PR review".
+  branch and other PRs move between rounds even when this scope does not. Outside PR scope, both
+  lines say "not applicable: not a PR review".
 
 Wait for `review-code` to return its findings in its Step 4 format: a summary of what the change
 does, its approach scored against the other options, then a verdict and a findings table whose
@@ -496,8 +495,9 @@ is.
   found: [finding, or "nothing"]
 
 **Generalisable?** [One of: specific to this change, nothing to close. | A category — [what
-recurs] — close it by [a standing agent for X / a standard in
-`~/.agents/standards/<file>.md` saying Y / both].]
+recurs] — close it by [having <standing agent> ask X / a standard in
+`~/.agents/standards/<file>.md` saying Y / both / a new standing agent, only when a replay shows
+no standing agent can cover X].]
 
 (None)
 

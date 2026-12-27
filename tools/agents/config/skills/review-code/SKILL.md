@@ -136,8 +136,8 @@ counts only where a delete or two files with the same leading number could colli
 exact folder counts, never its parents, so a break that reaches across folders, such as deleting
 `pkg/__init__.py` beside an add in `pkg/tests/`, is not caught. Each listed PR shows its author's
 association with the repository, which Overlapping PR Merge needs before running any of its code.
-Exit 0 means none, 1 means some, and 2 means it could not tell, which is never read as none. Exit 1
-also starts Overlapping PR Merge.
+Exit 0 means none, 1 means some, and 2 means it could not tell, which is never read as none. Step 3
+says when Overlapping PR Merge runs on this output.
 
 The Base ref for every other scope: `git merge-base origin/<default> <Reviewed head>` for a branch,
 `git merge-base A B` for a range `A..B`, `<oldest>^` for consecutive commits, each commit's own
@@ -335,8 +335,8 @@ Expected effect: [for each outcome the change sets out to move, the query or ben
   PR's description, with where it is recorded; "none promised" when the change promises none;
   "promised, none recorded in <where you looked>" when it promises one with no range]
 Recorded costs: [each estimate of what a path or store the change adds will cost, each reason
-  given for a cost that does not bind, and each count or measurement given for complexity added for
-  speed, verbatim from the design comment, the ticket, the PR's description, the commit messages or
+  given for a cost that does not bind, each reason given for leaving a path above the least it could
+  cost, and each count or measurement given for complexity added for speed, verbatim from the design comment, the ticket, the PR's description, the commit messages or
   a code comment, with where it is recorded; "none recorded in <where you looked>" when there is
   none]
 Dry-run output: [each planned action and the summary line, verbatim, then the path of a file
@@ -372,69 +372,83 @@ or a record chose an option is reported beside the recommendation, never given a
 
 ### The reviewers
 
-This list is the one place that says which reviewers exist, when each runs and what it grades. The
-first launch, both reruns in Step 5 and the report's **Not applicable** line all read it. Together
-these are the standing agents. A **prose-only** change is one whose every reviewable file is
-Markdown. An **instruction file** is any file the list under "These stop the loop" in the global
-`CLAUDE.md` names. A standard followed by brackets is graded only in the part they name.
+This list is the one place that says which reviewers exist, when each runs and what it grades,
+except that Step 5 says when Base Moves and Overlapping PR Merge run again on their own. Together
+these are the standing agents.
 
-Each reviewer's instructions are its file in `~/.agents/skills/review-code/reviewers/`. One on Opus
-gives an answer whose miss nothing would show, such as that nothing is wrong, or needs reasoning to
-give it. Code runs on Sonnet as a deliberate exception to the global rule that a review runs on
-Opus: its misses are silent too, and ooloth/dotfiles#256 decides whether Sonnet finds as much there.
-Until it does, that choice is a guess.
+**Read the file index in `~/.agents/standards/README.md` before choosing.** A change is **in scope**
+for a reviewer when the index entry of any standard it grades whole covers part of the change. A
+**Runs** line says whether that is enough to start it and what else is. A **prose-only** change is
+one whose every reviewable file is Markdown. An **instruction file** is any file the list under
+"These stop the loop" in the global `CLAUDE.md` names, and any other prompt that starts an agent.
+
+A standard is graded whole by one reviewer. Brackets hold the claims of another reviewer's standard
+that a reviewer grades in its place, and the reviewer that grades the rest leaves those claims out.
+
+Each reviewer's instructions are its file in `~/.agents/skills/review-code/reviewers/`. Code runs on
+Sonnet, an exception to the global rule that a review runs on Opus. Whether it finds as much there
+is unmeasured (ooloth/dotfiles#256).
 
 - **Approach** (`approach.md`, Opus)
   - Runs: always
-  - Grades: `decision-making.md`, `code-structure.md` (whether the change is simple),
-    `code-readability.md` (whether the change is simple), `deployment.md` (how a change is divided)
+  - Grades: `decision-making.md`, `code-readability.md` ("Abstractions earn their place",
+    "Complexity matches the problem"), `deployment.md` ("A large change ships as thin vertical
+    slices, each verified end to end before the next builds on it", "A change couples independent
+    designs only when separating them would gain nothing")
   - Separate because: it sets its bar from the problem before it sees the change's account of
     itself, which every other agent starts from
 - **Correctness** (`correctness.md`, Opus)
   - Runs: always
-  - Grades: `correctness.md`, `git.md`, `type-design.md` (equality)
-  - Separate because: only it compares the code with what the change says it is for, and tries the
-    inputs its author may not have had in mind
+  - Grades: `correctness.md`, `git.md`, `type-design.md` ("A domain type's equality is the domain's
+    equality")
+  - Separate because: only it reads the code against each stated outcome, and tries the inputs its
+    author may not have had in mind
 - **Security and Data** (`security-and-data.md`, Opus)
   - Runs: always
   - Grades: `security.md`, `privacy.md`, `data-integrity.md`
   - Separate because: only it reads the change as someone trying to reach, leak or corrupt data
 - **Effects Elsewhere** (`effects-elsewhere.md`, Opus)
   - Runs: always
-  - Grades: `correctness.md` (finished work), `config.md` (combined switches)
-  - Separate because: only it searches outside the diff for what relies on what changed
+  - Grades: `correctness.md` ("A rule a change introduces holds everywhere its meaning reaches"),
+    `config.md` ("Every combination of switches the system accepts is one every consumer of those
+    switches handles")
+  - Separate because: only it searches the whole repository, and others that use it, for everything
+    that relies on what changed
 - **Design Causes** (`design-causes.md`, Opus)
   - Runs: always
-  - Grades: `type-design.md` (decisions from several conditions), `code-structure.md` (causes)
+  - Grades: `type-design.md` ("A decision made from several conditions is made by one pure function,
+    from a snapshot of those conditions to an outcome type that names every case")
   - Separate because: it names the choices behind the problems the others report, from the change
     alone, so it can run beside them
 - **Reliability** (`reliability.md`, Opus)
-  - Runs: unless the change is prose-only
+  - Runs: unless the change is prose-only. A prose-only change starts it when it is in scope,
+    promises a measured effect, or changes a procedure in an instruction file
   - Grades: `reliability.md`, `observability.md`, `instrumentation.md`, `async-coordination.md`,
     `error-handling.md`, `deployment.md`, `dependencies.md`, `config.md`
-  - Separate because: only it follows each wait and each failure to what a person would see
+  - Separate because: only it asks what bounds each wait and whether each failure path can be
+    reached
 - **Performance** (`performance.md`, Opus)
-  - Runs: when source code, a script, a query or a CI workflow changes
+  - Runs: when the change is in scope, or changes source code, a script, a query, a CI workflow or a
+    procedure in an instruction file
   - Grades: `performance.md`
   - Separate because: only it works out the least a path could cost, which takes setting aside how
     the code does it now
 - **Tests** (`tests.md`, Opus)
-  - Runs: when source code, a script, a query or a test changes
+  - Runs: when the change is in scope, or source code, a script or a query changes
   - Grades: `testing.md`
   - Separate because: only it breaks the code to see whether a test notices
 - **Code** (`code.md`, Sonnet)
-  - Runs: when source code, a script, a stylesheet or Terraform changes
+  - Runs: when the change is in scope, unless it is prose-only
   - Grades: `code-structure.md`, `code-readability.md`, `type-design.md`, `api-design.md`,
     `bash.md`, `css.md`, `python.md`, `rust.md`, `terraform.md`, `typescript.md`
   - Separate because: only it judges the code for whoever maintains it next, whatever it does now
 - **User Experience** (`user-experience.md`, Opus)
-  - Runs: when something a person meets changes: a screen, command, flag, help text, message or
-    config key they write by hand
+  - Runs: when the change is in scope, or changes a config key a person writes by hand
   - Grades: `user-experience.md`, `cli-design.md`
   - Separate because: only it follows the change as the person using it
 - **Docs** (`docs.md`, Opus)
-  - Runs: when prose is added, changed or removed: Markdown, a comment, a docstring, help text or a
-    message
+  - Runs: when any prose is added, changed or removed: Markdown, a comment, a docstring, help text
+    or a message. Also when an interface, command or setting that a person or another system uses is
   - Grades: `documentation.md`, `developer-experience.md`
   - Separate because: one owner of all the prose is what makes its fixes agree
 - **Agent Instructions** (`agent-instructions.md`, Opus)
@@ -466,12 +480,10 @@ Two reviewers can run as several copies, launched in the same fan-out, each with
   PR takes a merge and both resolutions of every conflict to check.
 - **Docs,** when prose is added or changed in more than 5 files, or more than about 1,500 lines of
   it are removed: at most 5 of those files and about 1,500 removed lines a share, because an agent
-  given more misses false claims another one finds. Deleted files count toward the lines, not the 5.
-  A deleted file goes in the same share as the files its content moved to, and the share line names
-  it, then `moved to` and those files.
-
-Shares beyond the harness's limit on concurrent subagents wait and are resent as described below, so
-a large change takes longer rather than checking less.
+  given more misses false claims another one finds. Every file whose prose the change touches is in
+  exactly one share. Deleted files, and files that only lose prose, count toward the lines, not the
+  limit of 5. A deleted file goes in the same share as the files its content moved to, and the share
+  line names it, then `moved to` and those files.
 
 ### Adding a reviewer to one review
 
@@ -487,20 +499,10 @@ Add an agent only for a question no standing agent asks. A concern that a standi
 covers needs nothing more from this review, because that agent already asks it. Never edit an
 agent's file during a review: every review reads those files.
 
-`tools/agents/tests/test_standards_coverage.py` reads this list, so a new standard needs an owner
-here, and an agent that can name no standard or question of its own has no reason to exist.
-
-A change to this skill extends an agent rather than adding one. The new concern goes into the file
-of the agent whose question covers it, the way Approach's slicing check is part of judging the
-approach. A new standing agent is for a question none of them asks, or for a concern a replay shows
-the covering agent missing when asked. Every agent rereads the diff and its context, so each one
-added costs every later review.
-
 Give an added agent a file the session writes beside the change file, in the same shape as
-`reviewers/tests.md`: the claim-and-tier field that file puts on each issue line, when it
-checks standards files, and one question to answer. Its launch names that file in place of
-`reviewers/<name>.md`. Record the question and why the standing agents did not cover it, because
-Step 4 reports it.
+`reviewers/tests.md`: one question to answer, and the standards files it checks, if any. Its launch
+names that file in place of `reviewers/<name>.md`. Record the question and why the standing agents
+did not cover it, because Step 4 reports it.
 
 Run an added agent on Opus when a miss in its answer would be silent, such as an answer that nothing
 outside the diff is affected, or when answering takes reasoning. Run it on Sonnet only when it
@@ -552,10 +554,10 @@ there:
 - **Approach,** always, once its first part is saved. Its `<file>` is the change file.
 - **Correctness,** when it was asked for a first part, once that is saved. Its `<file>` is the one
   Step 2 saved the designs in.
-- **Docs,** when it ran in shares, once every share is saved or counts as not finished. Send it to
+- **Docs,** when it ran in shares, once every share is saved, not finished or never run. Send it to
   one share that finished. Its `<file>` is `docs-shares.md`, which you write beside the change file:
-  the path of each saved share's report, then the files of any share that did not finish. When none
-  finished, send nothing and count Docs as not finished.
+  the path of each saved share's report, then the files of each share with none. When none finished,
+  send nothing and count Docs as not finished.
 
 > Read `~/.agents/skills/review-code/second-messages/<name>.md` and `<file>`, each in full, and
 > follow the first. If you can't read one in full, only reply `COULD NOT READ: <path>`.
@@ -584,25 +586,31 @@ Then do what each agent's state calls for:
   else.
 - **A Docs share is saved:** leave it unmerged. The one report its shares are combined into is the
   one to merge.
-- **The step that combines the Docs shares fails, or is stopped at the time limit:** send its
-  message once more, to another share that finished when there is one. After a second failure, merge
-  the shares' reports as they are, and say under Did not finish that their fixes were not
-  reconciled.
 - **Any other final report is saved:** merge it, as Step 3.5 says.
-- **It replied `COULD NOT READ`:** never save the reply as a report. Check the path it names and
-  correct it. When the reply answers its first message, start the agent again once. When it answers
-  its second, send that message to the same agent again once, so its first part is kept. After a
-  second failure, count it as not finished.
 - **It finished, with its report only in its reply:** save the reply to its path, with
   `END OF REPORT` as the last line, then merge it. Do the same for a finished report saved without
-  that line.
-- **It finished with neither, or errored:** start it again once, with the same prompt and model.
-  After a second failure, count it as not finished.
-- **It is still running 25 minutes after the first agent started,** or 10 minutes after its second
-  message when that is later: stop it, and count it as not finished. A share stopped while combining
-  the Docs reports is a failed combining step instead, as above.
-- **Correctness counts as not finished, and its first part is saved:** merge the first part,
-  which holds its findings and summary. Only the comparison with the design is missing.
+  that line. A `COULD NOT READ` reply is never a report.
+- **It failed:** do what this table says for the step it failed at, following the lowest row that
+  fits. The message that combines the Docs shares uses only the last column. Before a retry after
+  `COULD NOT READ`, check the path it names and correct it. An agent a retry recovers counts as
+  finished.
+
+| How it failed                        | First message | Second message   | Combining the Docs shares |
+| ------------------------------------ | ------------- | ---------------- | ------------------------- |
+| Replied `COULD NOT READ`             | Start again   | Resend, to it    | Resend, to another share  |
+| Errored, or ended without a report   | Start again   | Resend, to it    | Resend, to another share  |
+| Failed that step a second time       | Not finished  | Not finished     | Merge the shares as saved |
+| Reached its time limit               | Not finished  | Not finished     | Merge the shares as saved |
+
+- **Start again** means a new agent with the same prompt and model. **Resend** means the same second
+  message, to the same share when no other share finished.
+- **The time limit** is 25 minutes after the first agent started, or 10 minutes after the last
+  message you sent the agent when that is later. Stop an agent that reaches it.
+- **Correctness not finished, with its first part saved:** merge the first part, which holds its
+  findings and summary. Only the comparison with the design is missing.
+- **Docs shares merged as saved:** say under Did not finish that their fixes were not reconciled.
+  That note does not cap the verdict: Docs counts as finished when every share did, because every
+  finding is in.
 
 The last report is in when every agent has a merged final report, or counts as not finished or never
 run. While Approach or Correctness is still owed its second message, start no other command that
@@ -659,6 +667,10 @@ author is the user.
 - Drop findings you cannot verify and that are speculative rather than grounded in the diff, and
   list each one under **Dropped** in Step 4. A claim you could not run is not speculative: it is a
   `?` row, as the paragraph above says.
+
+**Check that the Docs shares are all accounted for.** When `docs.md` combines shares, compare the
+counts it ends with against the shares' own reports, and take any finding it leaves out from the
+share that made it.
 
 **Check the summary.** Correct any sentence of Correctness's summary that another agent's
 verified evidence contradicts.
@@ -741,8 +753,8 @@ property the approach lists fails because of it. Add each cause's letter to the 
   each cell that separates the winning option from it. Try each redesign you will recommend on a
   case its agent did not run. Correct what does not hold, and the verdict with it.
 - Look for edits that contradict each other and settle which one holds, such as two rows that give
-  one fact different homes. A row that corrects a doc to match behaviour another row changes needs
-  no settling, because the order in Step 4 covers it.
+  one fact different homes. A row that corrects a doc to match behaviour another row changes gets
+  its order in its own Action, as Step 4 says.
 - Give each finding made in this step a line, and every line an outcome.
 - Print the list grouped by outcome, and write each row from its own group of lines. The row's
   Action or detail names every edit in the group, and a line whose edit it doesn't name gets a row
@@ -780,8 +792,8 @@ have read that PR's diff and confirmed it does resolve it. The author then neith
 nor loses it if that PR stalls. Where this PR and another change a shared file in ways that cannot
 both land as written, that is a finding of its own, naming the other PR. So is a shared folder where
 the merged tree fails a check that each head passes alone, or where both PRs add a file with the
-same name or number. When the check exited 2, the sentence under the verdict says overlapping PRs
-were not checked.
+same name or number. When `overlapping_prs.py` or `base_moved.py` exited 2, the sentence under the
+verdict says what was not checked.
 
 ```
 ## Code Review
@@ -853,6 +865,10 @@ lines. Leave this section out when there are three findings or fewer.]
 
 [What the finding would mean if true, what you checked, why it could not be run, and the question for the author.]
 
+### Path costs
+[Omit this section entirely when Performance did not run or listed no path. Performance's table, one
+row per path: path | least | now | gap and where it goes.]
+
 ### Added agents
 [Omit this section entirely if you added none.]
 
@@ -860,8 +876,9 @@ lines. Leave this section out when there are three findings or fewer.]
   found: [finding, or "nothing"]
 
 **Generalisable?** [One of: this was specific to this change, nothing to close. | This is a
-category — [what recurs] — close it by [adding a standing agent for X / adding a standard to
-`~/.agents/standards/<file>.md` saying Y / both].]
+category — [what recurs] — close it by [having <standing agent> ask X / adding a standard to
+`~/.agents/standards/<file>.md` saying Y / both / a new standing agent, only when a replay shows
+no standing agent can cover X].]
 
 ### Agents
 
@@ -874,8 +891,8 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
 - **Found nothing:** [each agent that finished and has no row credited to it]
 - **Did not finish:** [each agent that errored or never ran, and why. An agent run in shares is
   here when any share did not finish, naming that share, and is never under Found nothing then.]
-- **Not checked:** [each file, claim or path an agent's report says it did not get to, with the
-  agent's name]
+- **Not checked:** [each file, claim or path an agent's `Not checked:` line names, with the agent's
+  name, and each agent whose report has no such line]
 - **Models:** [the model and why, only for an agent you added or one that ran on a model other than
   the one Step 3's list names]
 - **Not applicable:** [each agent in Step 3's list not launched because its **Runs** line does not
@@ -890,8 +907,8 @@ category — [what recurs] — close it by [adding a standing agent for X / addi
 ### Looks Good
 [One sentence, or on Step 1a's path the short list it describes: the specific choice the author
 made that works best, which the posted body credits, or that nothing specific earns credit, and
-which concern areas came back clean. An area whose agent errored or never ran did not
-come back clean.]
+which concern areas came back clean. An area did not come back clean when its agent
+errored or never ran, and one under **Not checked** is clean only with what was not checked named.]
 
 ### Dropped
 [Omit this section entirely if nothing was dropped.]
@@ -945,9 +962,11 @@ to. A rethink choice asked in its place leaves the calls unasked.
   counts what else it removes, never pointing at another comment, so it reads without jumping
   elsewhere. The redesign is offered as the better fix, never deferred or ranked below the patch. A
   redesign the user chooses replaces the structure the findings came from rather than answering
-  them, so it is handled as the rethink choice's (a) is: the review makes none of the chosen fixes,
-  posts nothing and stops, because the rework is new work that carries those fixes with it, waits
-  for its own approval and gets its own review round, as the global `CLAUDE.md` says.
+  them, so it is handled as the rethink choice's (a) is, and nothing is posted. When the user
+  chooses a redesign or a rework, this session does it: it applies the change in the branch's
+  worktree, runs the version before and the version after on the same inputs, and reports what
+  improved, what did not and what was not tested. It does not review or merge its own rework. A
+  fresh session does that.
 - **Redesign in that work:** the question recommends patches and names that work and what it
   changes, and each finding's inline comment names that work instead of offering the redesign.
 - **Redesign as a follow-up:** the question recommends patches and offers to draft the follow-up
@@ -1000,10 +1019,10 @@ The rest of a comment, and the body, stay as they would be without the cause.
   Findings section.
 - If any agent errored or never ran, the sentence under the verdict names it, so the reader knows
   the verdict did not rest on it.
-- When applying one finding's fix would change what another's should say, the sentence under the
-  verdict gives the order to apply them in: the chosen redesigns first, each replacing the fixes of
-  the rows it covers, then the other behaviour fixes, then the tests and documentation, written from
-  what the system does by then, even where a row says otherwise.
+- When applying one finding's fix would change what another's should say, the dependent row's Action
+  names the row or cause that comes first and what it should then say, such as "after row 1, say
+  what the command does by then". Whoever fixes a row may see only that row. Chosen redesigns come
+  first, then other behaviour fixes, then tests and documentation.
 
 **Verdict mapping:**
 
@@ -1054,8 +1073,9 @@ as recommended. Leave out (a) when the winning option is no change, since it the
 (c), and recommend (c). Offering a list of fixes first would invite polishing code the review says
 should be reworked. An answer of (b) means the review goes on as if the verdict were `sound with
 gaps`: the findings are offered for fixing, and on a bot's PR posted as usual afterwards. The
-approach finding is dropped, because the user chose to keep the approach. After (a) or (c), post
-nothing and stop, because reworking or closing the PR is new work that waits for its own approval.
+approach finding is dropped, because the user chose to keep the approach. After (a), do the
+rework as What each design call does says. After (c), post nothing and stop, because closing the PR
+is new work that waits for its own approval.
 Fixes the user approves are pushed only after the local verification in "Working Through to a Draft
 PR" in the global `CLAUDE.md`, `wrap-up-codebase` included. They go to the PR's branch only while
 the PR is open: read its `state` again just before the push, and when it has merged or closed since,
@@ -1079,8 +1099,8 @@ no finding appears in it twice.
   What each design call does says, or the rethink choice when the Approach verdict is handled
   as `rethink`. The answer naming the fixes also approves committing them and pushing them to the
   PR's branch while the PR is open, with `git push origin HEAD:<PR head branch>`, merging trunk in
-  first when the branch conflicts, never rebasing. An answer that chooses a redesign instead ends
-  the review there, as What each design call does says. A fix that adopts a release the review has
+  first when the branch conflicts, never rebasing. An answer that chooses a redesign instead is
+  handled as What each design call does says. A fix that adopts a release the review has
   not checked, such as a newer version than the PR's, checks that release from the registry before
   anything installs it: its hash, resolved host, publisher, install scripts, new dependencies,
   `engines`, provenance and publish age, read from the registry without installing it. Nothing
@@ -1166,8 +1186,8 @@ On any answer other than "skip":
       and any added ones, over the whole PR diff.
     - **Exit 1 (the PR's own changes differ):** run Steps 2 to 4 again on the new head with every
       agent whose **Runs** line in Step 3 holds for the full PR diff, and any added ones. Give them
-      the lines the script printed as the change to review, and the full PR diff for context. As
-      Step 3 says, they get nothing from the drafted findings; in Step 3.5, drop any new finding
+      the lines the script printed as the change to review, and the full PR diff for context. They
+      get nothing from the drafted findings; in Step 3.5, drop any new finding
       that repeats a drafted one. Then do everything the next item lists as well.
     - **Exit 0 (the PR's own changes are identical):** keep the drafted findings, and at the new
       head:

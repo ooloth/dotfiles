@@ -3,9 +3,6 @@
 Question: Would the tests fail if this change's behaviour broke, and does every property a removed
 test checked still have a test?
 
-**Report every finding you would act on, most severe first, one or two lines each. List anything you
-considered and rejected in one line each. If nothing found, say so in one sentence.**
-
 1. Read `~/.agents/standards/README.md` and `~/.agents/standards/testing.md`. Read the changed
    tests, the tests that cover the changed code, and two or three others for the project's
    conventions.
@@ -22,12 +19,5 @@ considered and rejected in one line each. If nothing found, say so in one senten
    messages and Context's Recorded decisions. "The new tests replace the old ones" covers no
    property.
 5. Make the cheapest and most telling breaks from steps 3 and 4, **at most three in all**, and run
-   only the test that should catch each. Make them in a copy of the review checkout, never in the
-   checkout itself. A test that still passes under its break is a finding: name the test, the break
-   and why its setup can't produce the failure.
-6. For a test stage in a Dockerfile, check that the final stage depends on it or the pipeline builds
-   it, because BuildKit skips a stage nothing depends on.
-
-For each issue: file:line | what is wrong | the claim it breaks (bold lead and file) and its tier
-(Must/Should/Consider), or "no claim" with the harm it causes | what you ran or read that shows it |
-the fix
+   only the test that should catch each. A test that still passes under its break is a finding: name
+   the test, the break and why its setup can't produce the failure.
