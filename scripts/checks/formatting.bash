@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks that every file a formatter covers is already formatted.
 #
-# Run with: bash scripts/checks/formatting.bash
+# Run with: /bin/bash scripts/checks/formatting.bash
 #
 # Python: ruff format, with rules from ruff.toml at the root. ruff discovers ruff.toml itself
 # rather than being handed it, because --config resolves the archive exclude against the working

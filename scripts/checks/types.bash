@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Type-checks every file a type checker covers.
 #
-# Run with: bash scripts/checks/types.bash
+# Run with: /bin/bash scripts/checks/types.bash
 #
 # Python: ty, with settings from ty.toml at the root. ty runs with --project rather than
 # --config-file, which would resolve the archive exclude against the working directory. ty exits 0
