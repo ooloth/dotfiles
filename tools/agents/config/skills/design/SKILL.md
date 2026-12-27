@@ -392,16 +392,21 @@ nothing, or could not run and why.
 `design.md`, the design as you would present it, open decisions included, and `ticket.md`: the
 ticket and its parent with every comment, then the user's answers from this session, in their words.
 When no ticket holds the approved approach, add the approach as the user approved it. In the same
-message as the name check, so the two waits overlap, start one fresh subagent on Opus with the Agent
-tool. Its prompt says only to do what `<skill-base-dir>/../review-design/SKILL.md` says, then gives
-the paths of `ticket.md`, the code and `design.md`. It gets the design from the start, because the
-design is what it judges.
+message as the name check, so the two waits overlap, start two fresh subagents on Opus with the
+Agent tool. Each prompt says only to do what `<skill-base-dir>/../review-design/SKILL.md` says,
+names its question, `Causes` for one and `Cases` for the other, then gives the paths of `ticket.md`,
+the code and `design.md`. They get the design from the start, because the design is what they judge.
 
 Then read "Have the approach reviewed before you present it" in
-`<skill-base-dir>/../discuss/SKILL.md` and do the same with its report: settle each finding, decide
-whether the review counts, which here takes only the `Not checked:` line, and review once more only
-when a different option wins. A finding that the approach itself is wrong goes to the user ahead of
-every other open decision, because they have already approved it.
+`<skill-base-dir>/../discuss/SKILL.md` and do the same with both reports: settle each finding, and
+decide whether each review counts, which here takes only the `Not checked:` line.
+
+**Review the revised design again,** with two fresh subagents given nothing of the earlier round but
+the revised `design.md`, because a fix can be incomplete or add a problem of its own. Stop when a
+round leads you to change nothing but wording. After a third round, stop anyway, and give the user
+what the last one found as open decisions, since a design still moving by then needs their
+judgement. A finding that the approach itself is wrong goes to the user ahead of every other open
+decision, because they have already approved it.
 
 Present the design, written the same way in the terminal and in the ticket comment, so a reader
 sees how the change fits together to solve the problem:

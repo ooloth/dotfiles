@@ -32,18 +32,35 @@ you are in, the design is the newest one in the ticket's comments by the user, a
 
 1. Read the ticket with its approved approach, the code the design changes and the code that calls
    it. Load the standards that bear on it, from the index in `~/.agents/standards/README.md`.
-2. Read the design. Walk real inputs, failures and states through it one at a time, through its
-   types and functions, or for a change to agent instructions, through what an agent following them
-   would do. Try to break each property, and read or run what settles each claim about what exists
-   today.
-3. Look for a state the types still allow, or a fact a type drops that a later step needs; a
+2. Read the design and answer the question your message names, **Causes** or **Cases**. When it
+   names neither, answer both.
+
+   **Causes.** Read the design as if it were already built, and list each choice it makes, or adds
+   more to, that lets a whole category of problems exist. Examples, not a complete list: a rule or
+   fact written in two places that nothing compares; a decision made from conditions spread over
+   several places; a value or permission nobody checks; time limits that do not add up to one
+   deadline; a check that passes when it could not run or looks at the wrong thing; a convention
+   only prose holds. For each, name every instance the design would produce, what would make the
+   whole category impossible, and what that would still miss.
+
+   **Cases.** Write the design out in full in a scratch file before judging it. A blank cell, two
+   answers in one cell, or an answer that fails a property is a finding.
+   - Every condition it states against every kind of input the ticket, the code or the standards it
+     touches name. Take the cases from what it claims to cover, never from its own examples.
+   - Every step against every way it can fail: refused, never started, errored, unreadable, partial,
+     timed out, late and failed twice, with what happens next and what a person sees.
+   - Every fact or rule against every place it is written or used, in the design and in the code
+     today, with what notices when two disagree.
+   - Every check it relies on against a break that should trip it.
+3. Look also for a state the types still allow, or a fact a type drops that a later step needs; a
    decision spread over several places; a failure that surfaces wrongly or nowhere; a file the
    design does not list that must change too; a property that no type, assertion, test or replay
    observes; a test or replay that would pass without the change; a part no property needs; and a
    mistake in the approach that the design makes visible.
 
-Report in under 600 words, most severe first. For each finding, say what goes wrong in a concrete
-case, the property it fails (by number, or the missing one in words), the evidence (file and line,
-or command and output) and the change to the design that fixes it. When one choice causes several
-findings, say so once and give the change that removes them all. Report only what should change the
-design. End with one line that starts `Not checked:` and names what you did not check.
+Report every finding that should change the design, most severe first, with no word limit. For each
+finding, say what goes wrong in a concrete case, the property it fails (by number, or the missing
+one in words), the evidence (file and line, or command and output) and the change to the design that
+fixes it. When one choice causes several findings, say so once and give the change that removes them
+all. Report only what should change the design. End with one line that starts `Not checked:` and
+names what you did not check.

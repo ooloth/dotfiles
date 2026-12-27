@@ -44,14 +44,34 @@ ticket, the code is the repository you are in, and the ticket is: $ARGUMENTS
    theirs that changes it.
 3. Leave `mine.md` as it is. Compare the approach's properties and options with yours, and read or
    run what settles each claim it rests on.
-4. For each thing the chosen option adds, and each property that calls for it, ask what goes wrong
+4. Answer two questions of the chosen option:
+
+   **Causes.** Read the approach as if it were already built, and list each choice it makes, or adds
+   more to, that lets a whole category of problems exist. Examples, not a complete list: a rule or
+   fact written in two places that nothing compares; a decision made from conditions spread over
+   several places; a value or permission nobody checks; time limits that do not add up to one
+   deadline; a check that passes when it could not run or looks at the wrong thing; a convention
+   only prose holds. For each, name every instance the approach would produce, what would make the
+   whole category impossible, and what that would still miss.
+
+   **Cases.** Write the approach out in full in a scratch file before judging it. A blank cell, two
+   answers in one cell, or an answer that fails a property is a finding.
+   - Every condition it states against every kind of input the ticket, the code or the standards it
+     touches name. Take the cases from what it claims to cover, never from its own examples.
+   - Every step against every way it can fail: refused, never started, errored, unreadable, partial,
+     timed out, late and failed twice, with what happens next and what a person sees.
+   - Every fact or rule against every place it is written or used, in the approach and in the code
+     today, with what notices when two disagree.
+   - Every check it relies on against a break that should trip it.
+5. For each thing the chosen option adds, and each property that calls for it, ask what goes wrong
    for a real person if it is left out, given what the rest of the system already does. Where
    nothing does, say so and name the smaller option.
-5. Look also for a property that is missing, or that is really one option's mechanism; an option
+6. Look also for a property that is missing, or that is really one option's mechanism; an option
    nobody listed that does as well with less; a score that does not hold; a case the chosen option
    gets wrong; and a claim about the code that is false.
 
-Report in under 500 words, most severe first. For each finding, say what goes wrong in a concrete
-case, the property it fails (by number, or the missing one in words), the evidence (file and line,
-or command and output) and the change to the approach that fixes it. Report only what should change
-the approach. End with one line that starts `Not checked:` and names what you did not check.
+Report every finding that should change the approach, most severe first, with no word limit. For
+each finding, say what goes wrong in a concrete case, the property it fails (by number, or the
+missing one in words), the evidence (file and line, or command and output) and the change to the
+approach that fixes it. Report only what should change the approach. End with one line that starts
+`Not checked:` and names what you did not check.
