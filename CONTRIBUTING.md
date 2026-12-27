@@ -22,8 +22,7 @@ bash scripts/check.bash                       # from the repo root or a worktree
 The `check` alias runs the same thing from the main checkout, but it picks what to run from the
 folder's name, so it finds nothing in a worktree, and an agent's shell has no aliases. Expect it to
 pass. It runs five categories, fastest first, and stops at the first that fails. To
-run one on its own, run its command below, as `check` does. The bash categories run under
-`/bin/bash`, so a newer bash on `PATH` can't pass what CI's bash 3.2 fails:
+run one on its own, run its command below, as `check` does:
 
 ```sh
 /bin/bash scripts/checks/formatting.bash      # ruff format

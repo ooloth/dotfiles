@@ -33,7 +33,7 @@ jobs:
       - name: Install luajit
         run: brew install luajit
 
-      # Every script starts with `#!/usr/bin/env bash`, so this is the bash the checks run them with
+      # The bash categories below are started with `bash`, so this is the version they run under
       - name: Show bash version
         run: command -v bash && bash --version | head -n 1
 

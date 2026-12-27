@@ -9,18 +9,19 @@ status: open
 
 ## Why it matters
 
-Every script starts with `#!/usr/bin/env bash`, so it runs under whichever bash comes first on
-`PATH`. On this Mac that is Homebrew's bash 5 at `/opt/homebrew/bin/bash`. Without Homebrew on
-`PATH` it is macOS's `/bin/bash` 3.2: on a fresh Mac before Homebrew is installed, and in anything
-started with a minimal `PATH`, such as a launchd job.
+Every bash script that is run starts with `#!/usr/bin/env bash`, so by default it runs under
+whichever bash comes first on `PATH`. On this Mac that is Homebrew's bash 5 at
+`/opt/homebrew/bin/bash`. Without Homebrew on `PATH` it is macOS's `/bin/bash` 3.2: on a fresh Mac
+before Homebrew is installed, and in anything started with a minimal `PATH`, such as a launchd job.
 
-Bash 3.2 lacks features bash 5 has, and some of the gaps fail silently. `$'\ue725'` prints the
-six characters `\ue725` in 3.2 instead of the glyph, and nothing reports an error. A script
-written and checked under bash 5 can then print wrong output for a user whose `PATH` differs.
-`scripts/check.bash` runs every check under macOS's bash 3.2, and `features/update/preflight.bash`
-says it was written for 3.2, but no rule says which version scripts must support. Each other script
-picks one by accident: `tools/homebrew/update.bash` and `tools/homebrew/generate-brewfile.bash` use
-`mapfile`, which 3.2 lacks. Fixing them gets more expensive with every script added.
+Bash 3.2 lacks features bash 5 has, and some of the gaps fail silently. `$'\ue725'` prints the six
+characters `\ue725` in 3.2 instead of the glyph, and nothing reports an error. A script written and
+checked under bash 5 can then print wrong output for a user whose `PATH` differs.
+`scripts/check.bash` runs each bash check category under macOS's bash 3.2, and
+`features/update/preflight.bash` says it was written for 3.2, but no rule says which version scripts
+must support. Each other script picks one by accident: `tools/homebrew/update.bash` and
+`tools/homebrew/generate-brewfile.bash` use `mapfile`, which 3.2 lacks. Fixing them gets more
+expensive with every script added.
 
 ## What would settle it
 
@@ -28,8 +29,8 @@ Whether anything besides first-time setup must run before Homebrew is installed.
 those scripts need 3.2 whatever the answer is. The question is whether the rest of the repo also
 promises 3.2 or promises bash 5 with an exception for setup.
 
-CI runs bash 3.2 (see Findings), so it already fails on any 3.2 incompatibility the tests reach.
-The local `check` runs each category script under `/bin/bash` too, but a script a category starts
+CI runs bash 3.2 (see Findings), so it already fails on any 3.2 incompatibility the tests reach. The
+local `check` runs each bash category script under `/bin/bash` too, but a script a category starts
 with `bash`, such as `link-scripts.bash` from `tests.bash`, gets the first bash on `PATH`, which
 locally is Homebrew's bash 5, so those nested scripts are the one place that hides them.
 
