@@ -403,10 +403,11 @@ decide whether each review counts, which here takes only the `Not checked:` line
 
 **Review the revised design again,** with two fresh subagents given nothing of the earlier round but
 the revised `design.md`, because a fix can be incomplete or add a problem of its own. Stop when a
-round leads you to change nothing but wording. After a third round, stop anyway, and give the user
-what the last one found as open decisions, since a design still moving by then needs their
-judgement. A finding that the approach itself is wrong goes to the user ahead of every other open
-decision, because they have already approved it.
+round leads you to change nothing but wording. When a third round still changes more, settle its
+findings and stop anyway, and tell the user what that round changed and that the result was not
+itself reviewed, since a design still moving by then needs their judgement. A finding that the
+approach itself is wrong goes to the user ahead of every other open decision, because they have
+already approved it.
 
 Present the design, written the same way in the terminal and in the ticket comment, so a reader
 sees how the change fits together to solve the problem:
