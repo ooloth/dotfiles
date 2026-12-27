@@ -71,13 +71,15 @@ backlog and lists what has gone stale.
 parallel, each asking one question of the change, chosen by what the change touches; its Step 3
 lists them. A claim about what the code does when it runs rests on a run, and other claims rest on a
 read of the source. A claim that fails a check is struck rather than softened, and one nobody can
-run goes to the author as a question.
-Findings are labelled introduced or pre-existing by reading the base ref, not by impression.
-Except for a review of dependency updates alone, the report opens with a summary of the change and
-its approach scored against the other options, before any finding. It says which approved designs
-the code was compared with, and each departure nobody recorded is a finding. After the findings, it
-lists which ones each reviewer found. When the approach needs a rethink, the posted review says so
-and has no line comments, because they would be on code that is going away.
+run goes to the author as a question. The session that built a change usually reviews it too: the
+reviewers start blind, a fresh subagent writes what they are told, and I settle every serious
+finding that session would drop or weaken. Findings are labelled introduced or pre-existing by
+reading the base ref, not by impression. Except for a review of dependency updates alone, the report
+opens with a summary of the change and its approach scored against the other options, before any
+finding. It says which approved designs the code was compared with, and each departure nobody
+recorded is a finding. After the findings, it lists which ones each reviewer found. When the
+approach needs a rethink, the posted review says so and has no line comments, because they would be
+on code that is going away.
 
 [review-converge](./tools/agents/config/skills/review-converge/SKILL.md) reviews and fixes in rounds
 until nothing auto-fixable is left, escalating only the decisions that need an author, and never

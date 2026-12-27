@@ -1,6 +1,6 @@
 ---
 name: wrap-up-session
-description: Answer "is this session all done?" by accounting for every action the session raised and listing what is still open. Run it in the message that starts a review session, and whenever the user asks whether the session can be closed.
+description: Answer "is this session all done?" by accounting for every action the session raised and listing what is still open. Run it in the last message once a review's findings are settled, in the message that hands a review to a fresh session, and whenever the user asks whether the session can be closed.
 ---
 
 ## Account for every action
