@@ -1,6 +1,6 @@
 ---
 name: review-adversarial
-description: Try to break a change with independent fresh-context reviewers who see only primary sources, attack the properties the work promised, prove findings with failing tests in isolated worktrees, and report unfiltered. Use before merging a change you or this agent wrote, or whenever a review must not inherit the author's framing.
+description: Try to break a change with independent fresh-context reviewers who see only primary sources, attack the properties the work promised, prove findings with failing tests in isolated worktrees, and report unfiltered. Use only when the user asks for it by name or another skill calls for it, such as `achieve-goal` for a PR that touches auth, credentials, migrations or infrastructure. A session reviewing its own change uses `review-code`.
 argument-hint: '[pr number or branch]'
 effort: high
 model: opus
