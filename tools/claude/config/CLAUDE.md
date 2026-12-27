@@ -486,11 +486,21 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
    teammates to review. A PR an unattended routine opens is the exception: no session or user is
    there to deal with findings, so its routine marks it ready, labelled `author:agent`, and my
    review of the PR takes the self-review's place.
-   - **Once every slice this session will complete is committed and its draft PR is open, or, in a
-     repo that lands work by merge, the steps before its review have run, start the review without
-     asking, unless this session's commits answer a review's findings; don't
-     run it yourself.** The review comes before shipping, not
-     after each slice, so thin slices don't each wait on one. Open a fresh session in whichever
+   - **Have the work reviewed once every slice this session will complete is committed and checked,
+     without asking.** That is once its draft PR is open, or, in a repo that lands work by merge,
+     once the steps before its review have run. The review comes before shipping, not after each
+     slice, so thin slices don't each wait on one. The first of these that fits says who runs it:
+     1. **Worker:** this session is a worker, so it starts no review and opens no session. It
+        reports its work finished and not yet reviewed, and its orchestrator hands the review off.
+     2. **Fixes only:** every commit not yet reviewed answers a review's findings, so nobody reviews
+        them, as "A change gets one review round" below says.
+     3. **Goal:** this session is driving a goal with `achieve-goal`, so it hands the review off.
+     4. **Anything else:** run `review-code` in this session, giving it the PR, or in a repo that
+        lands work by merge the branch and its range against `origin/<default>`. The review stays
+        independent because its reviewers are subagents that start blind. The skill hands the review
+        off itself when this session has too little room left for it. When an earlier review covered
+        part of the work, give it only the commits of the new work.
+   - **Handing a review off** means opening a fresh session for it in whichever
      terminal encloses this one, and `TMUX` decides first, because tmux started inside a Rex pane
      inherits `REX_BLOCK` while the windows the user sees are tmux's. When `TMUX` is set, open a
      tmux window in the repo's directory (`tmux new-window -c <repo> -n <name>`) running
@@ -504,26 +514,25 @@ tracker still needs approval, except what an invoked `merge-and-verify` posts an
      after the newest one's short hash, as `0a6bc5c-review-code`. Give the reviewer the PR, or in a
      repo that lands work by merge the branch and its range against `origin/<default>`, and nothing
      from this session.
-   - **Starting the review ends this session's part in the work.** This session does not read,
-     verify, summarise or relay the reviewer's findings, and does not wait for them. A session
-     driving a goal with `achieve-goal` keeps driving the goal's other steps, and still hands every
-     review off this way, without reading it.
-   - **The message that starts the review is the handoff.** It names the review tab, or in Orca
-     its worktree, makes step 11's offer, and then runs `wrap-up-session`, so the user can see
-     whether this session can be closed. The review it starts belongs to the review session, so
-     it is not one of this session's Open items. In a session driving a goal with `achieve-goal`,
-     the handoff is only the review tab's or worktree's name in that skill's table: it makes no
-     offer and runs no `wrap-up-session` until the goal ends.
-   - **A change gets one review round.** A session whose commits answer a review's findings starts
-     no further review of them. Its fixes ship on its own checks and manual verification, because
-     each fresh review finds something and so never ends the rounds by itself. Such a session still
-     makes step 11's offer and runs `wrap-up-session` in its last message. A rework along a review's
-     `rethink` verdict is the exception: it replaces the approach the review judged rather than
-     answering its findings, so the review session has it reviewed by blind subagents, as
-     `review-code` says, and starts no new session. So is a redesign I choose for a cause a review
-     calls **redesign in this change**: it replaces the structure the review's findings came from
-     rather than answering them one by one. Each such round starts only on my choice, so I bound the
-     chain of rounds.
+   - **The handoff ends this session's part in the work.** This session does not read,
+     verify, summarise or relay the reviewer's findings, and does not wait for them. The message
+     that hands it off names the review tab, or in Orca its worktree, makes step 11's offer, and
+     then runs `wrap-up-session`, so the user can see whether this session can be closed. The review
+     belongs to the fresh session, so it is not one of this session's Open items. A session driving
+     a goal with `achieve-goal` keeps driving the goal's other steps, and its handoff is only the
+     review tab's or worktree's name in that skill's table: it makes no offer and runs no
+     `wrap-up-session` until the goal ends.
+   - **A change gets one review round.** Commits that answer a review's findings get no further
+     review. They ship on the session's own checks and manual verification, because each fresh
+     review finds something and so never ends the rounds by itself. New work the same session does
+     later is not covered, and is reviewed as above. Once a review's findings are settled, the
+     session that settled them makes step 11's offer and runs `wrap-up-session` in its last message.
+     A rework along a review's `rethink` verdict is the exception: it replaces the approach the
+     review judged rather than answering its findings, so the session that ran the review has it
+     reviewed by blind subagents, as `review-code` says, and starts no new session. So is a redesign
+     I choose for a cause a review calls **redesign in this change**: it replaces the structure the
+     review's findings came from rather than answering them one by one. Each such round starts only
+     on my choice, so I bound the chain of rounds.
 10. Repeat for the remaining changes
 11. Before closing, ask: did this work establish an invariant that must always hold, or a reusable
     standard for approaching this kind of problem? If not, say nothing. If so, offer to record it in
@@ -624,19 +633,20 @@ in the tree and says they are there.
 the next paragraph describes.
 
 **A feature branch in a repo that lands work by merge reaches its default branch by a merge that
-waits for my signal.** Before starting the review, the building session runs the project's full
-checks, `prove-it-works` on the branch's claim and `wrap-up-codebase` on the branch, and commits its
-fixes on the branch. Then it starts an independent review of the branch's commits, as step 9 of
-"Work in Small Steps" describes, which ends its part. The review session makes any fixes I choose in
-the building session's worktree, which the building session has left. It shows me its findings and,
-once I give the signal, merges: from a worktree of a freshly fetched `origin/<default>` in a `mktemp
--d` folder, run `git merge --no-ff <branch>`, push with `git push origin HEAD:<default>`, then
-remove that worktree and fast-forward the main checkout with `git -C <main checkout> pull
---ff-only`. The merge does not go through `/commit`, and `--no-ff` makes it a commit even when the
-default branch has not moved. Never rebase the branch onto the default branch to land it, for the
-reason Shell gives. When I answer a review's findings by choosing a redesign or a rework, the review
-session makes it, has it checked by blind subagents and merges it on my signal, as `review-code`
-says.
+waits for my signal.** Before the review, the building session runs the project's full checks,
+`prove-it-works` on the branch's claim and `wrap-up-codebase` on the branch, and commits its fixes
+on the branch. Then the branch's commits are reviewed, as step 9 of "Work in Small Steps" describes.
+The session that ran the review shows me its findings, makes any fixes I choose in the branch's
+worktree, which the building session has left if the review was handed off, and, once I give the
+signal, leaves a worktree it entered, with `ExitWorktree` and `keep`, because git refuses commands
+on the main checkout from inside one, and merges: from a worktree of a freshly fetched
+`origin/<default>` in a `mktemp -d` folder, run `git merge --no-ff <branch>`, push with `git push
+origin HEAD:<default>`, then remove that worktree and fast-forward the main checkout with `git -C
+<main checkout> pull --ff-only`. The merge does not go through `/commit`, and `--no-ff` makes it a
+commit even when the default branch has not moved. Never rebase the branch onto the default branch
+to land it, for the reason Shell gives. When I answer a review's findings by choosing a redesign or
+a rework, the session that ran the review makes it, has it checked by blind subagents and merges it
+on my signal, as `review-code` says.
 
 ## Working Through to a Draft PR
 
@@ -676,10 +686,8 @@ it to a draft PR without stopping for me in between:
    the others, rather than waiting for an earlier one to merge. Every PR in the set starts with
    the merge order, as `write-pr-description` says, so the order lives in the PRs and not in
    who opened what when.
-4. **Start the independent review** as step 9 of "Work in Small Steps" describes, unless this
-   session's commits answer a review's findings, which ship on their own checks as "A change gets
-   one review round" says. CI and the
-   review run on the draft, and I review the PR with both in front of me.
+4. **Have it reviewed** as step 9 of "Work in Small Steps" describes, which also says which commits
+   need no review. CI and the review run on the draft, and I review the PR with both in front of me.
 
 **These stop the loop wherever they come up, and wait for my approval:**
 

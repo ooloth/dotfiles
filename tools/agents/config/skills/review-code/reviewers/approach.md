@@ -14,7 +14,8 @@ Instructions:
    your evaluation criteria.
 2. Until your second message, read the project's files, its docs included, only at the Base ref,
    from the folder the Repository line names, with `git -C <Repository> show <Base ref>:<path>` and
-   `git -C <Repository> grep <pattern> <Base ref>`.
+   `git -C <Repository> grep <pattern> <Base ref>`. When git refuses `-C` because the session is
+   isolated in a worktree, run the same commands without it.
 3. Check the Problem and work out what a solution needs, reading only the code and docs as they are
    at the Base ref. Read no later commit, ticket or PR yet:
    - The Problem line is the author's framing. Read the code and docs it describes, at the Base ref,

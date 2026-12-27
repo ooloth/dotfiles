@@ -36,9 +36,12 @@ the global `CLAUDE.md`: a named model, a bounded file list, its own scratch fold
 of its own. Its report is checked as "Validate What Subagents Tell You" says.
 
 Where Orca's `orchestration` guide says otherwise, this brief wins: pass the brief's model with
-`--model`, using the provider's id for it, and start a worker that changes code with
-`--worktree new-child`, so no two workers commit in one checkout. Tell every subagent not to start
-Orca workers, as it is told not to spawn subagents.
+`--model`, using the provider's id for it, and start a worker that changes code with `--worktree
+new-child`, so no two workers commit in one checkout. Tell every subagent not to start Orca workers,
+as it is told not to spawn subagents.
+
+Tell a worker that changes code to start no review and to report its work finished. Then hand its
+review off from this session, as "Opening a new session" below says, because nobody else will.
 
 ## Worktrees
 

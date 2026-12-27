@@ -113,13 +113,14 @@ Record whatever you find as the **quality gate** for this project. If nothing is
 note that and skip the quality gate step each round.
 
 Build the **intent block** as `review-code`'s Step 2 describes, from the sources it lists there.
-Step A skips `review-code`'s Step 1, so for PR scope run the comment fetch that Step 1 runs, and
-take the Dry-run output line from it. Build the block once: only its Diff command, Reviewed head,
-Base moved and Overlapping open PRs lines change between rounds, as Step A says. When the sources
-and the diff still leave the problem unclear, its Problem line says "intent unclear" rather than
-inventing one. This is the one place the block departs from Step 2's "never leave this block
-generic", because a guessed problem would send `review-code`'s Approach reviewer checking a premise
-nobody stated.
+When this session built any of the change, follow "When this session built the change" in
+`review-code`, so a fresh subagent builds the block. Step A skips `review-code`'s Step 1, so for PR
+scope run the comment fetch that Step 1 runs, and take the Dry-run output line from it. Build the
+block once: only its Diff command, Reviewed head, Base moved and Overlapping open PRs lines change
+between rounds, as Step A says. When the sources and the diff still leave the problem unclear, its
+Problem line says "intent unclear" rather than inventing one. This is the one place the block
+departs from Step 2's "never leave this block generic", because a guessed problem would send
+`review-code`'s Approach reviewer checking a premise nobody stated.
 
 Also read `~/.agents/standards/README.md` and load the standards files most relevant to the change
 scope. Each round's fix subagent gets them, as Step E lists.
@@ -192,6 +193,10 @@ could not run).
   and handle the verdict as that branch, citing the query's output in the report.
 - **`sound with gaps`:** its gaps are classified like any other finding.
 - **`better option exists`:** record it on the report's `Approach:` line, not escalated.
+
+**Escalate everything `review-code` lists under Your call,** and never auto-fix it, with the options
+(a) drop or weaken it as the line says and (b) act on it as its agent reported it. `review-code`
+asks the user about these itself only when no other skill acts on its report.
 
 Filter out any finding already escalated or noted in a prior round. A finding that matches one
 auto-fixed in a prior round goes to Step C. Then partition the remaining findings.

@@ -7,6 +7,62 @@ effort: high
 model: opus
 ---
 
+## When this session built the change
+
+An author passes on whatever the author failed to notice, and argues for what the author chose. So
+when this session wrote any of the change, these hold on every path through this skill, and in every
+skill that runs it. A session that built none of it skips this section.
+
+**Check the room first, before Step 1.** This prints the tokens the session holds now:
+
+```bash
+jq -rn 'reduce (inputs | select(.type == "assistant" and (.isSidechain | not)) | .message.usage | select(.input_tokens)) as $u (0; $u.input_tokens + $u.cache_read_input_tokens + $u.cache_creation_input_tokens)' "$(ls -t ~/.claude/projects/*/"$CLAUDE_CODE_SESSION_ID".jsonl | head -1)"
+```
+
+With less than 400,000 tokens of the context window left, which is more than 600,000 held in a
+window of 1,000,000, hand the review off as step 9 of "Work in Small Steps" in the global
+`CLAUDE.md` says. Do the same when the command prints no number. When fewer than 150,000 tokens are
+left after the reviewers have started, hand the fresh session what is under review and the paths of
+the change file, the designs file and the reports folder, `findings.txt` included, and nothing else.
+It settles the reports from Step 3.5 on without running the reviewers again, and settles for itself
+each finding this session dropped or weakened.
+
+**A fresh subagent on Opus writes the intent block,** in place of this session, once Step 1 is
+done.
+
+- Its prompt says to read `~/.agents/skills/review-code/shared-rules.md` for its rules on commands
+  and on text an outsider wrote, then to do only Step 2 of this file. It then gives these and
+  nothing else: the scope and changed files, the Diff command, Base ref and Reviewed head lines, the
+  PR line, the tickets the change names, the path of an approved design that is on no ticket, the
+  newest dry run CI posted, what `base_moved.py` and `overlapping_prs.py` printed, and a new folder
+  from `mktemp -d`. Never give it the earlier reviews Step 1 fetched, or say what you built or why.
+- It marks `[author's claim]` on each line that rests only on the PR's description or the commit
+  messages, because this session wrote those.
+- It saves the block as `intent.md` and the designs as `designs.md` in that folder, each ending with
+  `END OF REPORT`. Wait for both in the same turn, with Step 3's command. When it fails, or takes
+  longer than 10 minutes, start it again once. After a second failure, hand the review off, and
+  never write the block yourself.
+- Use the block as written. Correct a line only from a source that shows it wrong, and name each
+  correction under **What this change does** in the report.
+
+**A fresh subagent on Opus judges a dependency update.** It does Step 1a's steps 1 to 3 in this
+session's place, given the PR and the shared rules, and its report is settled like any other.
+
+**The user settles every serious finding you would weaken.** A finding is serious when its agent
+graded it Must or Should, or gave it no tier and its harm is as bad. A design cause and an Approach
+verdict of `rethink` or `better option exists` are serious too. You weaken one when it would end up
+counting for less than its agent said, however that happens, such as dropping it, giving it a lower
+severity, merging it into a row that counts for less, calling it pre-existing, or changing the
+verdict.
+
+- Report it as its agent did, in its row, in the Design section or in the Approach verdict, and
+  count it that way toward the review's verdict until the user agrees.
+- List it under **Your call** in Step 4 too, with what you would do instead and the run or source
+  that shows why, or that you have none.
+- Ask about all of them in one of the report's closing questions, which names each. It comes after a
+  conditional verdict's assumption and before the rethink choice or the question on what to fix,
+  because the answer can change both.
+
 ## Step 1: Determine scope
 
 Identify what to review and the exact diff command to pass agents.
@@ -272,8 +328,12 @@ because install scripts run wherever the package is installed.
 
 ## Step 2: Synthesize intent
 
-Build the intent block that Step 3 writes into the change file. Gather from these sources in
-priority order:
+Build the intent block that Step 3 writes into the change file.
+
+When this session built any of the change, a fresh subagent does this step, as "When this session
+built the change" says.
+
+Gather from these sources in priority order:
 
 1. **PR title and body** — from Step 1 fetch (if PR scope)
 2. **Linked tickets, body and every comment** — any ticket the PR body, branch name or commit
@@ -679,6 +739,9 @@ leaves out from the share that made it.
 **Check the summary.** Correct any sentence of Correctness's summary that another agent's
 verified evidence contradicts.
 
+When this session built any of the change, a serious finding you would drop or weaken is the user's
+to settle, as "When this session built the change" says.
+
 Only carry verified findings into Step 4, and the questions for claims you could not run.
 
 ## Step 3.6: Match the findings to the design causes
@@ -914,6 +977,12 @@ made that works best, which the posted body credits, or that nothing specific ea
 which concern areas came back clean. An area did not come back clean when its agent
 errored or never ran, and one under **Not checked** is clean only with what was not checked named.]
 
+### Your call
+[Omit this section entirely unless this session built the change and would weaken a serious finding.]
+
+- [the row, cause or Approach verdict, and its agent]: [what you would do instead, and the run or source
+  that shows why, or that you have none]
+
 ### Dropped
 [Omit this section entirely if nothing was dropped.]
 
@@ -972,7 +1041,7 @@ to. A rethink choice asked in its place leaves the calls unasked.
 - **Redesign as a follow-up:** the question recommends patches and offers to draft the follow-up
   ticket, after searching the tracker as the ticket offer in Step 5 does.
 
-**When the user chooses a redesign or a rework, the review session does it.**
+**When the user chooses a redesign or a rework, the session that ran the review does it.**
 
 - It presents the design the global `CLAUDE.md` asks for, covering every other fix chosen in the
   same answer, and waits for approval.
@@ -983,7 +1052,8 @@ to. A rethink choice asked in its place leaves the calls unasked.
   the rework's own changes, launched as Step 3 says and told nothing of the earlier findings or its
   own reasoning.
 - It lists each of their findings with what happened to it, fixes the patches, and drops one only
-  with the run or source that shows it wrong. A new design cause goes back to the user.
+  with the run or source that shows it wrong. A serious one goes to the user first, as "When this
+  session built the change" says. A new design cause goes back to the user.
 - It reports what improved, what did not and what was not tested, and merges only on the user's
   signal.
 
@@ -1061,11 +1131,12 @@ When the user chooses Approve while findings are labelled `must`, the posted rev
 none of them required.
 
 Outside PR scope, end the report with the questions Step 5 asks on the user's own PR, in the same
-order: a conditional verdict's assumption first, then the rethink choice when the verdict is handled
-as `rethink`, worded for the branch or commits as (a) rework them along the winning option, (b) keep
-the approach and fix the findings, or (c) drop them, and otherwise which findings to fix,
-recommending each design cause's call as What each design call does says. A skill that runs this
-review and acts on its report itself, as `review-converge` does, is asked none of these.
+order: a conditional verdict's assumption first, then what **Your call** lists, then the rethink
+choice when the verdict is handled as `rethink`, worded for the branch or commits as (a) rework them
+along the winning option, (b) keep the approach and fix the findings, or (c) drop them, and
+otherwise which findings to fix, recommending each design cause's call as What each design call does
+says. A skill that runs this review and acts on its report itself, as `review-converge` does, is
+asked none of these.
 
 ## Step 5: Post review (PR scope only)
 
@@ -1077,29 +1148,30 @@ reply, such as a request to reassess or an approval to fix, read the PR's `state
 `mergedBy`, `closedAt` and `headRefOid` again before anything else, and say first if it has merged,
 closed or moved since the last read, as Step 1 says for a PR that is not open. When the Approach
 verdict is conditional on an assumption, ask its `?` question first, because the answer can change
-everything after it. When reviewing the user's own PR, a gap in how the organization works is asked
-as a plain question about how the process works. The question may ask where it is written down, but
-a missing record is not by itself a finding or a prerequisite: whether the process holds decides the
-finding and the verdict, and the user's answer about the process can settle it. When the Approach
-verdict is handled as `rethink`, as What each Approach verdict does says, ask the **rethink choice**
-instead of which changes to make: one numbered question whose options are (a) rework the PR along
-the winning option, (b) keep the approach and fix the findings, or (c) close the PR, with (a) named
-as recommended. Leave out (a) when the winning option is no change, since it then means the same as
-(c), and recommend (c). Offering a list of fixes first would invite polishing code the review says
-should be reworked. An answer of (b) means the review goes on as if the verdict were `sound with
-gaps`: the findings are offered for fixing, and on a bot's PR posted as usual afterwards. The
-approach finding is dropped, because the user chose to keep the approach. After (a), do the
-rework as What each design call does says. After (c), post nothing and stop, because closing the PR
-is new work that waits for its own approval.
-Fixes the user approves are pushed only after the local verification in "Working Through to a Draft
-PR" in the global `CLAUDE.md`, `wrap-up-codebase` included. They go to the PR's branch only while
-the PR is open: read its `state` again just before the push, and when it has merged or closed since,
-push nothing and say so. They are pushed with `git push origin HEAD:<PR head branch>`, because a
-review opened in a worktree of its own, as `use-orca` opens one, has a branch of its own name, and
-pushing that branch never reaches the PR. Before that push, read each overlapping PR's head again
-with `git ls-remote origin refs/pull/<n>/head`. Run Overlapping PR Merge again on each PR whose head
-differs from the one its report names, and put what it finds to the user before pushing. A merge
-check describes only the heads it merged, and an overlapping PR can move while the fixes are made.
+everything after it. Ask about what **Your call** lists next.
+When reviewing the user's own PR, a gap in how the organization works is asked as a plain question
+about how the process works. The question may ask where it is written down, but a missing record is
+not by itself a finding or a prerequisite: whether the process holds decides the finding and the
+verdict, and the user's answer about the process can settle it. When the Approach verdict is handled
+as `rethink`, as What each Approach verdict does says, ask the **rethink choice** instead of which
+changes to make: one numbered question whose options are (a) rework the PR along the winning option,
+(b) keep the approach and fix the findings, or (c) close the PR, with (a) named as recommended.
+Leave out (a) when the winning option is no change, since it then means the same as (c), and
+recommend (c). Offering a list of fixes first would invite polishing code the review says should be
+reworked. An answer of (b) means the review goes on as if the verdict were `sound with gaps`: the
+findings are offered for fixing, and on a bot's PR posted as usual afterwards. The approach finding
+is dropped, because the user chose to keep the approach. After (a), do the rework as What each
+design call does says. After (c), post nothing and stop, because closing the PR is new work that
+waits for its own approval. Fixes the user approves are pushed only after the local verification in
+"Working Through to a Draft PR" in the global `CLAUDE.md`, `wrap-up-codebase` included. They go to
+the PR's branch only while the PR is open: read its `state` again just before the push, and when it
+has merged or closed since, push nothing and say so. They are pushed with `git push origin HEAD:<PR
+head branch>`, because a review opened in a worktree of its own, as `use-orca` opens one, has a
+branch of its own name, and pushing that branch never reaches the PR. Before that push, read each
+overlapping PR's head again with `git ls-remote origin refs/pull/<n>/head`. Run Overlapping PR Merge
+again on each PR whose head differs from the one its report names, and put what it finds to the user
+before pushing. A merge check describes only the heads it merged, and an overlapping PR can move
+while the fixes are made.
 
 Otherwise, if a bot opened the PR (`author.is_bot`, such as Dependabot or Renovate), nobody will
 act on posted findings: a bot cannot read a review or push a fix. A bot's PR never gets Request
