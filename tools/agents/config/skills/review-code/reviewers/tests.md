@@ -17,7 +17,8 @@ test checked still have a test?
    it for the same inputs. A narrower check is not the same property, such as one caller where there
    were several. When nothing checks it, look for the change's stated reason in the PR, the commit
    messages and Context's Recorded decisions. "The new tests replace the old ones" covers no
-   property.
+   property. When the change gives a reason for dropping a property, name any case the removed test
+   checked that the reason does not cover.
 5. Make the cheapest and most telling breaks from steps 3 and 4, **at most three in all**, and run
    only the test that should catch each. A test that still passes under its break is a finding: name
    the test, the break and why its setup can't produce the failure.
