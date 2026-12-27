@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Lints every file a linter covers, and fails after running them all if any found a problem.
 #
-# Run with: bash scripts/checks/linting.bash
+# Run with: /bin/bash scripts/checks/linting.bash
 #
 # Python: ruff check, with rules from ruff.toml at the root, at the version uv.lock pins.
 # Shell: shellcheck on every *.sh and *.bash file outside hidden directories, and on every tracked

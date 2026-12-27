@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs every test, and fails after running them all if any failed.
 #
-# Run with: bash scripts/checks/tests.bash [path...]
+# Run with: /bin/bash scripts/checks/tests.bash [path...]
 #
 # Given paths, such as one test file, it runs only those with pytest and skips the link.bash check.
 #

@@ -67,7 +67,10 @@ against the original failure. The replay uses the input that failed rather
 than a friendly one, withholds the expected answer from the agent, and runs
 again after every subsequent edit, since a result already reported describes
 a file state that no longer exists. One input passing can be luck or wording
-that fits only that input, so two or three variations of it run too. The same
+that fits only that input, so two or three variations of it run too. Where the
+result is a count, such as how many problems an agent reports, each input runs
+several times against both versions, because the same input can give very
+different counts from one run to the next. The same
 inputs also run against the file as it was before the change, and the change
 counts as verified only where the new file does better than the old one; an
 agent that already behaves well without the change shows the change is not
