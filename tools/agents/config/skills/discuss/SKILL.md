@@ -273,11 +273,16 @@ does not count, start a fresh reviewer once more. When that one does not count e
 approach and say that no review of it was completed, and why. Settle the findings a cut-off report
 did hold, whichever way it ends.
 
-An approach is reviewed once. A different option winning, by your rescoring or by the user's choice,
-starts one review of that option by a fresh reviewer before you present it. Your corrections and the
-user's edits start none. When that second review makes yet another option win, start none either,
-and say under "What the review changed" that the option shown was not itself reviewed. A review
-never overrides an option the user chose: what argues against it becomes an open decision.
+**Review the changed approach again,** with a fresh subagent started and sent the draft the same
+way, in a new folder, and told nothing of the earlier round, because a fix can be incomplete or add
+a problem of its own. Stop when a round leads you to change nothing but wording. When a third round
+still changes more, settle its findings and stop anyway, and tell the user what that round changed
+and that the result was not itself reviewed, since an approach still moving by then needs their
+judgement.
+
+When the user chooses a different option, review it the same way before you present it, counting its
+rounds from one. The user's other edits start no round. A review never overrides an option the user
+chose: what argues against it becomes an open decision.
 
 End with the approach, written the same way in the terminal and in the ticket comment, so a reader
 sees what was chosen first and how it was chosen right after:
