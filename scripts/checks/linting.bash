@@ -16,7 +16,8 @@
 # Skill-script allow rules: every Bash allow rule in tools/claude/config/settings.json that names a
 # skill script is written `Bash(uv run ~/.claude/skills/<skill>/scripts/<file> *)`, and every skill
 # writes that script's command the same way (tools/agents/check-skill-rules.py).
-# Standards coverage: the standards files match scan-standards' themes and review-code's reviewers
+# Standards coverage: the standards files match scan-standards' themes and review-code's reviewers,
+# and review-code's steps point to the files they need
 # (tools/agents/tests/test_standards_coverage.py).
 # Each fails when it finds nothing to check.
 set -uo pipefail

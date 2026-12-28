@@ -5,6 +5,9 @@ Run with: uv run --locked pytest tools/agents/tests/test_standards_coverage.py
 scan-standards takes one theme per standards file in its argument-hint. A file added to
 tools/agents/config/standards/ without a theme there is one a scan can never be asked for, and
 nothing else would notice.
+
+review-code reads some of its files only when it needs them, so its SKILL.md and those files are
+checked for the pointers that send a review to them.
 """
 
 from __future__ import annotations
@@ -183,6 +186,39 @@ class ReviewCodeReviewers(unittest.TestCase):
             sorted(path.name for path in (REVIEW_CODE / "reviewers").glob("*.md")),
             sorted(reviewer.file for reviewer in reviewers()),
         )
+
+    def test_each_step_that_needs_a_file_sends_the_review_to_it(self) -> None:
+        """A pointer can be lost in a merge while the file it names stays, and the review then runs
+        without those rules."""
+        posting = (REVIEW_CODE / "posting.md").read_text()
+        needs = {
+            "Files to read when they are needed": ["dependency-updates.md", "posting.md"],
+            "When this session built the change": ["dependency-updates.md", "shared-rules.md"],
+            "Step 1a: Dependency updates": ["dependency-updates.md"],
+            "Step 4: Present findings": ["dependency-updates.md", "posting.md"],
+            "Step 5: Post review (PR scope only)": ["posting.md"],
+            "posting.md": ["dependency-updates.md"],
+        }
+        for place, files in needs.items():
+            start = rf"^## {re.escape(place)}$"
+            text = (
+                posting if place == "posting.md" else section(start, r"(?:^## (?!Code Review)|\Z)")
+            )
+            for file in files:
+                with self.subTest(place=place, file=file):
+                    self.assertRegex(text, rf"~/\.agents/skills/review-code/{re.escape(file)}`")
+
+    def test_the_list_of_files_to_read_comes_first(self) -> None:
+        """After a compaction Claude Code keeps only the start of a skill, so the rule to read the
+        rest again survives only there."""
+        headings = re.findall(r"^## (.+)$", (REVIEW_CODE / "SKILL.md").read_text(), re.M)
+        self.assertEqual(headings[0], "Files to read when they are needed")
+
+    def test_every_file_beside_skill_md_is_one_it_names(self) -> None:
+        files = {path.name for path in REVIEW_CODE.glob("*.md")} - {"SKILL.md"}
+        self.assertTrue(files, f"no files found beside {REVIEW_CODE / 'SKILL.md'}")
+        named = re.findall(r"review-code/([\w-]+\.md)", (REVIEW_CODE / "SKILL.md").read_text())
+        self.assertEqual(sorted(set(named)), sorted(files))
 
     def test_a_reviewer_is_sent_to_exactly_the_standards_its_entry_says_it_grades(self) -> None:
         """Every reviewer that grades a standard reads README.md, for the tiers, so that one says
