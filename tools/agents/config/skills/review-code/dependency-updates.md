@@ -2,7 +2,8 @@
 
 The steps and report sections this file names are `SKILL.md`'s. A subagent sent here does steps 1 to
 3 and reports, beside each finding, every check that failed, was skipped or is pending, and whether
-the tests ran on the new version, because those decide the verdict.
+the tests ran on the new version, because those decide the verdict. The script in step 1 reads a
+PR's pushed head, so with no PR, or for fixes not yet pushed, make its checks by hand on the diff.
 
 Step 1 skips a lockfile because nobody reads one line by line, not because it carries no risk.
 The risk is in the releases the update adopts, and no diff shows them. A release can be malicious

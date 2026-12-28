@@ -27,8 +27,8 @@ These hold for both:
   file. Step 1a still applies when a lockfile or package manifest changed: in the first round, and
   in a later one only when a fix changed a dependency. A review handed over partway is not such a
   run.
-- After a compaction, read this file again in full, then each file the list calls for, before going
-  on.
+- After a compaction, read this file and `~/.agents/skills/review-code/shared-rules.md` again in
+  full, then each file the list calls for, before going on.
 - When one can't be read in full, say which file to restore. Until it can be read, never approve,
   post or push. On a PR someone else opened, also ask neither the posting question nor which
   findings to fix.
@@ -76,8 +76,9 @@ done.
 folder now, which Step 3 then uses. Give the subagent that file's path, the shared rules' path, the
 Diff command, Base ref, Reviewed head, the PR if there is one, and `<reports
 folder>/dependency-updates.md` to save its report at. Start it beside the intent subagent and go on
-without waiting. From there it is one of Step 3's agents, with the same wait, failure table and
-merging.
+without waiting. From there it is one of Step 3's agents, named `Dependency Update` in the report,
+with the same wait, failure table, merging and effect on the verdict, even when Step 1a replaces
+Steps 2 to 3.6.
 
 **The user settles every serious finding you would weaken.** A finding is serious when its agent
 graded it Must or Should, or gave it no tier and its harm is as bad. A design cause and an Approach
@@ -394,8 +395,8 @@ or a record chose an option is reported beside the recommendation, never given a
 ### The reviewers
 
 This list is the one place that says which reviewers exist, when each runs and what it grades,
-except that Step 5 says when Base Moves and Overlapping PR Merge run again on their own. Together
-these are the standing agents.
+except that `posting.md` says when Base Moves and Overlapping PR Merge run again on their own.
+Together these are the standing agents.
 
 **Read the file index in `~/.agents/standards/README.md` before choosing.** A change is **in scope**
 for a reviewer when the index entry of any standard it grades whole covers part of the change. The
@@ -540,7 +541,8 @@ agent's model and its reason, because Step 4 reports both.
 gets new ones, a later round of `review-converge` and a rerun Step 5 asks for included, so no agent
 reads an old diff and an earlier round's reports are never merged again.
 
-- **The reports folder,** empty. Each agent saves its report there under its own file's name.
+- **The reports folder,** empty, or the one already made for the dependency subagent. Each agent
+  saves its report there under its own file's name.
 - **The change file,** `change.md`: the intent block from Step 2, the list of changed, reviewable
   files under `Changed files:`, and `Reports folder: <path>`. On a rerun Step 5 asks for, the new
   output of `base_moved.py` and `overlapping_prs.py` replaces the block's Base moved and Overlapping
@@ -936,9 +938,9 @@ no standing agent can cover X].]
   checked]. [Your evidence in one sentence.]
 
 ### Looks Good
-[One sentence, or on Step 1a's path the short list it describes: the specific choice the author
-made that works best, which the posted body credits, or that nothing specific earns credit, and
-which concern areas came back clean. An area did not come back clean when its agent
+[One sentence, or on Step 1a's path the short list `dependency-updates.md` describes: the specific
+choice the author made that works best, which the posted body credits, or that nothing specific
+earns credit, and which concern areas came back clean. An area did not come back clean when its agent
 errored or never ran, and one under **Not checked** is clean only with what was not checked named.]
 
 ### Your call

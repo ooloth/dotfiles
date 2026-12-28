@@ -280,12 +280,11 @@ it as written rather than improvising a variant. Elsewhere, aim for the way they
 conversation: plain, direct, and in full sentences. Speak to the author as "you", and leave out
 their name and handle. The body and the comments are obviously replies to the PR's author, so a name
 reads as formal. Use a handle only when a notification or telling people apart is wanted, such as
-for another reviewer. No part of the body or a comment has a fixed opener or a stock clause,
-except the bold labels Step 5 names (`**What the comments address:**`, `**What the findings
-address:**` and `**Why it's safe to merge:**`), which help a skimming reader find a part and are
-not sentences. A
-phrase that appears in every review reads as a template, so each part is said in words that fit this
-review.
+for another reviewer. No part of the body or a comment has a fixed opener or a stock clause, except
+the bold labels this file names (`**What the comments address:**`, `**What the findings address:**`
+and `**Why it's safe to merge:**`), which help a skimming reader find a part and are not sentences.
+A phrase that appears in every review reads as a template, so each part is said in words that fit
+this review.
 
 **Credit what's good.** Naming a choice the author got right is part of the review, not padding: it
 tells them what to keep doing, and it shows the findings come from someone who read the work
@@ -306,18 +305,18 @@ one when an occasion calls for it. Thank the author for effort only when the eff
 large.
 
 Structure: make the point of the comment stand out. Its first paragraph is the one thing you want
-the author to take away: the question you're asking, or what you found. Then a blank line, then
-the reasoning and evidence. Someone skimming the review should get each comment's point from its
-first line alone. The point may take a second sentence, such as the clause that makes a question
+the author to take away: the question you're asking, or what you found. Then a blank line, then the
+reasoning and evidence. Someone skimming the review should get each comment's point from its first
+line alone. The point may take a second sentence, such as the clause that makes a question
 answerable, and a comment of one or two sentences needs no break. The review body works the same
-way, in the order Step 5 lists its parts.
+way, in the order this file lists its parts.
 
-**Keep each part short.** The body holds only the parts Step 5 lists, and the dry run notes a body
-or comment whose shape departs from them. An inline comment is its point in one or two sentences,
-then the why, naming the file or function that shows it. Leave out
-what the author can see in the diff beside the comment. A body or comment is short enough when the
-author knows what to change and why after reading it once; cut words until it stops meeting that,
-then put the last one back.
+**Keep each part short.** The body holds only the parts this file lists, and the dry run notes a
+body or comment whose shape departs from them. An inline comment is its point in one or two
+sentences, then the why, naming the file or function that shows it. Leave out what the author can
+see in the diff beside the comment. A body or comment is short enough when the author knows what to
+change and why after reading it once; cut words until it stops meeting that, then put the last one
+back.
 
 Asking something you already have a strong idea about is fine, as long as the question genuinely
 invites them into the reasoning: their intent, an edge case, a judgment call. What's not fine is
