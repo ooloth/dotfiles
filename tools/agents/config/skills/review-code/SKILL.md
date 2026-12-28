@@ -13,25 +13,25 @@ This list is the one place that says when to read each of these files. The steps
 it.
 
 - **Dependency updates,** `~/.agents/skills/review-code/dependency-updates.md`: when a lockfile or
-  package manifest changed, before Step 1a and again before the report. On a PR someone else opened,
-  also before approving any other dependency update, such as a workflow's action, and before a fix
-  that changes a dependency.
+  package manifest changed, before Step 1a and again before the report. Also before any fix that
+  changes a dependency, and, on a PR someone else opened, before approving any other dependency
+  update, such as a workflow's action.
 - **Posting,** `~/.agents/skills/review-code/posting.md`: when a bot opened the PR, before the
   report. When another person opened it, only once the user has replied to the report, before
-  drafting, rewording or posting any part of a review and before fixing anything on the PR.
+  drafting, rewording or posting any part of a review and before fixing anything on the PR. After a
+  skip there is nothing to post, so leave it unread.
 
 These hold for both:
 
 - Read each one in full with the Read tool, unless its full text is already in your context.
-- When another skill runs this one without Step 1, as `review-converge` does, never read the posting
-  file. Step 1a still applies when a lockfile or package manifest changed: in the first round, and
-  in a later one only when a fix changed a dependency. A review handed over partway is not such a
-  run.
+- When another skill runs this one without Step 1, as `review-converge` does, read neither here.
+  That skill says when to check a dependency update. A review handed over partway is not such a run.
 - After a compaction, read this file and `~/.agents/skills/review-code/shared-rules.md` again in
   full, then each file the list calls for, before going on.
-- When one can't be read in full, say which file to restore. Until it can be read, never approve,
-  post or push. On a PR someone else opened, also ask neither the posting question nor which
-  findings to fix.
+- When one can't be read in full, say which file to restore, what was not done without it, and which
+  question you are holding back. Say it under the verdict, or in the reply when the report is
+  already out. Until it can be read, never approve, post or push. On a PR someone else opened, also
+  ask neither the posting question nor which findings to fix.
 
 ## When this session built the change
 
@@ -395,8 +395,8 @@ or a record chose an option is reported beside the recommendation, never given a
 ### The reviewers
 
 This list is the one place that says which reviewers exist, when each runs and what it grades,
-except that `posting.md` says when Base Moves and Overlapping PR Merge run again on their own.
-Together these are the standing agents.
+except that Step 5 and `posting.md` say when Base Moves and Overlapping PR Merge run again on their
+own. Together these are the standing agents.
 
 **Read the file index in `~/.agents/standards/README.md` before choosing.** A change is **in scope**
 for a reviewer when the index entry of any standard it grades whole covers part of the change. The
@@ -1053,12 +1053,13 @@ The rest of a comment, and the body, stay as they would be without the cause.
   nobody confirmed. A claim about how the code behaves is stated as run, or asked as a `?` row when
   it could not be run, never hedged.
 - The Agents section credits each row to every agent that reported it, and every row has at least
-  one name. A name is the agent's name in Step 3's list, such as `Correctness`,
-  whatever its call was named, and an agent run in shares is one name. An agent you added is `Added:
-  <its topic in two or three words>`. A row no agent reported, such as one from Step 1a's script or
-  your own check, is credited to `This session`. `Design Causes` has found something when it named a
-  cause, so list the causes' letters beside its rows, which are any instance it showed and an
-  approach finding one of its causes led to.
+  one name. A name is the agent's name in Step 3's list, such as `Correctness`, whatever its call
+  was named, and an agent run in shares is one name. An agent you added is `Added: <its topic in two
+  or three words>`. A row no agent reported, such as one from Step 1a's script or your own check, is
+  credited to `This session`. When a subagent did Step 1a, its rows are credited to `Dependency
+  Update`. `Design Causes` has found something when it named a cause, so list the causes' letters
+  beside its rows, which are any instance it showed and an approach finding one of its causes led
+  to.
 - Open design questions (`?`) get the (a)/(b) tradeoff format instead of prose. A `?` row for a
   claim Step 3.5 could not run is prose: what you checked and what you are asking.
 - A finding located outside the PR's diff carries `(outside the diff)` after its location in the
@@ -1158,5 +1159,5 @@ means what `posting.md` says, and under `rethink`, where the event follows the a
 alone, as What each Approach verdict does says; approve → APPROVE; request-changes →
 REQUEST_CHANGES; comment → COMMENT.
 
-**Before acting on the user's reply on a PR someone else opened,** read
-`~/.agents/skills/review-code/posting.md`, as the list at the top says, and follow it.
+**Before acting on the user's reply,** read `~/.agents/skills/review-code/posting.md` when the list
+at the top says to, and follow it.

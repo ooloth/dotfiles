@@ -38,9 +38,9 @@ to merge:" heading, and an approval whose prose asks for a fix. The notes never 
 Both modes read the PR once with `gh pr view` first, and refuse a PR that has merged or closed,
 since nobody can act on a review of it. The refusal says when it merged and who merged it, or when
 it closed. A PR state the script does not know is refused too. On a PR a bot opened, such as
-Dependabot's, both modes refuse a change request and inline comments, because a bot can neither
-read a review nor push a fix. The refusal reads your access with `gh repo view`: findings are fixed on the PR's
-branch when you can push to it, and go in a Comment's body when you cannot.
+Dependabot's, both modes refuse a change request and inline comments, because a bot can neither read
+a review nor push a fix. The refusal reads your access with `gh repo view`: findings are fixed on
+the PR's branch when you can push to it, and go in a Comment's body when you cannot.
 """
 
 import argparse

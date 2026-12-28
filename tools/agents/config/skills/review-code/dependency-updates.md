@@ -1,16 +1,20 @@
 # Step 1a: Dependency updates
 
-The steps and report sections this file names are `SKILL.md`'s. A subagent sent here does steps 1 to
-3 and reports, beside each finding, every check that failed, was skipped or is pending, and whether
-the tests ran on the new version, because those decide the verdict. The script in step 1 reads a
-PR's pushed head, so with no PR, or for fixes not yet pushed, make its checks by hand on the diff.
+The numbered steps below are this file's own. Every Step with a capital letter, and every report
+section named here, is `SKILL.md`'s. A subagent sent here does steps 1 to 3 and reports its
+findings, then every check that failed, was skipped or is pending, and whether the tests ran on the
+new version, because those decide the verdict.
 
-Step 1 skips a lockfile because nobody reads one line by line, not because it carries no risk.
-The risk is in the releases the update adopts, and no diff shows them. A release can be malicious
-(a compromised maintainer account, an install script that steals the credentials on a developer
-machine or CI runner), and a matching lockfile hash says nothing about that: it proves only that the
-lockfile agrees with the registry. This applies to dev dependencies as much as to runtime ones,
-because install scripts run wherever the package is installed.
+**Nothing installs a release until its checks have passed.** That covers the releases a change
+adopts and any a fix would adopt. The script in step 1 reads a PR's pushed head, so with no PR, or
+for fixes not yet pushed, make its checks by hand on the diff, reading from the registry.
+
+A lockfile is left out of the reviewable files because nobody reads one line by line, not because it
+carries no risk. The risk is in the releases the update adopts, and no diff shows them. A release
+can be malicious (a compromised maintainer account, an install script that steals the credentials on
+a developer machine or CI runner), and a matching lockfile hash says nothing about that: it proves
+only that the lockfile agrees with the registry. This applies to dev dependencies as much as to
+runtime ones, because install scripts run wherever the package is installed.
 
 1. **Run the check for npm and uv lockfiles.** Skip this when no `package-lock.json` or `uv.lock`
    changed; the script would only exit 2 to say there is nothing for it to check. It reads
@@ -36,10 +40,8 @@ because install scripts run wherever the package is installed.
    means nothing is flagged, 1 means something is, and 2 means the check could not run. On 2,
    stderr says why: fix that, or do the checks by hand. Never read exit 2 as clean.
 
-2. **Check other lockfiles by hand.** When the script runs, it flags each other changed lockfile
-   as `unchecked`. When it does not run, because no npm or uv lockfile changed, every changed
-   lockfile is checked this way. Do
-   the same checks against that ecosystem's registry: each locked hash, the publisher, new
+2. **Check every other changed lockfile by hand,** whether or not the script flags it `unchecked`.
+   Do the same checks against that ecosystem's registry: each locked hash, the publisher, new
    dependencies, install-time code, and publish age.
 
 3. **Judge what a lookup cannot:**

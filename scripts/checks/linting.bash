@@ -17,7 +17,7 @@
 # skill script is written `Bash(uv run ~/.claude/skills/<skill>/scripts/<file> *)`, and every skill
 # writes that script's command the same way (tools/agents/check-skill-rules.py).
 # Standards coverage: the standards files match scan-standards' themes and review-code's reviewers,
-# and review-code's steps point to the files they need
+# and review-code points to the files it reads only when needed, wherever it needs them
 # (tools/agents/tests/test_standards_coverage.py).
 # Each fails when it finds nothing to check.
 set -uo pipefail
