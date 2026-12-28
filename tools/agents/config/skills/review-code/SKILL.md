@@ -25,7 +25,7 @@ These hold for both:
 
 - Read each one in full with the Read tool, unless its full text is already in your context.
 - When another skill runs this one without Step 1, as `review-converge` does, read neither here.
-  That skill says when to check a dependency update. A review handed over partway is not such a run.
+  That skill takes no change to a dependency. A review handed over partway is not such a run.
 - After a compaction, read this file and `~/.agents/skills/review-code/shared-rules.md` again in
   full, then each file the list calls for, before going on.
 - When one can't be read in full, say which file to restore, what was not done without it, and which
@@ -1055,11 +1055,10 @@ The rest of a comment, and the body, stay as they would be without the cause.
 - The Agents section credits each row to every agent that reported it, and every row has at least
   one name. A name is the agent's name in Step 3's list, such as `Correctness`, whatever its call
   was named, and an agent run in shares is one name. An agent you added is `Added: <its topic in two
-  or three words>`. A row no agent reported, such as one from Step 1a's script or your own check, is
-  credited to `This session`. When a subagent did Step 1a, its rows are credited to `Dependency
-  Update`. `Design Causes` has found something when it named a cause, so list the causes' letters
-  beside its rows, which are any instance it showed and an approach finding one of its causes led
-  to.
+  or three words>`. A row no agent reported, such as one from a Step 1a this session did itself, or
+  your own check, is credited to `This session`. `Design Causes` has found something when it named a
+  cause, so list the causes' letters beside its rows, which are any instance it showed and an
+  approach finding one of its causes led to.
 - Open design questions (`?`) get the (a)/(b) tradeoff format instead of prose. A `?` row for a
   claim Step 3.5 could not run is prose: what you checked and what you are asking.
 - A finding located outside the PR's diff carries `(outside the diff)` after its location in the
@@ -1159,5 +1158,6 @@ means what `posting.md` says, and under `rethink`, where the event follows the a
 alone, as What each Approach verdict does says; approve → APPROVE; request-changes →
 REQUEST_CHANGES; comment → COMMENT.
 
-**Before acting on the user's reply,** read `~/.agents/skills/review-code/posting.md` when the list
-at the top says to, and follow it.
+**Before acting on the user's reply,** in every scope, read
+`~/.agents/skills/review-code/dependency-updates.md` and `~/.agents/skills/review-code/posting.md`,
+each only when the list at the top says to, and follow it.

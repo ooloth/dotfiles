@@ -27,6 +27,15 @@ If missing or ambiguous, ask:
 
 Wait for the user's response before continuing.
 
+**This loop takes no change to a dependency.** It builds and tests every round, which would install
+a release nobody has checked. So before anything else, list the changed files. When one is a
+lockfile or package manifest, stop: say which, and that `review-code` reviews the change, because it
+checks each release before anything installs it.
+
+No fix here changes a lockfile or package manifest either. A finding whose fix would is escalated.
+When the user chooses that fix, read `~/.agents/skills/review-code/dependency-updates.md` and check
+each release it adopts before anything installs it.
+
 Once scope is clear, emit:
 
 ```
@@ -122,22 +131,6 @@ Problem line says "intent unclear" rather than inventing one. This is the one pl
 departs from Step 2's "never leave this block generic", because a guessed problem would send
 `review-code`'s Approach reviewer checking a premise nobody stated.
 
-**Check a dependency update once, before the first round.** When a lockfile or package manifest
-changed, do `review-code`'s Step 1a now, from `~/.agents/skills/review-code/dependency-updates.md`,
-with the subagent that "When this session built the change" describes when it applies. Build no
-checkout and run no quality gate before it is settled. Then:
-
-- **Every release was checked and nothing is flagged:** the change is like any other from here, and
-  that file's rule against installing the update no longer holds. Build the review checkout and run
-  the quality gate, which also shows whether the tests pass on the new versions.
-- **A release is flagged, or a check on it could not be made:** end the run before the first round,
-  with the outcome `Stopped: dependency update not cleared`. Escalate each flag and each missing
-  check.
-- **Nothing but lockfiles and package manifests changed:** once every release is clear, run the
-  quality gate and report. There is no first round, because the reviewers have nothing to read.
-
-No fix in the loop changes a dependency. A finding whose fix would is escalated.
-
 Also read `~/.agents/standards/README.md` and load the standards files most relevant to the change
 scope. Each round's fix subagent gets them, as Step E lists.
 
@@ -160,12 +153,12 @@ Round N/5: reviewing...
 ### Step A — Review
 
 Invoke the `review-code` skill directly in the main conversation (via the Skill tool, not the Agent
-tool). Skip `review-code`'s Steps 1, 1a and 2, because Phase 1 has already established the scope and
-the intent and checked any dependency update. Only the intent block's Diff command, Reviewed head,
-Base moved and Overlapping open PRs lines change between rounds, refreshed as the bullets below say.
-Read `~/.agents/skills/review-code/shared-rules.md` before building or running anything and follow
-the rules `review-code`'s steps name, then jump straight to Step 3, which writes new change and
-problem files every round, supplying:
+tool). Skip `review-code`'s Steps 1 and 2, because scope and intent are already established in Phase
+1. Step 1a never applies here. Only the intent block's Diff command, Reviewed head, Base moved and
+Overlapping open PRs lines change between rounds, refreshed as the bullets below say. Read
+`~/.agents/skills/review-code/shared-rules.md` before building or running anything and follow the
+rules `review-code`'s steps name, then jump straight to Step 3, which writes new change and problem
+files every round, supplying:
 
 - The diff command and the reviewable file list, rebuilt this round as Phase 1 says
 - The intent block from Phase 1, with the Base ref every agent's
@@ -254,7 +247,7 @@ The test is: _does applying this require the author to make a choice?_ If no, au
 - Multiple valid approaches exist and the choice depends on requirements or preferences
 - The fix would change a public API, data model, or contract
 - Correctly fixing it requires intent or context only the author has
-- The fix would add, remove or change a dependency
+- The fix would change a lockfile or package manifest
 - The code departs from the approved design and the fix is to record it, because the record is a
   ticket comment or a commit message, which this skill never writes. The options are to record it,
   with the wording drafted, or to change the code back to the design. A departure one of this run's
@@ -417,12 +410,9 @@ Report format:
 **Scope:** [resolved scope]
 **Rounds completed:** N of 5
 **Outcome:** [Clean | Escalations remaining | Repetitions unresolved | Round limit reached |
-Stopped: approach needs a rethink | Stopped: dependency update not cleared]
-**Dependency update:** [each release checked and the result, then each flag and each check that could
-not be made; leave out when no dependency changed]
+Stopped: approach needs a rethink]
 **Approach:** [the last round's Approach verdict, and for `better option exists` the winning
-option in one sentence; "not judged" and why when `review-code` gave none; "not applicable" when only
-dependencies changed]
+option in one sentence; "not judged" and why when `review-code` gave none]
 
 ---
 

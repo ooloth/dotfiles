@@ -84,9 +84,9 @@ on code that is going away.
 [review-converge](./tools/agents/config/skills/review-converge/SKILL.md) reviews and fixes in rounds
 until nothing auto-fixable is left, escalating only the decisions that need an author, and never
 committing its own fixes. When the review says the approach needs a rethink, it stops fixing. It
-spawns one fix agent per round rather than one per file, because a fix and the test guarding it are
-coupled, and splitting by file produces a serial chain of handoffs that looks like parallelism and
-isn't.
+takes no change to a dependency, which `review-code` reviews. It spawns one fix agent per round
+rather than one per file, because a fix and the test guarding it are coupled, and splitting by file
+produces a serial chain of handoffs that looks like parallelism and isn't.
 
 [review-pr-comments-converge](./tools/agents/config/skills/review-pr-comments-converge/SKILL.md)
 answers reviewer feedback and doesn't take the reviewer's word for it: each comment is checked

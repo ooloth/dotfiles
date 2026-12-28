@@ -70,11 +70,11 @@ runtime ones, because install scripts run wherever the package is installed.
      (`gh pr checks <n> -R <owner>/<repo>`). A failing check rules out Approve. Name a skipped or
      pending check in the "Looks Good" line, so the reader knows the Approve did not rest on it.
    - **Tests CI may not have run.** Nothing in this review installs a dependency update's head or
-     runs its tests on this machine. Installing a release, or importing it in a test, runs its
-     code here with the user's credentials, which is the attack this step exists to catch. When
-     you cannot tell from the checks whether the tests ran against the new version, name that gap
-     in the "Looks Good" list, and the verdict is Comment at most. The user can run the tests
-     where they choose.
+     runs its tests on this machine, until its checks have passed and the user has chosen to go on
+     with it. Installing a release, or importing it in a test, runs its code here with the user's
+     credentials, which is the attack this step exists to catch. When you cannot tell from the
+     checks whether the tests ran against the new version, name that gap in the "Looks Good" list,
+     and the verdict is Comment at most. The user can run the tests where they choose.
 
 4. **Report in Step 4's format.** A flag that survives step 3 is a finding. Anchor it on the
    lockfile line of that entry's `version`, which is in the diff. A clean run is the evidence for

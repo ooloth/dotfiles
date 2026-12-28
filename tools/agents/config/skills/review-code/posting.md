@@ -26,7 +26,7 @@ no finding appears in it twice.
   them, including the changelog for a runtime dependency. Run the project's checks and tests, then
   `prove-it-works` on the fix commits' claim, so the changed system runs and not only its tests.
   Step 1a keeps a release off this machine while it is being judged; once the user approves fixing
-  the PR and every release the fix adopts has passed those registry checks, its head is the user's
+  the PR and every release the PR and the fix adopt has passed its checks, its head is the user's
   own change and runs here like one. Run `wrap-up-codebase` on the fix commits, applying its fixes
   and putting its asks to the user, before anything is pushed. Check the overlapping PRs' heads
   first, as Step 5's paragraph on the user's own PR says. Do not rerun the other review agents: the
@@ -39,9 +39,9 @@ no finding appears in it twice.
   review of the new head and ask Step 5's posting question. Its "yes" means Approve, or Comment when
   the user leaves unfixed a `must` that counts toward the verdict, and that Comment names the `must`
   in its body.
-- **When there are no findings,** ask Step 5's posting question. Its "yes" uses Step 4's verdict.
-- **When the user cannot push,** ask Step 5's posting question. Its "yes" means Comment, with
-  the findings in the body, or under `rethink` with only the approach part.
+- **When there are no findings,** ask Step 5's posting question. Its "yes" uses Step 4's verdict. -
+  **When there are findings and the user cannot push,** ask Step 5's posting question. Its "yes"
+  means Comment, with the findings in the body, or under `rethink` with only the approach part.
 
 When the user asks to fix the findings instead of posting, make the fixes through the usual commit
 flow, recheck and push them as Step 5's paragraph on the user's own PR says, adding the "When the
