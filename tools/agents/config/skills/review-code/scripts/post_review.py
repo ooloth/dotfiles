@@ -28,19 +28,19 @@ Review file:
 Without --post it is a dry run: it validates the file and prints the exact payload that would be
 sent, without posting. Only --post sends the review, so a permission rule can hold the post without
 holding the dry run; the flag cannot be abbreviated. The dry run also notes on
-stderr where the review's shape departs from the parts review-code's Step 5 names: a body or comment
-whose point takes more than two sentences before its first blank line, a bold heading Step 5 does
-not name, more prose than the stance, approach and prior reviews, a summary bullet that does not end
-in its locations, an inline comment the "What the comments address:" list leaves out or lists twice,
-an approval of a dependency update with nothing listed under its "Why it's safe to merge:" heading,
-and an approval whose prose asks for a fix. The notes never block.
+stderr where the review's shape departs from the parts review-code's posting.md names: a body or
+comment whose point takes more than two sentences before its first blank line, a bold heading
+posting.md does not name, more prose than the stance, approach and prior reviews, a summary bullet
+that does not end in its locations, an inline comment the "What the comments address:" list leaves
+out or lists twice, an approval of a dependency update with nothing listed under its "Why it's safe
+to merge:" heading, and an approval whose prose asks for a fix. The notes never block.
 
 Both modes read the PR once with `gh pr view` first, and refuse a PR that has merged or closed,
 since nobody can act on a review of it. The refusal says when it merged and who merged it, or when
 it closed. A PR state the script does not know is refused too. On a PR a bot opened, such as
-Dependabot's, both modes refuse a change request and inline comments, because a bot can neither
-read a review nor push a fix. The refusal reads your access with `gh repo view`: findings are fixed on the PR's
-branch when you can push to it, and go in a Comment's body when you cannot.
+Dependabot's, both modes refuse a change request and inline comments, because a bot can neither read
+a review nor push a fix. The refusal reads your access with `gh repo view`: findings are fixed on
+the PR's branch when you can push to it, and go in a Comment's body when you cannot.
 """
 
 import argparse

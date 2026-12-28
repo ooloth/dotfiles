@@ -5,6 +5,10 @@ Run with: uv run --locked pytest tools/agents/tests/test_standards_coverage.py
 scan-standards takes one theme per standards file in its argument-hint. A file added to
 tools/agents/config/standards/ without a theme there is one a scan can never be asked for, and
 nothing else would notice.
+
+review-code reads `dependency-updates.md` and `posting.md` only when it needs them, so the places in
+SENT_FROM, posting.md and review-converge are checked for the pointers that send a review to them.
+Each Step and bold lead of SKILL.md those two files cite is checked to exist.
 """
 
 from __future__ import annotations
@@ -208,3 +212,96 @@ class ReviewCodeReviewers(unittest.TestCase):
             sorted(path.name for path in (REVIEW_CODE / "second-messages").glob("*.md")),
             sorted(files.get(name, f"no reviewer named {name}") for name in named),
         )
+
+
+CONVERGE = CONFIG / "skills" / "review-converge" / "SKILL.md"
+# Where a review is sent to each file it reads on demand, or to the shared rules.
+FIRST_SECTION = "Files to read when they are needed"
+SENT_FROM = {
+    FIRST_SECTION: [
+        "dependency-updates.md",
+        "posting.md",
+        "shared-rules.md",
+    ],
+    "When this session built the change": ["dependency-updates.md", "shared-rules.md"],
+    "Step 1: Determine scope": ["shared-rules.md"],
+    "Step 1a: Dependency updates": ["dependency-updates.md"],
+    # Before the report, and again before a fix.
+    "Step 4: Present findings": ["dependency-updates.md", "posting.md", "dependency-updates.md"],
+    "Step 5: Post review (PR scope only)": ["dependency-updates.md", "posting.md"],
+}
+
+
+class ReviewCodeFilesReadWhenNeeded(unittest.TestCase):
+    def assert_names(self, place: str, text: str, file: str, times: int = 1) -> None:
+        path = f"~/.agents/skills/review-code/{file}"
+        self.assertTrue(
+            text.count(f"{path}`") >= times,
+            f"{place} no longer names {path} {times}x, so a review there runs without its rules",
+        )
+
+    def test_each_section_that_needs_a_file_sends_the_review_to_it(self) -> None:
+        for heading, files in SENT_FROM.items():
+            # Step 4's report template holds a "## Code Review" line, which doesn't end the section.
+            text = section(rf"^## {re.escape(heading)}$", r"(?:^## (?!Code Review)|\Z)")
+            for file, times in Counter(files).items():
+                with self.subTest(heading=heading, file=file):
+                    self.assert_names(f"review-code's {heading!r}", text, file, times)
+
+    def test_posting_and_review_converge_send_the_review_to_the_dependency_rules(self) -> None:
+        for path in (REVIEW_CODE / "posting.md", CONVERGE):
+            with self.subTest(path=path.parent.name + "/" + path.name):
+                self.assert_names(path.name, path.read_text(), "dependency-updates.md")
+
+    def test_the_list_of_files_to_read_comes_first(self) -> None:
+        """After a compaction Claude Code can keep only the start of a skill
+        (https://code.claude.com/docs/en/skills, read 2026-12-28), so the rule to read the rest
+        again has to be there."""
+        headings = re.findall(r"^## (.+)$", (REVIEW_CODE / "SKILL.md").read_text(), re.M)
+        self.assertEqual(headings[0], FIRST_SECTION)
+
+    def test_every_file_beside_skill_md_is_one_it_names(self) -> None:
+        files = {path.name for path in REVIEW_CODE.glob("*.md")} - {"SKILL.md"}
+        self.assertTrue(files, f"no files found beside {REVIEW_CODE / 'SKILL.md'}")
+        named = re.findall(r"review-code/([\w-]+\.md)", (REVIEW_CODE / "SKILL.md").read_text())
+        self.assertEqual(
+            sorted(files - set(named)),
+            [],
+            "SKILL.md never sends a review to these files: add them to its first section",
+        )
+
+    def test_every_step_the_moved_files_cite_is_in_skill_md(self) -> None:
+        headings = set(re.findall(r"^#+ (Step \d\w?(?:\.\d)?):", self.skill(), re.M))
+        for name in ("dependency-updates.md", "posting.md"):
+            cited = set(
+                re.findall(
+                    r"\bStep \d\w?(?:\.\d)?\b", on_one_line((REVIEW_CODE / name).read_text())
+                )
+            )
+            self.assertTrue(cited, f"{name} cites no Step, so this checked nothing")
+            for step in sorted(cited):
+                with self.subTest(file=name, cites=step):
+                    self.assertTrue(
+                        step in headings, f"{name} cites {step}, which SKILL.md does not have"
+                    )
+
+    def test_every_lead_posting_md_cites_is_in_skill_md(self) -> None:
+        posting = on_one_line((REVIEW_CODE / "posting.md").read_text())
+        skill = on_one_line(self.skill())
+        cited = {"What each design call does", "What each Approach verdict does"}
+        misworded = (
+            set(re.findall(r"\bWhat \w+ (?:design call|Approach verdict) \w+", posting)) - cited
+        )
+        self.assertEqual(
+            misworded, set(), "posting.md cites a rule by a name SKILL.md does not use"
+        )
+        for lead in sorted(cited | {"Redesign as a follow-up"}):
+            with self.subTest(lead=lead):
+                self.assertTrue(lead in posting, f"posting.md no longer cites {lead!r}")
+                self.assertTrue(
+                    re.search(rf"\*\*{re.escape(lead)}[.:]\*\*", skill),
+                    f"posting.md cites {lead!r}, which SKILL.md no longer has",
+                )
+
+    def skill(self) -> str:
+        return (REVIEW_CODE / "SKILL.md").read_text()

@@ -21,4 +21,4 @@ tracked.
 every allow rule in `tools/claude/config/settings.json` for a skill script matches the command every
 skill writes for it. Their tests are in `tests/`.
 `tests/test_standards_coverage.py` is a check of its own, which `scripts/checks/linting.bash` also
-runs: it compares the standards files with `scan-standards`' themes and `review-code`'s reviewers.
+runs. Its docstring says what it checks.
