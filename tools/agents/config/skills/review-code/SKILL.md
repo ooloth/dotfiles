@@ -1104,7 +1104,8 @@ choice when the verdict is handled as `rethink`, worded for the branch or commit
 along the winning option, (b) keep the approach and fix the findings, or (c) drop them, and
 otherwise which findings to fix, recommending each design cause's call as What each design call does
 says. A skill that runs this review and acts on its report itself, as `review-converge` does, is
-asked none of these.
+asked none of these. Before making a fix that changes a dependency, read
+`~/.agents/skills/review-code/dependency-updates.md`.
 
 ## Step 5: Post review (PR scope only)
 
@@ -1130,16 +1131,17 @@ reworked. An answer of (b) means the review goes on as if the verdict were `soun
 findings are offered for fixing, and on a bot's PR posted as usual afterwards. The approach finding
 is dropped, because the user chose to keep the approach. After (a), do the rework as What each
 design call does says. After (c), post nothing and stop, because closing the PR is new work that
-waits for its own approval. Fixes the user approves are pushed only after the local verification in
-"Working Through to a Draft PR" in the global `CLAUDE.md`, `wrap-up-codebase` included. They go to
-the PR's branch only while the PR is open: read its `state` again just before the push, and when it
-has merged or closed since, push nothing and say so. They are pushed with `git push origin HEAD:<PR
-head branch>`, because a review opened in a worktree of its own, as `use-orca` opens one, has a
-branch of its own name, and pushing that branch never reaches the PR. Before that push, read each
-overlapping PR's head again with `git ls-remote origin refs/pull/<n>/head`. Run Overlapping PR Merge
-again on each PR whose head differs from the one its report names, and put what it finds to the user
-before pushing. A merge check describes only the heads it merged, and an overlapping PR can move
-while the fixes are made.
+waits for its own approval. Before making a fix that changes a dependency, read
+`~/.agents/skills/review-code/dependency-updates.md`. Fixes the user approves are pushed only after
+the local verification in "Working Through to a Draft PR" in the global `CLAUDE.md`,
+`wrap-up-codebase` included. They go to the PR's branch only while the PR is open: read its `state`
+again just before the push, and when it has merged or closed since, push nothing and say so. They
+are pushed with `git push origin HEAD:<PR head branch>`, because a review opened in a worktree of
+its own, as `use-orca` opens one, has a branch of its own name, and pushing that branch never
+reaches the PR. Before that push, read each overlapping PR's head again with `git ls-remote origin
+refs/pull/<n>/head`. Run Overlapping PR Merge again on each PR whose head differs from the one its
+report names, and put what it finds to the user before pushing. A merge check describes only the
+heads it merged, and an overlapping PR can move while the fixes are made.
 
 **When a bot opened the PR,** first ask what `posting.md` says to ask. The question below comes
 last.
@@ -1158,6 +1160,5 @@ means what `posting.md` says, and under `rethink`, where the event follows the a
 alone, as What each Approach verdict does says; approve → APPROVE; request-changes →
 REQUEST_CHANGES; comment → COMMENT.
 
-**Before acting on the user's reply,** in every scope, read
-`~/.agents/skills/review-code/dependency-updates.md` and `~/.agents/skills/review-code/posting.md`,
-each only when the list at the top says to, and follow it.
+**Before acting on the user's reply on a PR someone else opened,** read
+`~/.agents/skills/review-code/posting.md` when the list at the top says to, and follow it.

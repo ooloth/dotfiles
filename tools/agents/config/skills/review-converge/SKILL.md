@@ -27,15 +27,6 @@ If missing or ambiguous, ask:
 
 Wait for the user's response before continuing.
 
-**This loop takes no change to a dependency.** It builds and tests every round, which would install
-a release nobody has checked. So before anything else, list the changed files. When one is a
-lockfile or package manifest, stop: say which, and that `review-code` reviews the change, because it
-checks each release before anything installs it.
-
-No fix here changes a lockfile or package manifest either. A finding whose fix would is escalated.
-When the user chooses that fix, read `~/.agents/skills/review-code/dependency-updates.md` and check
-each release it adopts before anything installs it.
-
 Once scope is clear, emit:
 
 ```
@@ -91,6 +82,20 @@ looking at.
 
 If the manifest points somewhere other than the paths under review, report it and stop, the same
 as for staleness.
+
+**This loop takes no change to a dependency.** It builds and tests every round, which would install
+a release nobody has checked. A dependency changes in a lockfile, a package manifest, a script's
+inline list of packages, a workflow's action or a container's base image.
+
+So before Phase 1, and again on each round's snapshot before it is built, compare the whole tree
+with the Base ref, with uncommitted and untracked files included, whatever the scope. When a
+dependency changed, stop: say in which file, and that `review-code` reviews the change, because it
+checks each release before anything installs it.
+
+No fix here changes a dependency either. A finding whose fix would is escalated. When the user
+chooses that fix, read `~/.agents/skills/review-code/dependency-updates.md` and check each release
+it adopts before anything installs it. Once every release has passed, the final pass goes on with
+that change allowed. When one has not, install nothing and put it back to the user.
 
 ---
 
@@ -153,9 +158,9 @@ Round N/5: reviewing...
 ### Step A — Review
 
 Invoke the `review-code` skill directly in the main conversation (via the Skill tool, not the Agent
-tool). Skip `review-code`'s Steps 1 and 2, because scope and intent are already established in Phase
-1. Step 1a never applies here. Only the intent block's Diff command, Reviewed head, Base moved and
-Overlapping open PRs lines change between rounds, refreshed as the bullets below say. Read
+tool). Skip `review-code`'s Steps 1 and 2, because Phase 1 has already established the scope and the
+intent. Step 1a never applies here. Only the intent block's Diff command, Reviewed head, Base moved
+and Overlapping open PRs lines change between rounds, refreshed as the bullets below say. Read
 `~/.agents/skills/review-code/shared-rules.md` before building or running anything and follow the
 rules `review-code`'s steps name, then jump straight to Step 3, which writes new change and problem
 files every round, supplying:
@@ -247,7 +252,7 @@ The test is: _does applying this require the author to make a choice?_ If no, au
 - Multiple valid approaches exist and the choice depends on requirements or preferences
 - The fix would change a public API, data model, or contract
 - Correctly fixing it requires intent or context only the author has
-- The fix would change a lockfile or package manifest
+- The fix would add, remove or change a dependency
 - The code departs from the approved design and the fix is to record it, because the record is a
   ticket comment or a commit message, which this skill never writes. The options are to record it,
   with the wording drafted, or to change the code back to the design. A departure one of this run's
