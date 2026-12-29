@@ -17,17 +17,17 @@ Use up to 25 subagents to explore the following data sources:
 3. Study the project-level Claude Code configuration in `./.claude/`
 4. Study the user's recent Claude Code sessions in `~/.local/share/claude-sessions/`. First run
    `~/Repos/ooloth/dotfiles/tools/claude/session_logs.py --save`, which brings it up to date and
-   exits 1 when it can't. The folder holds a copy of each session, live or deleted, since saving
-   began on this Mac, so choose sessions by date. When the dates asked about have few sessions or
-   none, say that logs may be missing, not that nothing happened. A session that moved between
-   folders is saved in each, so count each session ID, and each file under it, once, and read the
-   copy with the largest transcript. Where the folder does not exist or the command exits 1, also
-   use `~/.claude/projects/`, laid out the same way. The directory names start with `-`, so from
-   inside either folder, glob them as `./*/*.jsonl`, or tools like grep read them as options. When
-   `PRIVATE_VERTEX_ONLY_REPOS` in `~/Repos/ooloth/dotfiles/private.env` names any repo, some
-   sessions can hold data only Vertex AI may receive. Then check that
-   `echo "$CLAUDE_CODE_USE_VERTEX"` prints `1` before each read of a session, have every subagent do
-   the same, and when it doesn't, stop reading and ask the user
+   exits with anything but 0 when it can't. The folder holds a copy of each session, live or
+   deleted, since saving began on this Mac, so choose sessions by date. When the dates asked about
+   have few sessions or none, say that logs may be missing, not that nothing happened. A session
+   that moved between folders is saved in each, so count each session ID, and each file under it,
+   once, and read the copy with the largest transcript. Where the folder does not exist or the
+   command exits with anything but 0, also use `~/.claude/projects/`, laid out the same way. The
+   directory names start with `-`, so from inside either folder, glob them as `./*/*.jsonl`, or
+   tools like grep read them as options. When `PRIVATE_VERTEX_ONLY_REPOS` in
+   `~/Repos/ooloth/dotfiles/private.env` names any repo, some sessions can hold data only Vertex AI
+   may receive. Then check that `echo "$CLAUDE_CODE_USE_VERTEX"` prints `1` before each read of a
+   session, have every subagent do the same, and when it doesn't, stop reading and ask the user
 5. Study the Claude Code skills docs: https://code.claude.com/docs/en/skills
 6. Study the Claude Code hooks docs: https://code.claude.com/docs/en/hooks-guide
 7. Study the Claude Code subagents docs: https://code.claude.com/docs/en/sub-agents

@@ -14,8 +14,7 @@ date: 2026-12-29
 - A session that starts while the user's settings file is a link that points at nothing falls back
   to Claude Code's default period and deletes every older log. With such a link, 0 of 2 transcripts
   from September were left, and with a working link to a long period, 2 of 2 (Claude Code 2.1.358 in
-  scratch homes, 2026-12-29). This repo makes that file a link, and a working link has been broken
-  before ([question](../questions/should-symlink-refuse-to-replace-a-real-file.md)).
+  scratch homes, 2026-12-29). This repo makes that file a link.
 
 ## Decision
 
