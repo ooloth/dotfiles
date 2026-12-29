@@ -1161,9 +1161,9 @@ post each as "Redesign as a follow-up" says.
   first, then other behaviour fixes, then tests and documentation.
 
 **What each finding does.** This table is the one place that says so, for every row, a cause's
-included. A severity the user gives replaces every other grade, and the verdict is read again and
-given to them. A fact they give settles a `depends` one at the severity its agent named for that
-fact.
+included, except as the paragraph on CI below says. A severity the user gives replaces every other
+grade, and the verdict is read again and given to them. A fact they give settles a `depends` one at
+the severity its agent named for that fact.
 
 | State                     | Severity cell          | Verdict         | Mark                  |
 | ------------------------- | ---------------------- | --------------- | --------------------- |
@@ -1189,8 +1189,29 @@ The first that matches is the verdict, and the sentence under it names what deci
   - every check this review calls for was made: each script gave an answer or its checks were made
     by hand, and each file the list at the top calls for was read in full. A second grade that was
     never made doesn't count here
-  - `dependency-updates.md` does not rule it out
+  - neither `dependency-updates.md` nor the paragraph on CI below rules it out
 - **Comment** — anything else.
+
+**CI on an open PR.** Read it in Step 1, before the verdict and just before posting, with
+`gh pr checks <n> -R <owner>/<repo>` and
+`gh run list -R <owner>/<repo> --commit <Reviewed head> --limit 100`, because the first leaves out a
+workflow that is held or failed to start. Read each failed check's log. When nothing ran, look at a
+recently merged PR to see whether the repo runs any CI. Skip this when `review-converge` runs the
+review.
+
+- **In the report,** under the verdict, name each check that hasn't passed and say whether this
+  change caused it. When CI can't be read, say so and treat every check as not passed.
+- **The author can be relied on** to get CI passing when they are not a bot, and are the user or an
+  `OWNER` or `MEMBER` of the PR's repository. When auto-merge is on, that holds only for the checks
+  `gh pr checks --required` lists, because GitHub waits for no others. Then a check that hasn't
+  passed doesn't rule out Approve, and neither does a finding of any severity that the check fails
+  on, when its fix is mechanical and the check passes without this change. The approval says it
+  counts on CI passing and asks for another look if that takes more than a mechanical fix.
+- **Otherwise,** a check that hasn't passed rules out Approve. A skipped one doesn't, except as
+  `dependency-updates.md` says.
+- **Whoever the author is,** a failure this change caused holds the merge when its fix needs review,
+  meaning it would change the approach or add code the check can't prove right, however small the
+  bug.
 
 Provenance outranks severity. A finding labelled `[pre-existing]` does not count, and its detail
 says it was already true at the Base ref. The exception is a pre-existing defect this change makes

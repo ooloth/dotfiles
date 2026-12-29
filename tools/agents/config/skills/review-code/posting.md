@@ -131,7 +131,8 @@ On any answer to Step 5's posting question other than "skip":
   each one that has nothing to say (see the audience and tone guidance below):
   - **The stance:** what the review means for the author overall, said the way a teammate would say
     it out loud, in words that fit this review, never the event's name:
-    - **Approve:** it can merge as it is. Don't ask for a fix here.
+    - **Approve:** it can merge as it is. Don't ask for a fix here, except the condition on CI in
+      Step 4.
     - **Comment:** what approval is waiting on, such as an answer, a check that did not finish or a
       finding you are unsure about, asked with curiosity rather than as instructions.
     - **Request Changes:** what has to change before it merges.

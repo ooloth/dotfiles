@@ -86,10 +86,9 @@ runtime ones, because install scripts run wherever the package is installed.
      where the repo imports the package, to judge whether a breaking change reaches this code. A
      package the repo never imports reaches it through the packages that depend on it, so look at
      how they use it.
-   - **CI.** The check neither builds nor tests. Read the PR's check results (`gh pr checks <n> -R
-     <owner>/<repo>`). A failing check rules out Approve. So does a pending one until it finishes,
-     and a skipped one until you can say why it doesn't matter to this update, which the "Looks
-     Good" list then says.
+   - **CI.** The check neither builds nor tests. CI's result counts as "CI on an open PR" in
+     Step 4 says. A skipped check also rules out Approve until you can say why it doesn't matter to
+     this update, which the "Looks Good" list then says.
    - **Tests CI may not have run.** Nothing in this review installs a dependency update's head or
      runs its tests on this machine, until its checks have passed and the user has chosen to go on
      with it. Installing a release, or importing it in a test, runs its code here with the user's
