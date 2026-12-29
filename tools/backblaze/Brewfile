@@ -1,7 +1,7 @@
 require_relative "../macos/computer"
 
 # Exclude ~/.claude/projects, ~/.local/share/claude-sessions and ~/.local/state/factory/runs in its
-# settings, because session logs stay on the Mac that made them
+# settings, because session logs stay on the Mac that made them unless #460 decides otherwise
 if mini?
   cask "backblaze"
 end

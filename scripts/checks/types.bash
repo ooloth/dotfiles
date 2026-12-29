@@ -12,7 +12,7 @@
 # import the script's types for its annotations, as `tools.github.repo_settings`. It is a flag
 # because ty 0.0.85, run as below, did not apply the same path set as `extra-paths` in ty.toml.
 # The other folders are too, because scripts and tests in them import modules beside them by their
-# bare names, which Python finds there when it runs the script.
+# bare names. Python finds those when it runs a script, and a test adds the folder to sys.path.
 #
 # ty, and every package it resolves the scripts' imports from, come from the repo's uv project at
 # the versions uv.lock pins. ty reads the project's .venv, and --locked fails when uv.lock is out

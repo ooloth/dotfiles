@@ -33,9 +33,9 @@ read. Links are not followed. Saving starts on each Mac when it first gets this 
 deleted there before then is not in its saved folder.
 
 A save starts when a turn finishes and when a session starts or ends, from hooks in `settings.json`.
-The status line starts one too when none was tried for five minutes. Once saves have failed for two
-days, it shows `logs not all saved since <day>: run save-logs`. `save-logs` saves now, says what
-went wrong and exits 1 when anything was not saved. The last failure is also in
+The status line starts one too when none was tried for five minutes. Two days after the first save
+that failed with none working since, it shows `logs not all saved since <day>: run save-logs`.
+`save-logs` saves now and says what went wrong. The last failed save's reason is also in
 `~/.local/state/claude/session-logs-error.txt`. `log check failed: <reason>` means the status line
 could not check. Only terminal sessions have a status line.
 
@@ -44,7 +44,8 @@ of past sessions reads only the saved folder. Claude Code moves a session to ano
 when it enters or leaves a worktree, and the saved folder then holds it in both. So count each
 session ID, and each file under it, once, and read the copy with the largest transcript. On a Mac
 where `PRIVATE_VERTEX_ONLY_REPOS` in `private.env` names any repo, some sessions can hold data only
-Vertex AI may receive.
+Vertex AI may receive, so read them only while `echo "$CLAUDE_CODE_USE_VERTEX"` prints `1`, checked
+before each read.
 
 What this does not protect against: a log that Claude Code shortens or rewrites is saved as it now
 is, a log deleted before it was saved is lost without a message, and a session whose logs go outside
@@ -52,7 +53,8 @@ is, a log deleted before it was saved is lost without a message, and a session w
 [`CLAUDE_CONFIG_DIR`](https://code.claude.com/docs/en/env-vars) names another folder, is not saved.
 
 A secret that reached a session has to be deleted from `~/.claude/projects/` first and then from the
-saved folder, because the next save copies a live file again.
+saved folder, hidden files included, because the next save copies a live file again and one that was
+killed can leave a hidden part of a log.
 
 [Decision 023][d023] says why every session is kept, [025][d025] why the logs are copied, and
 [024][d024] what starts the saves.

@@ -59,7 +59,7 @@ class HomeTest(unittest.TestCase):
         return self.folders.saved / log
 
 
-@unittest.skipUnless(sys.platform == "darwin", "saves run only on Macs, with the rsync macOS has")
+@unittest.skipUnless(sys.platform == "darwin", "needs the rsync macOS has")
 class Saving(HomeTest):
     def test_a_log_that_grew_is_updated_and_a_deleted_one_stays(self) -> None:
         log, subagent = self.write(LOG, "one\n"), self.write(SUBAGENT, "found\n")
@@ -139,6 +139,7 @@ class Saving(HomeTest):
 
         with (
             mock.patch.object(LOGS, "SAVE_LIMIT_S", 1),
+            mock.patch.object(LOGS, "STOP_LIMIT_S", 1),
             mock.patch.object(LOGS, "_start_rsync", start_and_freeze),
         ):
             self.assertEqual(LOGS.save(self.folders), "rsync took longer than 1 seconds")
@@ -147,6 +148,14 @@ class Saving(HomeTest):
         self.write(LOG, "one\n")
         self.assertIsNone(LOGS.save(self.folders))
         self.assertTrue(self.saved(LOG).exists())
+
+    def test_a_slow_rsync_is_stopped_and_leaves_no_part_of_a_log(self) -> None:
+        big = self.write("a/big.jsonl", "")
+        with big.open("wb") as file:
+            file.truncate(100_000_000_000)
+        with mock.patch.object(LOGS, "SAVE_LIMIT_S", 0.5):
+            self.assertIn("rsync took longer", LOGS.save(self.folders) or "")
+        self.assertEqual([path for path in self.folders.saved.rglob("*") if path.is_file()], [])
 
 
 class WarningThatSavingFails(HomeTest):
@@ -167,19 +176,15 @@ class WarningThatSavingFails(HomeTest):
         warned = []
         with mock.patch.object(LOGS, "start_save", start_save):
             for now in times:
-                before = {path: path.exists() for path in self.marks()}
+                was_failing = self.folders.failing_since_file.exists()
                 started = saves
                 if LOGS.check_saving(self.home, now) is not None:
                     warned.append((now - self.START) / DAY_S)
                 if saves > started:  # give what the try wrote the simulated time
                     os.utime(self.folders.lock_file, (now, now))
-                    since = self.folders.failing_since_file
-                    if since.exists() and not before[since]:
-                        os.utime(since, (now, now))
+                    if not was_failing and not saves_work:
+                        os.utime(self.folders.failing_since_file, (now, now))
         return saves, warned
-
-    def marks(self) -> tuple[Path, Path]:
-        return self.folders.lock_file, self.folders.failing_since_file
 
     def minutes(self, day: float, count: int) -> list[float]:
         return [self.START + day * DAY_S + minute * 60 for minute in range(count)]
@@ -190,7 +195,7 @@ class WarningThatSavingFails(HomeTest):
         self.assertEqual(warned[-1], (3 * 24 * 60 - 1) / (24 * 60))
 
     def test_it_shows_from_the_second_day_in_one_minute_sessions(self) -> None:
-        times = [time for day in range(4) for time in self.minutes(day, 1)]
+        times = [at for day in range(4) for at in self.minutes(day, 1)]
         _, warned = self.refresh(times, saves_work=False)
         self.assertEqual(warned, [2.0, 3.0])
 
@@ -265,7 +270,7 @@ class TheHookCommand(HomeTest):
             self.checkout.unlink()
             self.assertEqual(self.run_command().returncode, 1)
 
-    @unittest.skipUnless(sys.platform == "darwin", "saves run only on Macs")
+    @unittest.skipUnless(sys.platform == "darwin", "needs the rsync macOS has")
     def test_its_save_outlives_the_hooks_process_group(self) -> None:
         self.write(LOG, "one\n")
         hook = subprocess.Popen(
@@ -290,7 +295,7 @@ class RunningItByHand(HomeTest):
             check=False,
         )
 
-    @unittest.skipUnless(sys.platform == "darwin", "saves run only on Macs")
+    @unittest.skipUnless(sys.platform == "darwin", "needs the rsync macOS has")
     def test_it_saves_and_exits_0_only_when_everything_was_saved(self) -> None:
         self.write(LOG, "one\n")
         done = self.run_script()
@@ -305,7 +310,7 @@ class RunningItByHand(HomeTest):
         done = self.run_script("--help")
         self.assertEqual(done.returncode, 0)
         self.assertIn("--hook", done.stdout)
-        for args in (["--ho"], ["--save"], ["now"]):
+        for args in (["--ho"], ["--hok"], ["now"]):
             with self.subTest(args=args):
                 self.assertEqual(self.run_script(*args).returncode, 2)
         self.assertFalse((self.home / ".local").exists())

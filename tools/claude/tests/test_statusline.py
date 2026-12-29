@@ -932,7 +932,7 @@ class SessionLogWarning(unittest.TestCase):
         self.assertTrue(warning.startswith("log check failed: RuntimeError: why why"), warning)
         self.assertEqual(len(warning), 80)
 
-    @unittest.skipUnless(sys.platform == "darwin", "saves run only on Macs")
+    @unittest.skipUnless(sys.platform == "darwin", "needs the rsync macOS has")
     def test_a_save_not_tried_lately_is_started(self) -> None:
         home = self.tmp / "home"
         note_saves(home, last_tried_at=time.time() - 3600)

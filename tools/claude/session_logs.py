@@ -26,6 +26,7 @@ from pathlib import Path
 # written asynchronously" (https://code.claude.com/docs/en/hooks, read 2026-12-29)
 SETTLE_S = 2
 SAVE_LIMIT_S = 120
+STOP_LIMIT_S = 5
 TRY_EVERY_S = 5 * 60
 WARN_AFTER_S = 2 * 24 * 3600
 
@@ -71,6 +72,16 @@ def _start_rsync(folders: LogFolders) -> subprocess.Popen[str]:
     )
 
 
+def _stop(rsync: subprocess.Popen[str]) -> None:
+    """End both of rsync's processes. Asked first, it removes the log it was part-way through."""
+    os.killpg(rsync.pid, signal.SIGTERM)
+    try:
+        rsync.communicate(timeout=STOP_LIMIT_S)
+    except subprocess.TimeoutExpired:
+        os.killpg(rsync.pid, signal.SIGKILL)
+        rsync.communicate()
+
+
 def _copy(folders: LogFolders) -> str | None:
     """Copy what changed, and return what went wrong."""
     folders.saved.mkdir(parents=True, exist_ok=True)
@@ -79,8 +90,7 @@ def _copy(folders: LogFolders) -> str | None:
     try:
         _, errors = rsync.communicate(timeout=SAVE_LIMIT_S)
     except subprocess.TimeoutExpired:
-        os.killpg(rsync.pid, signal.SIGKILL)  # rsync runs as two processes
-        rsync.communicate()
+        _stop(rsync)
         return f"rsync took longer than {SAVE_LIMIT_S} seconds"
     if rsync.returncode == 0:
         return None
