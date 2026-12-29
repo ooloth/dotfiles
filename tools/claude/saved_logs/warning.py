@@ -203,8 +203,8 @@ def request_file(paths: LogPaths) -> Path:
 
 
 def read_request(path: Path) -> NeverRequested | Requested:
-    """The last request any session made. One that cannot be read counts as none, which delays a
-    warning by ten minutes at most."""
+    """The last request any session made. One that cannot be read counts as none, so a warning
+    waits for three more."""
     try:
         data = state_file.mapping(json.loads(path.read_text()))
         return Requested(

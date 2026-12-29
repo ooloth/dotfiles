@@ -141,7 +141,7 @@ class RunningItByHand(HomeTest):
             contextlib.redirect_stdout(printed),
         ):
             self.assertEqual(COMMAND.main(["--save"], self.home.root), 1)
-        self.assertIn("another save ran for 150 seconds", said.getvalue())
+        self.assertIn("all 150 seconds this one waited", said.getvalue())
         self.assertEqual(printed.getvalue(), "")
 
     def test_the_report_says_that_saving_has_stopped_and_shows_recent_errors(self) -> None:

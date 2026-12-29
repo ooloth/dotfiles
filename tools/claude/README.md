@@ -28,9 +28,9 @@ Claude Code deletes a session's logs once it has gone unused for
 [`cleanupPeriodDays`](https://code.claude.com/docs/en/settings-reference#cleanupperioddays), a
 setting in `settings.json`. `session_logs.py` copies every file under `~/.claude/projects/` to
 `~/.local/share/claude-sessions/` first: transcripts, subagents' transcripts, tool output and each
-project's memory files. Claude Code's own folder is only read, and nothing is ever removed from the
-saved one. Saving starts on each Mac when it first gets this script, so a session deleted there
-before then is not in its saved folder.
+project's memory files. A linked folder is not followed. Claude Code's own folder is only read, and
+no log is ever removed from the saved one. Saving starts on each Mac when it first gets this script,
+so a session deleted there before then is not in its saved folder.
 
 A file has the same path below both folders, such as `<project>/<session ID>.jsonl`, so an analysis
 of past sessions reads only the saved folder. Claude Code moves a session to another project folder
@@ -48,12 +48,13 @@ because the next save copies a live file again.
 session logs stay on the Mac that made them.
 
 A save starts when a turn finishes and when a session starts or ends, from hooks in `settings.json`,
-and the status line requests one when the last is old. `tools/claude/session_logs.py` prints how the
-last save went, what was lost and recent errors. With `--save` it saves first, and exits 1 when
-anything could not be saved. The status line shows the most serious of these, and how many more
-apply:
+and the status line requests one when the last is five minutes old. `tools/claude/session_logs.py`
+prints how the last save went, what was lost and recent errors. With `--save` it saves first, and
+exits 1 when anything could not be saved or another save ran the whole time. Only terminal sessions
+have a status line. It shows the most serious of these, and how many more apply:
 
-- `log check failed: <reason>`: the check could not run, or a save could not be requested.
+- `log check failed: <reason>`: the check could not run, a save could not be requested, or Claude
+  Code did not say where this session's log is.
 - `logs not saved since <day>` or `no record of logs being saved`: three saves in a row were
   requested and none finished.
 - `logs written outside ~/.claude/projects`: this session's log is not saved, such as when
@@ -61,7 +62,8 @@ apply:
 - `<n> logs unsaved since <day>`: saves run, but have not saved these logs for two days or more.
 - `<n> log paths unreadable`: something under `~/.claude/projects/` could not be read.
 
-A log deleted before it was saved is lost. Its warning stops then, and `session_logs.py` lists it.
+A log deleted before its latest content was saved is lost. Its warning stops then, and
+`session_logs.py` lists the newest 50.
 
 [d023]: https://github.com/ooloth/dotfiles/blob/main/docs/decisions/023-every-claude-code-sessions-logs-are-kept-not-only-those-that-ran-a-review.md
 [d024]: https://github.com/ooloth/dotfiles/blob/main/docs/decisions/024-claude-codes-own-hooks-and-status-line-start-the-saving-of-session-logs.md

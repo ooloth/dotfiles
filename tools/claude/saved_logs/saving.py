@@ -61,8 +61,7 @@ SaveRun = Finished | AnotherSaveRunning | Failed
 
 
 def report_error(text: str) -> None:
-    """Print a dated line where a person reads it: the terminal, or for a save started in the
-    background, the errors file."""
+    """Print a dated line to stderr, which for a save started in the background is the errors file."""
     print(f"{when(UnixSeconds(time.time()))} {' '.join(text.split())}", file=sys.stderr)
 
 

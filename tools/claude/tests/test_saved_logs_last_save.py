@@ -55,7 +55,7 @@ EXPECTED = LAST.CompletedSave(
 
 
 class ReadingTheRecord(unittest.TestCase):
-    def test_a_record_an_earlier_version_wrote_is_still_read(self) -> None:
+    def test_the_committed_record_is_read_back_exactly(self) -> None:
         self.assertEqual(LAST.read_last_save(SAMPLE), EXPECTED)
 
     def test_one_that_cannot_be_read_says_why_and_a_missing_one_is_not_that(self) -> None:

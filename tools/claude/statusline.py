@@ -515,12 +515,12 @@ def request_log_save_and_warn(session: Session) -> str | None:
     warning, and how many more there are. The import is here so that a broken log script costs only
     this warning."""
     try:
-        from saved_logs import warning as log_warning
+        from saved_logs import warning
 
-        warnings = log_warning.request_save_and_warn(session.transcript, Path.home(), time.time)
+        warnings = warning.request_save_and_warn(session.transcript, Path.home(), time.time)
         if not warnings:
             return None
-        first = _shorten(log_warning.warning_text(warnings[0], None))
+        first = _shorten(warning.warning_text(warnings[0], None))
         return first if len(warnings) == 1 else f"{first} +{len(warnings) - 1} more"
     except Exception as error:  # any failure, so the line renders whatever went wrong
         return _shorten(f"log check failed: {type(error).__name__}: {error}")

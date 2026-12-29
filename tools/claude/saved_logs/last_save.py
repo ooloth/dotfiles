@@ -168,7 +168,7 @@ def describe(last: LastSave, now: UnixSeconds) -> str:
         case NoSaveYet():
             return "No save has finished."
         case UnreadableRecord(reason=reason):
-            return f"The record of the last save cannot be read: {reason}"
+            return f"The record of the last save cannot be read, and the next save replaces it: {reason}"
         case CompletedSave():
             finished = f"{when(last.finished_at)}, {_ago(now - last.finished_at)}"
             return "\n".join(

@@ -29,7 +29,7 @@ from saved_logs.last_save import (
 from saved_logs.state_file import UnixSeconds
 
 COPY_LIMIT_S = 20  # one log
-COPYING_LIMIT_S = 90  # all of one save's logs
+COPYING_LIMIT_S = 90  # after this, a save starts no more copies
 CHUNK_BYTES = 1 << 20
 LOST_LOGS_KEPT = 50
 SESSION_ID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
@@ -210,8 +210,8 @@ def _unlock(partial: Path) -> None:
 
 
 def discard_leftovers(saved: Path) -> None:
-    """Remove the temporary copies of saves that were ended. One that will not go is left, because
-    no other save uses its name."""
+    """Remove the temporary copies of saves that were ended. One that will not go is left for the
+    next save to try."""
     for partial in saved.glob(".partial*"):
         try:
             _discard(partial)
@@ -340,7 +340,7 @@ def _follow_moves(live: Path, last: LastSave) -> dict[LogName, UnsavedLog]:
 
 
 def save_logs(
-    paths: LogPaths, last: LastSave, ended_saves: frozenset[LogName], note: NoteStep
+    paths: LogPaths, last: LastSave, being_saved_when_ended: frozenset[LogName], note: NoteStep
 ) -> Iterator[CompletedSave]:
     """Save every log, yielding what to record: once the healthy logs are done, and again after each
     suspect. A suspect failed last time or ended a save, so trying it can end this one, and by then
@@ -402,11 +402,11 @@ def save_logs(
         )
 
     failed = {name for name, u in earlier.items() if u.why is not WhyUnsaved.NOT_REACHED}
-    suspects = sorted((failed | ended_saves) & live.logs.keys())
+    suspects = sorted((failed | being_saved_when_ended) & live.logs.keys())
     for name in sorted(live.logs.keys() - set(suspects)):
         outcomes[name] = save_or_run_out(name)
     for name in suspects:
-        if name in ended_saves:
+        if name in being_saved_when_ended:
             ended = "a save was ended while working on it"
             outcomes[name] = NotSaved(WhyUnsaved.ENDED_A_SAVE, ended)
         else:
@@ -414,6 +414,7 @@ def save_logs(
     yield result()
     for name in suspects:
         outcome = save_or_run_out(name)
-        if outcome != NotSaved(WhyUnsaved.NOT_REACHED, "the save ran out of time"):
-            outcomes[name] = outcome
-            yield result()
+        if isinstance(outcome, NotSaved) and outcome.why is WhyUnsaved.NOT_REACHED:
+            continue  # what stopped it earlier says more
+        outcomes[name] = outcome
+        yield result()

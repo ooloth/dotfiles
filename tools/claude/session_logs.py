@@ -81,7 +81,9 @@ def save(paths: LogPaths) -> int:
             print(describe(completed, UnixSeconds(time.time())))
             return 1 if completed.unsaved_logs or completed.unreadable_paths else 0
         case AnotherSaveRunning(waited_s=waited):
-            report_error(f"another save ran for {waited:.0f} seconds, so this one did not")
+            report_error(
+                f"other saves ran for all {waited:.0f} seconds this one waited, so it did not run"
+            )
             return 1
         case Failed(reason=reason):
             report_error(f"the save failed: {reason}")

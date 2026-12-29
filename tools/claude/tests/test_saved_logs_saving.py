@@ -188,9 +188,9 @@ class SavesAsRealProcesses(HomeTest):
     def test_a_save_that_hangs_is_ended_and_the_next_one_runs(self) -> None:
         self.home.write("p/a.jsonl", b"one\n")
         hung = self.start(
-            "SAVING.PROCESS_LIMIT_S = 1\nSL.list_live_logs = lambda live: time.sleep(60)"
+            "SAVING.PROCESS_LIMIT_S = 1\nCOPYING.list_live_logs = lambda live: time.sleep(60)"
         )
-        self.assertNotEqual(hung.wait(WAIT_LIMIT_S), 0)
+        self.assertEqual(hung.wait(WAIT_LIMIT_S), -signal.SIGALRM)
         self.assertEqual(self.start().wait(WAIT_LIMIT_S), 0)
         self.assertTrue(self.home.saved("p/a.jsonl").exists())
 
