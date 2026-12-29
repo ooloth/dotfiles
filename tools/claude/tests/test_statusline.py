@@ -893,8 +893,8 @@ class SessionLogWarning(unittest.TestCase):
         home = self.tmp / "home"
         since = time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1))
         note_saves(home, last_tried_at=time.time(), failing_since=since)
-        warning = "logs not all saved since Dec 9: run save-logs"
-        for columns in ("120", "50"):
+        warning = "logs not all saved since Dec 9: saves start but never finish"
+        for columns in ("120", "68"):
             with self.subTest(columns=columns):
                 line = run_script(self.payload, home=home, COLUMNS=columns).stdout
                 self.assertTrue(line.startswith(f"\033[31m{warning}\033[0m · "), line)

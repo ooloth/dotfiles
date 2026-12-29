@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import fcntl
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -30,6 +31,7 @@ SAVE_LIMIT_S = 120
 STOP_LIMIT_S = 5
 TRY_EVERY_S = 5 * 60
 WARN_AFTER_S = 2 * 24 * 3600
+REASON_LENGTH = 70
 
 
 @dataclass(frozen=True)
@@ -161,6 +163,19 @@ def _modified(path: Path) -> float | None:
         return None
 
 
+def _why(folders: LogFolders, failing_since: float) -> str:
+    """The last failure, short enough for the status line: "1.jsonl: Permission denied"."""
+    noted_at = _modified(folders.error_file)
+    if noted_at is None or noted_at < failing_since:
+        return "saves start but never finish"
+    error = folders.error_file.read_text().partition("\n")[0][len("2026-12-29 16:00 ") :]
+    # rsync(<pid>): error: <path>: <the call that failed>: <why>
+    about_a_file = re.fullmatch(r"rsync.*?: error: (/.*?): .*: (.+)", error)
+    if about_a_file:
+        error = f"{Path(about_a_file[1]).name}: {about_a_file[2]}"
+    return error[:REASON_LENGTH]
+
+
 def check_saving(home: Path, now: float) -> str | None:
     """Start a save when none was tried lately, and return what the status line warns about."""
     folders = LogFolders.under(home)
@@ -171,7 +186,7 @@ def check_saving(home: Path, now: float) -> str | None:
     if failing_since is None or now - failing_since < WARN_AFTER_S:
         return None
     day = time.strftime("%b %-d", time.localtime(failing_since))
-    return f"logs not all saved since {day}: run save-logs"
+    return f"logs not all saved since {day}: {_why(folders, failing_since)}"
 
 
 def main() -> int:

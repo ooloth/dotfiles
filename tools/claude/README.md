@@ -34,9 +34,9 @@ deleted there before then is not in its saved folder.
 
 A save starts when a turn finishes and when a session starts or ends, from hooks in `settings.json`.
 The status line starts one too when none was tried for five minutes. Two days after the first save
-that failed with none working since, it shows `logs not all saved since <day>: run save-logs`.
-`save-logs` saves now and says what went wrong. The last failed save's reason is also in
-`~/.local/state/claude/session-logs-error.txt`. `log check failed: <reason>` means the status line
+that failed with none working since, it shows `logs not all saved since <day>: <reason>`, until a
+save works again. The whole reason is in `~/.local/state/claude/session-logs-error.txt`, and running
+`tools/claude/session_logs.py` saves at once. `log check failed: <reason>` means the status line
 could not check. Only terminal sessions have a status line.
 
 A file has the same path below both folders, such as `<project>/<session ID>.jsonl`, so an analysis

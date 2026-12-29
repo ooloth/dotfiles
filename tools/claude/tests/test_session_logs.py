@@ -262,17 +262,35 @@ class WarningThatSavingFails(HomeTest):
         )
         self.assertEqual(saves, 12)
 
-    def test_it_says_since_when_and_what_to_run(self) -> None:
+    def warning(self, since: float) -> str | None:
         LOGS.note_try(self.folders)
-        since = time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1))
         os.utime(self.folders.failing_since_file, (since, since))
         with mock.patch.object(LOGS, "start_save"):
-            warning = LOGS.check_saving(self.home, since + 3 * DAY_S)
-        self.assertEqual(warning, "logs not all saved since Dec 9: run save-logs")
-        self.assertIn(
-            'alias save-logs="${DOTFILES}/tools/claude/session_logs.py"',
-            (TOOL / "shell.zsh").read_text(),
-        )
+            return LOGS.check_saving(self.home, time.time())
+
+    @unittest.skipUnless(sys.platform == "darwin", "needs the rsync macOS has")
+    def test_it_names_the_log_and_the_reason(self) -> None:
+        self.write(LOG, "one\n").chmod(0)
+        self.assertIsNotNone(LOGS.save(self.folders))
+        since = time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1))
+        with mock.patch.object(LOGS.time, "time", lambda: since + 3 * DAY_S):
+            self.assertEqual(
+                self.warning(since),
+                f"logs not all saved since Dec 9: {Path(LOG).name}: Permission denied",
+            )
+
+    def test_it_says_when_no_save_ever_finished(self) -> None:
+        self.folders.error_file.parent.mkdir(parents=True)
+        self.folders.error_file.write_text("2026-11-01 12:00 an older failure\n")
+        os.utime(self.folders.error_file, (0, 0))
+        warning = self.warning(time.time() - 3 * DAY_S) or ""
+        self.assertTrue(warning.endswith(": saves start but never finish"), warning)
+
+    def test_a_reason_about_no_file_is_shown_as_it_is(self) -> None:
+        self.folders.error_file.parent.mkdir(parents=True)
+        self.folders.error_file.write_text("2026-12-12 12:00 rsync took longer than 120 seconds\n")
+        warning = self.warning(time.time() - 3 * DAY_S) or ""
+        self.assertTrue(warning.endswith(": rsync took longer than 120 seconds"), warning)
 
 
 class TheHookCommand(HomeTest):
