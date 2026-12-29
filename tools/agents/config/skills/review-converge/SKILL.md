@@ -185,8 +185,9 @@ files every round, supplying:
 Wait for `review-code` to return its findings in its Step 4 format: a summary of what the change
 does, its approach scored against the other options, then a verdict and a findings table whose
 severities are
-`must`, `should`, `consider` and `?` (an open design question, or a question about a claim it
-could not run).
+`blocking`, `depends`, `moderate` and `minor`, as Severity in
+`~/.agents/skills/review-code/shared-rules.md` defines them. A finding that asks a question, about
+an open design choice or a claim it could not run, starts with **Question:**.
 
 ### Step B — Classify Findings
 
@@ -258,10 +259,10 @@ The test is: _does applying this require the author to make a choice?_ If no, au
   with the wording drafted, or to change the code back to the design. A departure one of this run's
   own fixes made is asked about the same way
 
-Note: severity and escalation status are independent. A `must` finding with an obvious correct
-fix is **auto-fix**. A `consider` finding with two reasonable approaches is **escalate**.
+Note: severity and escalation status are independent. A `blocking` finding with an obvious
+correct fix is **auto-fix**. A `minor` finding with two reasonable approaches is **escalate**.
 
-Note also: provenance outranks severity. A `must` pre-existing defect is still pre-existing — it
+Note also: provenance outranks severity. A `blocking` pre-existing defect is still pre-existing — it
 goes in its one-line section, not into the loop. Severity decides how the user should feel about
 it, not whose change owns it.
 
@@ -274,7 +275,7 @@ it, not whose change owns it.
   outside the repo. A read-only query changes nothing, and its output is cited; a GET that writes
   anything on read, such as a migration, a counter or a cache, is not one. Running code stays local.
   These need no approval. Never escalate "is this a bug?", "is this intentional?", or "does X occur
-  in production?" — answer those yourself and state your conclusion. The one exception is a `?` row
+  in production?" — answer those yourself and state your conclusion. The one exception is a question
   `review-code` returns for a claim it could not run, or for an assumption its Approach verdict is
   conditional on, that no read-only query settles: escalate it with what was checked, and options
   that include asking the author. Otherwise only the _decision_ goes to the author.

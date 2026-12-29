@@ -179,8 +179,8 @@ is independent of the plan and the builder's reasoning. It still reads the PR de
 ticket with its comments, as `review-code`'s Step 2 does for any review. It runs `review-code` on
 the PR, posts nothing, and returns `review-code`'s report word for word.
 
-Settle each `?` question under "Decisions nobody made" first. A conditional Approach verdict then
-takes the branch that answer picks.
+Settle each finding that asks a question under "Decisions nobody made" first. A conditional Approach
+verdict then takes the branch that answer picks.
 
 When the Approach verdict is handled as `rethink`, as `review-code`'s "What each Approach verdict
 does" lists, send no finding to the builder. A fix to code the review says to replace is wasted,

@@ -76,7 +76,8 @@ runtime ones, because install scripts run wherever the package is installed.
      checks whether the tests ran against the new version, name that gap in the "Looks Good" list,
      and the verdict is Comment at most. The user can run the tests where they choose.
 
-4. **Report in Step 4's format.** A flag that survives step 3 is a finding. Anchor it on the
+4. **Report in Step 4's format.** A flag that survives step 3 is a finding, graded by
+   Severity in `~/.agents/skills/review-code/shared-rules.md`. Anchor it on the
    lockfile line of that entry's `version`, which is in the diff. A clean run is the evidence for
    an Approve. For this path, "Looks Good" may be a short list rather than one sentence: one item
    per check that ran, with what it found, so a reader can see what the Approve rests on.

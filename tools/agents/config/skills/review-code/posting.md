@@ -37,11 +37,12 @@ no finding appears in it twice.
   `overlapping_prs.py`, so the check before posting compares against the PR as pushed and finds no
   head move from the fix commits or a trunk merge made for them. Then, unless the user chose a
   rework or a redesign, draft the review of the new head and ask Step 5's posting question. Its
-  "yes" means Approve, or Comment when the user leaves unfixed a `must` that counts toward the
-  verdict, and that Comment names the `must` in its body.
+  "yes" means what Step 4's verdict list gives for the findings left unfixed, with Request Changes
+  becoming Comment, and that Comment names in its body each finding that holds the merge.
 - **When there are no findings,** ask Step 5's posting question. Its "yes" uses Step 4's verdict.
 - **When there are findings and the user cannot push,** ask Step 5's posting question. Its "yes"
-  means Comment, with the findings in the body, or under `rethink` with only the approach part.
+  means what Step 4's verdict list gives, with Request Changes becoming Comment, and the findings in
+  the body, or under `rethink` only the approach part.
 
 When the user asks to fix the findings instead of posting, make the fixes through the usual commit
 flow, recheck and push them as Step 5's paragraph on the user's own PR says, adding the "When the
@@ -128,9 +129,10 @@ On any answer to Step 5's posting question other than "skip":
   each one that has nothing to say (see the audience and tone guidance below):
   - **The stance:** what the review means for the author overall, said the way a teammate would say
     it out loud, in words that fit this review, never the event's name:
-    - **Approve:** it can merge as it is, and every comment is theirs to take or leave.
-    - **Comment:** you are holding off approving because you have questions, asked with curiosity
-      rather than as instructions.
+    - **Approve:** it can merge as it is. Don't ask for a fix, and don't call any comment optional:
+      each one's consequence makes its own case.
+    - **Comment:** what approval is waiting on, such as an answer, a check that did not finish or a
+      finding you are unsure about, asked with curiosity rather than as instructions.
     - **Request Changes:** what has to change before it merges.
     - **Handled as `rethink`:** that the approach needs reworking, which the approach paragraph
       then explains, and nothing else from the findings.
@@ -164,20 +166,27 @@ On any answer to Step 5's posting question other than "skip":
     worded and ordered by the rules for the report's What you'd notice section, even when the report
     leaves that section out, except that the body has no cap on bullets. A bullet holds a single
     finding only when no other finding shares its impact. The list tells the author why the comments
-    are worth reading, so a bullet carries no evidence or severity label, which stay in the
-    comments, and no instruction except the two cases below. Each bullet ends with the locations of
-    the findings it covers in parentheses, as the repo path and line, with the lines in one file
-    joined by commas and no spaces, such as (`src/tui.py:140,212`, `src/lock.py:18`). Every posted
-    finding appears in exactly one bullet of this list, and a question is grouped by what answering
-    it settles. A finding outside the diff can have no inline comment, so it joins a group only when
-    the group's words say what is wrong at its line, and otherwise gets a bullet of its own whose
-    words do. Either way its bullet adds one clause saying what to do and where it was seen, since
-    no comment will say it. A finding with no line to cite, such as a file that does not exist yet,
-    ends its bullet with a short instruction in place of a location, such as (add it to
+    are worth reading, so a bullet carries no evidence, which stays in the comments, no label but
+    the mark below, and no instruction except the two cases below. Each bullet ends with the
+    locations of the findings it covers in parentheses, as the repo path and line, with the lines in
+    one file joined by commas and no spaces, such as (`src/tui.py:140,212`, `src/lock.py:18`). Every
+    posted finding appears in exactly one bullet of this list, and a question is grouped by what
+    answering it settles. A finding outside the diff can have no inline comment, so it joins a group
+    only when the group's words say what is wrong at its line, and otherwise gets a bullet of its
+    own whose words do. Either way its bullet adds one clause saying what to do and where it was
+    seen, since no comment will say it. A finding with no line to cite, such as a file that does not
+    exist yet, ends its bullet with a short instruction in place of a location, such as (add it to
     `update.bash`). The locations, or that instruction, always come last in parentheses, never
     inside the bullet's sentence, on a bullet of its own as on any other. A finding outside the diff
-    is posted only when it meets the severity bar in Step 4, fits the PR and is worth the author's
-    time, and whether the gap was already there is not the author's concern.
+    is posted only when it fits the PR and is worth the author's time, and whether the gap was
+    already there is not the author's concern.
+
+    **Mark what decides the verdict.** Under Request Changes, a finding that holds the merge opens
+    its bullet and its inline comment with `(blocking)`. Under Comment, a finding approval waits on
+    opens both with `(blocking question)`. A marked finding shares a bullet only with others that
+    carry the same mark. Nothing else is marked, no comment is called minor or optional, and an
+    Approve carries no marks. No comment gives the author a reason to ignore its own point. A
+    finding you would talk them out of isn't posted, and stays in the report.
   - **Why it's safe to merge:** when the review approves a dependency update, one bold `**Why it's
     safe to merge:**` line, then the fix-commit sentence below when there is one, then one bullet
     per check that ran, with its result at the head the review is pinned to. These are Step 1a's
