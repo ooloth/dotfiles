@@ -11,7 +11,9 @@ because those take no screen space.
 
 from __future__ import annotations
 
+import atexit
 import contextlib
+import functools
 import importlib.util
 import io
 import json
@@ -23,6 +25,7 @@ import sys
 import tempfile
 import time
 import unittest
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType
@@ -74,6 +77,68 @@ def repo_on_branch(parent: Path, branch: str) -> Path:
     return repo
 
 
+@functools.cache
+def scratch_home() -> Path:
+    """A home for every run of the script, so none reads the real session logs or saves them."""
+    home = Path(tempfile.mkdtemp()).resolve()
+    atexit.register(shutil.rmtree, home, ignore_errors=True)
+    (home / ".local" / "state" / "claude").mkdir(parents=True)
+    return home
+
+
+@functools.cache
+def uv_env() -> dict[str, str]:
+    """uv finds its Pythons and its cache under the home folder unless told where they are."""
+
+    def uv(*args: str) -> str:
+        done = subprocess.run(["uv", *args], capture_output=True, text=True, check=True)
+        return done.stdout.strip()
+
+    return {"UV_PYTHON_INSTALL_DIR": uv("python", "dir"), "UV_CACHE_DIR": uv("cache", "dir")}
+
+
+def write_save_record(home: Path, finished_at: float) -> None:
+    record = {
+        "last_completed": {
+            "finished_at": finished_at,
+            "copied_count": 0,
+            "unsaved_logs": [],
+            "unlisted_folders": [],
+        },
+        "last_crash": None,
+    }
+    state = home / ".local" / "state" / "claude"
+    state.mkdir(parents=True, exist_ok=True)
+    (state / "session-logs.json").write_text(json.dumps(record))
+
+
+def run_script(
+    payload: Mapping[str, object],
+    *,
+    home: Path | None = None,
+    script: Path = SCRIPT,
+    **env: str,
+) -> subprocess.CompletedProcess[str]:
+    """Run the script as Claude Code does, in a home whose logs were saved a moment ago unless the
+    test brings its own."""
+    if home is None:
+        home = scratch_home()
+        write_save_record(home, time.time())
+    transcript = home / ".claude" / "projects" / "-Users-alice-app" / "1.jsonl"
+    # Without the Vertex AI project the script leaves the switch state and settings alone, as it
+    # does on a personal Mac
+    kept = {
+        k: v for k, v in os.environ.items() if k not in ("COLUMNS", "ANTHROPIC_VERTEX_PROJECT_ID")
+    }
+    return subprocess.run(
+        [str(script)],
+        input=json.dumps({"transcript_path": str(transcript), **payload}),
+        env={**kept, **uv_env(), "HOME": str(home), **env},
+        capture_output=True,
+        text=True,
+    )
+
+
 def status_line(
     directory: Path,
     columns: str | None,
@@ -89,16 +154,7 @@ def status_line(
     }
     if agent is not None:
         session["agent"] = {"name": agent}
-    # Without the Vertex AI project the script leaves the real switch state and settings alone,
-    # as it does on a personal Mac
-    env = {
-        k: v for k, v in os.environ.items() if k not in ("COLUMNS", "ANTHROPIC_VERTEX_PROJECT_ID")
-    }
-    if columns is not None:
-        env["COLUMNS"] = columns
-    result = subprocess.run(
-        [str(SCRIPT)], input=json.dumps(session), env=env, capture_output=True, text=True
-    )
+    result = run_script(session) if columns is None else run_script(session, COLUMNS=columns)
     assert result.returncode == 0, result.stderr
     return result.stdout.rstrip("\n")
 
@@ -260,12 +316,7 @@ class GitStats(unittest.TestCase):
         unborn = self.tmp / "unborn"
         git(self.tmp, "init", "-q", "-b", "main", str(unborn))
         (unborn / "file").write_text("x\n")
-        result = subprocess.run(
-            [str(SCRIPT)],
-            input=json.dumps({"workspace": {"current_dir": str(unborn)}}),
-            capture_output=True,
-            text=True,
-        )
+        result = run_script({"workspace": {"current_dir": str(unborn)}})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stderr, "")
         self.assertTrue(
@@ -425,10 +476,7 @@ class Payload(unittest.TestCase):
     def run_payload(self, payload: dict[str, object]) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as parent:
             payload["workspace"] = {"current_dir": parent}
-            env = {**os.environ, "COLUMNS": "80"}
-            return subprocess.run(
-                [str(SCRIPT)], input=json.dumps(payload), env=env, capture_output=True, text=True
-            )
+            return run_script({k: v for k, v in payload.items() if k != "transcript_path"})
 
     def test_a_payload_claude_code_sent_shows_its_model_and_context(self) -> None:
         result = self.run_payload(json.loads(PAYLOAD.read_text()))
@@ -705,13 +753,7 @@ class RateLimits(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as parent:
             payload["workspace"] = {"current_dir": parent}
-            result = subprocess.run(
-                [str(SCRIPT)],
-                input=json.dumps(payload),
-                env={**os.environ, "COLUMNS": "120"},
-                capture_output=True,
-                text=True,
-            )
+            result = run_script(payload, COLUMNS="120")
         line = result.stdout.rstrip("\n")
         self.assertIn(f"{RED}{SEVENTY} 73%\033[0m{DIM} ", line)
         self.assertIn(f"{YELLOW}{SIXTY} 55%\033[0m{DIM} ", line)
@@ -733,13 +775,7 @@ class RateLimits(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as parent:
             payload["workspace"] = {"current_dir": parent}
-            result = subprocess.run(
-                [str(SCRIPT)],
-                input=json.dumps(payload),
-                env={**os.environ, "TZ": "Asia/Tokyo"},
-                capture_output=True,
-                text=True,
-            )
+            result = run_script(payload, TZ="Asia/Tokyo")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(visible(result.stdout).endswith(f" 99% {clock}\n"), result.stdout)
 
@@ -850,6 +886,66 @@ class ProviderSwitch(unittest.TestCase):
             (Path(folder) / ".local").write_text("")
 
             self.assertEqual(self.tick(Path(folder)), (None, None, True))
+
+
+class SessionLogWarning(unittest.TestCase):
+    """The line warns when session logs are not being saved (session_log_warning.py decides when)."""
+
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.repo = repo_on_branch(self.tmp, "main")
+        self.payload: dict[str, object] = {
+            "model": {"id": "claude-opus-5-5", "display_name": "Opus 5.5"},
+            "workspace": {"current_dir": str(self.repo)},
+            "context_window": {"used_percentage": 1, "context_window_size": 1_000_000},
+        }
+
+    def test_nothing_shows_while_logs_are_saved(self) -> None:
+        line = visible(run_script(self.payload, COLUMNS="120").stdout)
+        self.assertTrue(line.startswith(FOLDER_ICON + "repo"), line)
+
+    def test_the_warning_comes_first_in_red_so_a_narrow_pane_keeps_it(self) -> None:
+        elsewhere = {**self.payload, "transcript_path": "/Users/alice/other/1.jsonl"}
+        warning = "logs written outside ~/.claude/projects"
+        for columns in ("120", "44"):
+            with self.subTest(columns=columns):
+                line = run_script(elsewhere, COLUMNS=columns).stdout
+                self.assertTrue(line.startswith(f"\033[31m{warning}\033[0m · "), line)
+                self.assertIn(FOLDER_ICON + "repo", visible(line))
+
+    def test_a_payload_that_names_no_transcript_fails_the_check(self) -> None:
+        line = visible(run_script({**self.payload, "transcript_path": None}).stdout)
+        self.assertTrue(line.startswith("log check failed · "), line)
+
+    def test_a_broken_log_script_costs_only_the_warning(self) -> None:
+        tool = self.tmp / "tool"
+        shutil.copytree(TOOL, tool, ignore=shutil.ignore_patterns("tests", "config", "__pycache__"))
+        with (tool / "session_logs.py").open("a") as script:
+            script.write("\ndef broken(:\n")
+        result = run_script(self.payload, script=tool / "statusline.py", COLUMNS="120")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        line = visible(result.stdout).rstrip("\n")
+        self.assertTrue(line.startswith("log check failed · " + FOLDER_ICON + "repo"), line)
+        self.assertTrue(line.endswith(RIGHT), line)
+
+    def test_an_old_save_makes_the_line_start_a_new_one(self) -> None:
+        home = self.tmp / "home"
+        write_save_record(home, time.time() - 3600)
+        before = (home / ".local" / "state" / "claude" / "session-logs.json").read_text()
+        log = home / ".claude" / "projects" / "-Users-alice-app" / "1.jsonl"
+        log.parent.mkdir(parents=True)
+        log.write_text("one\n")
+
+        run_script(self.payload, home=home)
+
+        record = home / ".local" / "state" / "claude" / "session-logs.json"
+        deadline = time.monotonic() + 20
+        while record.read_text() == before:
+            self.assertLess(time.monotonic(), deadline, "no save finished")
+            time.sleep(0.05)
+        saved = home / ".local" / "share" / "claude-sessions" / "-Users-alice-app" / "1.jsonl"
+        self.assertEqual(saved.read_text(), "one\n")
 
 
 class Settings(unittest.TestCase):

@@ -14,6 +14,9 @@ Each run also runs the Vertex AI switch (provider_switch.py), which can rewrite 
 ~/.claude/settings.json when sessions should move. It does nothing without
 ANTHROPIC_VERTEX_PROJECT_ID, which only sessions cc.bash starts on the work laptop have.
 
+The line starts with a warning when session logs are not being saved, and each run starts a save
+when the last one is old (session_log_warning.py).
+
 Run by Claude Code, which pipes the session's JSON to stdin and sets COLUMNS. To try it by hand
 with a payload Claude Code sent, use the command under "The Claude Code status line" in
 CONTRIBUTING.md.
@@ -122,6 +125,7 @@ class Session:
     directory: str
     context: ContextUsage
     usage: tuple[UsageWindow, ...]  # only the windows Claude Code reported, in WindowKind order
+    transcript: Path | None = None  # where Claude Code writes this session's log
 
 
 @dataclass(frozen=True)
@@ -214,6 +218,7 @@ def parse_session(raw: str) -> Session:
         if used is not None:
             resets_at = _time_or_none(_field(data, "rate_limits", kind.key, "resets_at"))
             usage.append(UsageWindow(kind, used, resets_at))
+    transcript = _field(data, "transcript_path")
     return Session(
         model_name=_text(
             _field(data, "model", "display_name"), _text(_field(data, "model", "id"), "claude")
@@ -223,6 +228,7 @@ def parse_session(raw: str) -> Session:
             used_k=_round(window / 100_000 * used_percentage), window_k=_round(window / 1000)
         ),
         usage=tuple(usage),
+        transcript=Path(transcript) if isinstance(transcript, str) else None,
     )
 
 
@@ -426,10 +432,13 @@ def compose_line(
     vertex_until: float | None = None,
     switch_failed: bool = False,
     held_until: float | None = None,
+    log_warning: str | None = None,
 ) -> StatusLine:
     """The line's segments. `zone` sets the time zone reset times are shown in: None is local.
-    `vertex_until` is when sessions move back from Vertex AI, or None while on the subscription."""
-    left = [Segment(f"{FOLDER_ICON}  {checkout.location}")]
+    `vertex_until` is when sessions move back from Vertex AI, or None while on the subscription.
+    `log_warning` comes first, where a pane too narrow for the line still shows it."""
+    left = [Segment(log_warning, Colour.RED), Segment(GROUP_SEPARATOR)] if log_warning else []
+    left.append(Segment(f"{FOLDER_ICON}  {checkout.location}"))
     git_segments = _git_segments(checkout)
     if git_segments:
         left += [Segment(GROUP_SEPARATOR), *git_segments]
@@ -494,6 +503,18 @@ def tick_provider(session: Session, now: float) -> tuple[float | None, float | N
     return None, switch.held_until, False
 
 
+def session_log_warning_text(session: Session) -> str | None:
+    """What to warn about the saving of session logs, or None. This also starts a save when the last
+    one is old. The import is here so that a broken log script costs only this warning."""
+    try:
+        import session_log_warning as logs
+
+        warning = logs.check_logs(session.transcript, Path.home(), time.time)
+        return None if warning is None else logs.warning_text(warning, None)
+    except Exception:  # any failure, so the line renders whatever went wrong
+        return "log check failed"
+
+
 def main() -> None:
     session = parse_session(sys.stdin.read())
     now = time.time()
@@ -506,6 +527,7 @@ def main() -> None:
         vertex_until,
         switch_failed,
         held_until,
+        session_log_warning_text(session),
     )
     print(render(line, parse_columns(os.environ.get("COLUMNS"))))
 

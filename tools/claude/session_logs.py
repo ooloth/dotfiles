@@ -17,6 +17,8 @@ the save. ~/.local/state/claude/session-logs.json records how the last save went
 
 Run with: tools/claude/session_logs.py [--save]. With no argument it prints how the last save went,
 and with --save it saves now.
+
+session_log_warning.py reads the record for the status line, which warns when saving stops.
 """
 
 from __future__ import annotations
@@ -131,6 +133,7 @@ class LogPaths:
     saved: Path
     lock: Path
     record: Path
+    request: Path  # when the status line last requested a save (session_log_warning.py)
 
     @classmethod
     def under(cls, home: Path) -> LogPaths:
@@ -140,6 +143,7 @@ class LogPaths:
             saved=home / ".local" / "share" / "claude-sessions",
             lock=state / "session-logs.lock",
             record=state / "session-logs.json",
+            request=state / "session-logs-request.json",
         )
 
     @property
@@ -372,12 +376,13 @@ def _one_save_at_a_time(lock: Path) -> Generator[bool]:
         yield True  # closing the file releases the lock, and so does the process ending
 
 
-def _write_record(path: Path, record: SaveRecord) -> None:
-    """Replace the record whole. The temporary file is readable only by this account, and so is
-    what replaces the record, because failures name projects."""
+def write_whole(path: Path, value: SaveRecord | Mapping[str, object]) -> None:
+    """Replace a JSON file whole, so a reader never sees part of one. The temporary file is readable
+    only by this account, and so is what replaces the file, because failures name projects."""
+    data = asdict(value) if isinstance(value, SaveRecord) else value
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False) as tmp:
-        json.dump(asdict(record), tmp, indent=2)
+        json.dump(data, tmp, indent=2)
     os.replace(tmp.name, path)
 
 
@@ -390,24 +395,24 @@ def read_record(path: Path) -> SaveRecord:
 
 
 def _parse_record(value: object) -> SaveRecord:
-    data = _mapping(value)
+    data = mapping(value)
     completed, crash = data["last_completed"], data["last_crash"]
     return SaveRecord(
-        last_completed=None if completed is None else _parse_completed(_mapping(completed)),
-        last_crash=None if crash is None else _parse_crash(_mapping(crash)),
+        last_completed=None if completed is None else _parse_completed(mapping(completed)),
+        last_crash=None if crash is None else _parse_crash(mapping(crash)),
     )
 
 
 def _parse_crash(data: Mapping[str, object]) -> SaveCrash:
-    return SaveCrash(_number(data["crashed_at"]), str(data["reason"]))
+    return SaveCrash(number(data["crashed_at"]), str(data["reason"]))
 
 
 def _parse_completed(data: Mapping[str, object]) -> CompletedSave:
     return CompletedSave(
-        finished_at=_number(data["finished_at"]),
-        copied_count=int(_number(data["copied_count"])),
+        finished_at=number(data["finished_at"]),
+        copied_count=int(number(data["copied_count"])),
         unsaved_logs=tuple(
-            UnsavedLog(LogName(str(u["log"])), _number(u["first_failed_at"]), str(u["reason"]))
+            UnsavedLog(LogName(str(u["log"])), number(u["first_failed_at"]), str(u["reason"]))
             for u in _mappings(data["unsaved_logs"])
         ),
         unlisted_folders=tuple(
@@ -417,7 +422,7 @@ def _parse_completed(data: Mapping[str, object]) -> CompletedSave:
     )
 
 
-def _mapping(value: object) -> Mapping[str, object]:
+def mapping(value: object) -> Mapping[str, object]:
     if not isinstance(value, dict):
         raise TypeError(f"{value!r} is not an object")
     return {str(key): item for key, item in value.items()}
@@ -426,10 +431,10 @@ def _mapping(value: object) -> Mapping[str, object]:
 def _mappings(value: object) -> list[Mapping[str, object]]:
     if not isinstance(value, list):
         raise TypeError(f"{value!r} is not a list")
-    return [_mapping(item) for item in value]
+    return [mapping(item) for item in value]
 
 
-def _number(value: object) -> float:
+def number(value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, int | float):
         raise TypeError(f"{value!r} is not a number")
     return value
@@ -448,9 +453,9 @@ def run_save(paths: LogPaths) -> int:
             record = SaveRecord(last_completed=save_logs(paths, previous))
         except Exception as error:  # any failure, so the record says why saving stopped
             crash = SaveCrash(time.time(), f"{type(error).__name__}: {error}")
-            _write_record(paths.record, SaveRecord(previous.last_completed, crash))
+            write_whole(paths.record, SaveRecord(previous.last_completed, crash))
             return 1
-        _write_record(paths.record, record)
+        write_whole(paths.record, record)
     return 0
 
 
