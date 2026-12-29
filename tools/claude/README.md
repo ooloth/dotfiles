@@ -19,7 +19,35 @@ which every session in any of its checkouts reads, however it was started.
 
 `settings.json` runs `statusline.py` by its path in this repo. It shows the location and git state
 on the left, and the model, the context used and the subscription's 5-hour and 7-day limits on the
-right. `CONTRIBUTING.md` says how to try a change to it by hand.
+right. When session logs are not being saved, a red warning comes first. `CONTRIBUTING.md` says how
+to try a change to it by hand.
+
+## Saved session logs
+
+Claude Code deletes a session's logs about 30 days after the session was last used.
+`session_logs.py` copies every session's to `~/.local/share/claude-sessions/` first: the transcript,
+the subagents' transcripts and the tool output. Each file has the same path below that folder as
+below `~/.claude/projects/`, so `<project>/<session ID>.jsonl` is in both, and an analysis of past
+sessions reads only the saved folder. Nothing there is ever removed.
+
+A save starts when a turn ends and when a session starts or ends, from hooks in `settings.json`. The
+status line also starts one when the last is five minutes old. When a transcript is rewritten rather
+than added to, the older version stays beside it as `<session ID>.jsonl.before-<time>`, which
+`*.jsonl` does not match.
+
+`tools/claude/session_logs.py` prints how the last save went and why any log was not saved, and
+`--save` saves now. The status line shows:
+
+- `logs not saved since <day>` or `logs never saved`: no save has finished lately. Run
+  `tools/claude/session_logs.py`, which prints a crash's reason, or fails the way the saves do.
+- `<n> logs unsaved since <day>`: saves run, but these have failed for two days or more.
+- `<n> log folders unreadable`: a folder under `~/.claude/projects/` could not be listed.
+- `logs written outside ~/.claude/projects`: this session's log is not in the folder that is
+  saved.
+- `log check failed`: the check itself could not run.
+
+A log that is never saved is lost once Claude Code deletes it, about four weeks after the warning
+first shows.
 
 ## Moving sessions to Vertex AI
 
