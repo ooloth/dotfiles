@@ -1,0 +1,35 @@
+{
+  "finished_at": 1798560210.4,
+  "copied_count": 3,
+  "kept_fuller": ["-Users-alice-app/emptied.jsonl"],
+  "unsaved_logs": [
+    {
+      "log": "-Users-alice-app/1.jsonl",
+      "unsaved_since": 1798387410.0,
+      "why": "copy_failed",
+      "detail": "Permission denied"
+    },
+    {
+      "log": "-Users-alice-app/2.jsonl",
+      "unsaved_since": 1798560100.0,
+      "why": "not_reached",
+      "detail": "the save ran out of time"
+    },
+    {
+      "log": "-Users-alice-app/3.jsonl",
+      "unsaved_since": 1798560100.0,
+      "why": "ended_a_save",
+      "detail": "a save was ended while working on it"
+    }
+  ],
+  "lost_logs": [
+    {
+      "log": "-Users-alice-app/4.jsonl",
+      "unsaved_since": 1798000000.0,
+      "found_at": 1798560210.0,
+      "last_failure": "No space left on device"
+    }
+  ],
+  "unreadable_paths": [{"path": "-Users-alice-app/pipe", "reason": "not a regular file"}],
+  "linked_folders": ["linked"]
+}

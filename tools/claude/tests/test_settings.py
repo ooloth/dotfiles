@@ -1,4 +1,5 @@
-"""Tests for the provider switch and the session log hooks in tools/claude/config/settings.json.
+"""Tests for the provider switch and the saving of session logs in
+tools/claude/config/settings.json.
 
 Run with: uv run --locked pytest tools/claude/tests/test_settings.py
 
@@ -41,8 +42,6 @@ class ProviderSwitch(unittest.TestCase):
 
 
 class SavingSessionLogs(unittest.TestCase):
-    """The hooks that start a save of every session's logs (tools/claude/session_logs.py)."""
-
     COMMAND = (
         "uv run --quiet --offline --script "
         "~/Repos/ooloth/dotfiles/tools/claude/session_logs.py --hook || exit 1"
@@ -58,7 +57,8 @@ class SavingSessionLogs(unittest.TestCase):
                     for hook in entry["hooks"]
                     if hook["command"] == self.COMMAND
                 ]
-                # No matcher, so it runs for every way the event can happen
+                # With no matcher, a hook runs on every occurrence of its event
+                # (https://code.claude.com/docs/en/hooks, read 2026-12-29)
                 self.assertEqual(entries, [(None, 5)])
 
     def test_logs_are_kept_long_enough_to_act_on_a_warning_that_saving_failed(self) -> None:
@@ -66,4 +66,5 @@ class SavingSessionLogs(unittest.TestCase):
         from saved_logs import warning
 
         kept_s = json.loads((REPO / SETTINGS).read_text())["cleanupPeriodDays"] * 24 * 3600
-        self.assertGreaterEqual(kept_s, 5 * warning.OVERDUE_AFTER_S)
+        days_to_act = 8
+        self.assertGreaterEqual(kept_s, warning.OVERDUE_AFTER_S + days_to_act * 24 * 3600)

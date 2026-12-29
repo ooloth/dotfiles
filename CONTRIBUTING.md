@@ -114,10 +114,10 @@ Then run what you changed. Tests passing is not evidence that it works:
   `bash features/update/tools.bash <tool>`. That runs the real update on this machine. Any link
   step is skipped with a note and the rest of the update runs.
 - **The Claude Code status line:** from the checkout you changed, pipe it a payload Claude Code
-  sent, with its reset times moved after now, because the line leaves out a window whose reset has
-  passed, and its log in the folder that is saved, because the line warns about one elsewhere. Run
-  it in a scratch home, because each run reads how the last save of session logs went
-  and starts one when it is old, and can move every session to Vertex AI:
+  sent. The command moves the payload's reset times after now, because the line leaves out a window
+  whose reset has passed, and puts its log in the folder that is saved, because the line warns about
+  one elsewhere. It uses a scratch home, because a run can start a save of session logs with this
+  checkout's script:
 
   ```bash
   h="$(mktemp -d)"
@@ -134,10 +134,20 @@ Then run what you changed. Tests passing is not evidence that it works:
   that path, so a change in a worktree shows there only once it reaches the main checkout.
   The command unsets `ANTHROPIC_VERTEX_PROJECT_ID`, which `cc.bash` exports on the work laptop when
   `private.env` sets the project. Unset, the Vertex AI switch does nothing, so the line shows no
-  Vertex AI segment. To watch the switch or that segment, leave out
-  `-u ANTHROPIC_VERTEX_PROJECT_ID`, copy `~/.claude/settings.json` to `$h/.claude/settings.json`,
-  and edit a fixture window to 100%.
+  Vertex AI segment. To watch the switch or that segment, edit a fixture window to 100%, leave out
+  `-u ANTHROPIC_VERTEX_PROJECT_ID`, and after the `h=` line run
+  `mkdir -p "$h/.claude" && cp ~/.claude/settings.json "$h/.claude/"`.
   With the real home, that run would move every session to Vertex AI (see `tools/claude/README.md`).
+- **The saving of session logs:** in a scratch home too, because `~/.local/share/claude-sessions/`
+  holds the only copy of any log Claude Code has deleted. The hooks run the main checkout's copy, so
+  a change in a worktree is not tried by finishing a turn:
+
+  ```bash
+  h="$(mktemp -d)" && mkdir -p "$h/.claude/projects/example"
+  echo '{}' > "$h/.claude/projects/example/1.jsonl"
+  env UV_PYTHON_INSTALL_DIR="$(uv python dir)" UV_CACHE_DIR="$(uv cache dir)" HOME="$h" \
+    tools/claude/session_logs.py --save
+  ```
 - **A shell function or alias:** open a new shell and call it. An agent's shell does not set up the
   aliases, so there a name such as `cc` finds a program on `PATH` instead. Start a clean
   interactive zsh, keeping the variables Claude Code needs to find its login:

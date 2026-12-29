@@ -8,7 +8,8 @@ import subprocess
 
 @functools.cache
 def uv_env() -> dict[str, str]:
-    """uv finds its Pythons and its cache under the home folder unless told where they are."""
+    """uv finds its Pythons and its cache under the home folder unless told where they are
+    (https://docs.astral.sh/uv/reference/storage/, read 2026-12-29)."""
 
     def uv(*args: str) -> str:
         done = subprocess.run(["uv", *args], capture_output=True, text=True, check=True)

@@ -5,8 +5,8 @@
 # ///
 """Print the Claude Code status line: location and git state on the left, and on the right the
 model and its window size, the context used, and how much of the subscription's 5-hour and 7-day
-limits is left and when each resets. On the work laptop it starts with where the Vertex AI switch
-has put sessions: "Vertex AI until <time>", "subscription until <time>" while a hold lasts, or
+limits is left and when each resets. On the work laptop the right starts with where the Vertex AI
+switch has put sessions: "Vertex AI until <time>", "subscription until <time>" while a hold lasts, or
 "switch failed", and with none of those, nothing. A session cc-vertex started, or one in a repo
 PRIVATE_VERTEX_ONLY_REPOS lists, runs on Vertex AI whatever this shows.
 
@@ -14,8 +14,8 @@ Each run also runs the Vertex AI switch (provider_switch.py), which can rewrite 
 ~/.claude/settings.json when sessions should move. It does nothing without
 ANTHROPIC_VERTEX_PROJECT_ID, which only sessions cc.bash starts on the work laptop have.
 
-The line starts with a warning when session logs are not being saved, and each run starts a save
-when the last one is old (saved_logs/warning.py).
+The line starts with a warning when session logs are not being saved, and a run requests a save when
+one is due (saved_logs/warning.py).
 
 Run by Claude Code, which pipes the session's JSON to stdin and sets COLUMNS. To try it by hand
 with a payload Claude Code sent, use the command under "The Claude Code status line" in
@@ -64,6 +64,7 @@ GROUP_SEPARATOR = " · "
 # Each git call normally takes about 20 ms. Four calls at this limit still finish inside the
 # 5-second refresh, after which Claude Code cancels the run and starts another.
 GIT_TIMEOUT_S = 1
+LOG_WARNING_LENGTH = 80
 
 # The context count's colour follows the tokens used: yellow from 125k and red from 250k, where
 # measured long-context quality stops being near its best and then clearly drops. Quality follows
@@ -503,16 +504,26 @@ def tick_provider(session: Session, now: float) -> tuple[float | None, float | N
     return None, switch.held_until, False
 
 
-def check_session_logs(session: Session) -> str | None:
-    """Start a save of session logs if the last one is old, and return what to warn about it.
-    The import is here so that a broken log script costs only this warning."""
-    try:
-        from saved_logs import warning as logs
+def _shorten(text: str) -> str:
+    """One line, cut to a length that leaves room for the rest of the status line."""
+    line = " ".join(text.split())
+    return line if len(line) <= LOG_WARNING_LENGTH else f"{line[: LOG_WARNING_LENGTH - 1]}…"
 
-        warning = logs.check_logs(session.transcript, Path.home(), time.time)
-        return None if warning is None else logs.warning_text(warning, None)
-    except Exception:  # any failure, so the line renders whatever went wrong
-        return "log check failed"
+
+def request_log_save_and_warn(session: Session) -> str | None:
+    """Request a save of session logs if one is due, and return what to warn about: the most serious
+    warning, and how many more there are. The import is here so that a broken log script costs only
+    this warning."""
+    try:
+        from saved_logs import warning as log_warning
+
+        warnings = log_warning.request_save_and_warn(session.transcript, Path.home(), time.time)
+        if not warnings:
+            return None
+        first = _shorten(log_warning.warning_text(warnings[0], None))
+        return first if len(warnings) == 1 else f"{first} +{len(warnings) - 1} more"
+    except Exception as error:  # any failure, so the line renders whatever went wrong
+        return _shorten(f"log check failed: {type(error).__name__}: {error}")
 
 
 def main() -> None:
@@ -527,7 +538,7 @@ def main() -> None:
         vertex_until,
         switch_failed,
         held_until,
-        check_session_logs(session),
+        request_log_save_and_warn(session),
     )
     print(render(line, parse_columns(os.environ.get("COLUMNS"))))
 

@@ -1,27 +1,27 @@
 """Requests saves from the status line, and decides when it warns that session logs are not saved.
 
-session_logs.py records how each save went. That record cannot say that saving has stopped, because
-a save that never runs writes nothing. So the status line requests a save itself whenever the last
-completed one is old, and takes silence as the sign: after several requests in a row with no
-completed save, it warns. Every terminal session runs the status line, and they share one record of
-the last request.
+A save that never runs writes nothing, so the record of the last one cannot say that saving has
+stopped. The status line therefore requests a save itself whenever the last completed one is old,
+and takes silence as the sign. Every terminal session runs the status line, and they share one
+record of the last request.
 """
 
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import datetime, tzinfo
+from enum import Enum, auto
 from pathlib import Path
 from typing import assert_never
 
-from saved_logs import last_save, saving, state_file
+from saved_logs import saving, state_file
+from saved_logs.last_save import CompletedSave, LastSave, LogPaths, read_last_save
 from saved_logs.state_file import UnixSeconds
 
 REQUEST_EVERY_S = 5 * 60
-# A request made this long ago says nothing about saving now, since the Mac may have slept since
-REQUEST_FORGOTTEN_AFTER_S = 3 * REQUEST_EVERY_S
 EARLIER_UNANSWERED_TO_WARN = 2
 OVERDUE_AFTER_S = 2 * 24 * 3600
 # How far ahead of this session's clock a time another session wrote can be and still be believed
@@ -44,16 +44,24 @@ class Requested:
 
 
 @dataclass(frozen=True)
-class RequestNotWritten:
-    pass
+class RequestFailed:
+    reason: str
 
 
-SaveRequest = NeverRequested | Requested | RequestNotWritten
+SaveRequest = NeverRequested | Requested | RequestFailed
+
+
+class TranscriptPlace(Enum):
+    """Where Claude Code says it writes this session's log."""
+
+    NOT_GIVEN = auto()
+    IN_LIVE_FOLDER = auto()
+    ELSEWHERE = auto()
 
 
 @dataclass(frozen=True)
 class CheckFailed:
-    pass
+    reason: str
 
 
 @dataclass(frozen=True)
@@ -63,8 +71,7 @@ class SavingStopped:
 
 @dataclass(frozen=True)
 class NoSaveOnRecord:
-    """Requests go unanswered, and no completed save is recorded: none ever finished, or its record
-    cannot be read."""
+    """Requests go unanswered, and no completed save gives a day to show."""
 
 
 @dataclass(frozen=True)
@@ -73,26 +80,25 @@ class LoggedElsewhere:
 
 
 @dataclass(frozen=True)
-class PathsUnread:
+class LogsOverdue:
     count: int
+    unsaved_since: UnixSeconds  # the earliest
 
 
 @dataclass(frozen=True)
-class LogsOverdue:
+class PathsUnreadable:
     count: int
-    unsaved_since: UnixSeconds
 
 
 LogWarning = (
-    CheckFailed | SavingStopped | NoSaveOnRecord | LoggedElsewhere | PathsUnread | LogsOverdue
+    CheckFailed | SavingStopped | NoSaveOnRecord | LoggedElsewhere | LogsOverdue | PathsUnreadable
 )
 
 
-def _last_completed_at(now: UnixSeconds, record: last_save.SaveRecord) -> UnixSeconds | None:
-    completed = record.last_completed
-    if completed is None or completed.finished_at > now + CLOCK_AHEAD_S:
+def _last_completed_at(now: UnixSeconds, last: LastSave) -> UnixSeconds | None:
+    if not isinstance(last, CompletedSave) or last.finished_at > now + CLOCK_AHEAD_S:
         return None
-    return completed.finished_at
+    return last.finished_at
 
 
 def _is_unanswered(request: Requested, last_completed_at: UnixSeconds | None) -> bool:
@@ -100,60 +106,59 @@ def _is_unanswered(request: Requested, last_completed_at: UnixSeconds | None) ->
 
 
 def next_request(
-    now: UnixSeconds, record: last_save.SaveRecord, previous: NeverRequested | Requested
+    now: UnixSeconds, last: LastSave, previous: NeverRequested | Requested
 ) -> Requested | None:
     """The request to make now, or None while the last completed save or request is recent."""
-    last_completed_at = _last_completed_at(now, record)
+    last_completed_at = _last_completed_at(now, last)
     if last_completed_at is not None and now - last_completed_at < REQUEST_EVERY_S:
         return None
     match previous:
         case NeverRequested():
             return Requested(now, 0)
         case Requested(latest_requested_at=at, earlier_unanswered_count=earlier):
-            age = now - at
-            if -CLOCK_AHEAD_S <= age < REQUEST_EVERY_S:
+            if -CLOCK_AHEAD_S <= now - at < REQUEST_EVERY_S:
                 return None
-            still_counts = 0 <= age <= REQUEST_FORGOTTEN_AFTER_S
-            if still_counts and _is_unanswered(previous, last_completed_at):
-                return Requested(now, earlier + 1)
-            return Requested(now, 0)
+            # However old it is, since a Mac may be used only for a few minutes at a time
+            unanswered = _is_unanswered(previous, last_completed_at)
+            return Requested(now, earlier + 1 if unanswered else 0)
         case _:
             assert_never(previous)
 
 
-def choose_warning(
-    now: UnixSeconds,
-    transcript: Path | None,
-    live: Path,
-    record: last_save.SaveRecord,
-    request: SaveRequest,
-) -> LogWarning | None:
-    """The most serious warning that applies, or None. `transcript` is where Claude Code says it
-    writes this session's log, and None when it did not say."""
-    if transcript is None or isinstance(request, RequestNotWritten):
-        return CheckFailed()
-    last_completed_at = _last_completed_at(now, record)
-    if (
+def saving_has_stopped(now: UnixSeconds, last: LastSave, request: SaveRequest) -> bool:
+    return (
         isinstance(request, Requested)
         and request.earlier_unanswered_count >= EARLIER_UNANSWERED_TO_WARN
-        and _is_unanswered(request, last_completed_at)
-    ):
-        if last_completed_at is None:
-            return NoSaveOnRecord()
-        return SavingStopped(last_completed_at)
-    if not transcript.is_relative_to(live):
-        return LoggedElsewhere()
-    completed = record.last_completed
-    if completed is None:
-        return None
-    if completed.unread_paths:
-        return PathsUnread(len(completed.unread_paths))
-    overdue = [
-        unsaved.unsaved_since
-        for unsaved in completed.unsaved_logs
-        if now - unsaved.unsaved_since >= OVERDUE_AFTER_S
-    ]
-    return LogsOverdue(len(overdue), min(overdue)) if overdue else None
+        and _is_unanswered(request, _last_completed_at(now, last))
+    )
+
+
+def choose_warnings(
+    now: UnixSeconds, transcript: TranscriptPlace, last: LastSave, request: SaveRequest
+) -> tuple[LogWarning, ...]:
+    """Every warning that applies, most serious first."""
+    warnings: list[LogWarning] = []
+    if isinstance(request, RequestFailed):
+        warnings.append(CheckFailed(request.reason))
+    if transcript is TranscriptPlace.NOT_GIVEN:
+        warnings.append(CheckFailed("Claude Code named no transcript"))
+    if saving_has_stopped(now, last, request):
+        at = _last_completed_at(now, last)
+        warnings.append(NoSaveOnRecord() if at is None else SavingStopped(at))
+    if transcript is TranscriptPlace.ELSEWHERE:
+        warnings.append(LoggedElsewhere())
+    if isinstance(last, CompletedSave):
+        # Judged when that save finished, so a Mac that slept does not warn before the next one
+        overdue = [
+            unsaved.unsaved_since
+            for unsaved in last.unsaved_logs
+            if last.finished_at - unsaved.unsaved_since >= OVERDUE_AFTER_S
+        ]
+        if overdue:
+            warnings.append(LogsOverdue(len(overdue), min(overdue)))
+        if last.unreadable_paths:
+            warnings.append(PathsUnreadable(len(last.unreadable_paths)))
+    return tuple(warnings)
 
 
 def _day(at: UnixSeconds, zone: tzinfo | None) -> str:
@@ -163,28 +168,43 @@ def _day(at: UnixSeconds, zone: tzinfo | None) -> str:
 
 def warning_text(warning: LogWarning, zone: tzinfo | None) -> str:
     match warning:
-        case CheckFailed():
-            return "log check failed"
+        case CheckFailed(reason=reason):
+            return f"log check failed: {reason}"
         case SavingStopped(last_completed_at=at):
             return f"logs not saved since {_day(at, zone)}"
         case NoSaveOnRecord():
             return "no record of logs being saved"
         case LoggedElsewhere():
             return "logs written outside ~/.claude/projects"
-        case PathsUnread(count=count):
-            return f"{count} log path{'' if count == 1 else 's'} unreadable"
         case LogsOverdue(count=count, unsaved_since=at):
             return f"{count} log{'' if count == 1 else 's'} unsaved since {_day(at, zone)}"
+        case PathsUnreadable(count=count):
+            return f"{count} log path{'' if count == 1 else 's'} unreadable"
         case _:
             assert_never(warning)
 
 
-def request_file(paths: last_save.LogPaths) -> Path:
+def place_of(transcript: Path | None, live: Path) -> TranscriptPlace:
+    """Folders are compared by what they are, because a Mac's disk ignores case and either path can
+    go through a link. A session's own folder may not be there yet, so each parent is tried."""
+    if transcript is None:
+        return TranscriptPlace.NOT_GIVEN
+    if not live.exists():
+        inside = transcript.is_relative_to(live)
+    else:
+        inside = any(
+            parent.exists() and os.path.samefile(parent, live) for parent in transcript.parents
+        )
+    return TranscriptPlace.IN_LIVE_FOLDER if inside else TranscriptPlace.ELSEWHERE
+
+
+def request_file(paths: LogPaths) -> Path:
     return paths.record.with_name("session-logs-request.json")
 
 
-def _read_request(path: Path) -> NeverRequested | Requested:
-    """The last request any session made. One that cannot be read counts as none."""
+def read_request(path: Path) -> NeverRequested | Requested:
+    """The last request any session made. One that cannot be read counts as none, which delays a
+    warning by ten minutes at most."""
     try:
         data = state_file.mapping(json.loads(path.read_text()))
         return Requested(
@@ -200,23 +220,22 @@ def _request_save(request: Requested, home: Path, path: Path) -> SaveRequest:
     because every session would start another on each refresh."""
     try:
         state_file.write_json(path, asdict(request))
-    except OSError:
-        return RequestNotWritten()
-    saving.start_save(home)
+        saving.start_save(home)
+    except OSError as error:
+        return RequestFailed(error.strerror or str(error))
     return request
 
 
-def check_logs(
+def request_save_and_warn(
     transcript: Path | None, home: Path, clock: Callable[[], float]
-) -> LogWarning | None:
+) -> tuple[LogWarning, ...]:
     """Request a save if one is due, and return what to warn about. The clock is read after the
     files, so nothing another session wrote before then looks as if it came from the future."""
-    paths = last_save.LogPaths.under(home)
-    record = last_save.read_record(paths.record)
-    request: SaveRequest = _read_request(request_file(paths))
+    paths = LogPaths.under(home)
+    last = read_last_save(paths.record)
+    request: SaveRequest = read_request(request_file(paths))
     now = UnixSeconds(clock())
-    due = next_request(now, record, request)
+    due = next_request(now, last, request)
     if due is not None:
         request = _request_save(due, home, request_file(paths))
-    resolved = None if transcript is None else transcript.resolve()
-    return choose_warning(now, resolved, paths.live.resolve(), record, request)
+    return choose_warnings(now, place_of(transcript, paths.live), last, request)

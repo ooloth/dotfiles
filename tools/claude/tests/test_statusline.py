@@ -82,7 +82,7 @@ def repo_on_branch(parent: Path, branch: str) -> Path:
 
 @functools.cache
 def scratch_home() -> Path:
-    """A home for every run of the script, so none reads the real session logs or saves them."""
+    """The home `run_script` uses by default, so no run reads the real session logs or saves them."""
     home = Path(tempfile.mkdtemp()).resolve()
     atexit.register(shutil.rmtree, home, ignore_errors=True)
     (home / ".local" / "state" / "claude").mkdir(parents=True)
@@ -91,13 +91,13 @@ def scratch_home() -> Path:
 
 def write_save_record(home: Path, finished_at: float) -> None:
     record = {
-        "last_completed": {
-            "finished_at": finished_at,
-            "copied_count": 0,
-            "unsaved_logs": [],
-            "unread_paths": [],
-        },
-        "crash_since": None,
+        "finished_at": finished_at,
+        "copied_count": 0,
+        "kept_fuller": [],
+        "unsaved_logs": [],
+        "lost_logs": [],
+        "unreadable_paths": [],
+        "linked_folders": [],
     }
     state = home / ".local" / "state" / "claude"
     state.mkdir(parents=True, exist_ok=True)
@@ -468,7 +468,7 @@ class Payload(unittest.TestCase):
     def run_payload(self, payload: dict[str, object]) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as parent:
             payload["workspace"] = {"current_dir": parent}
-            return run_script({k: v for k, v in payload.items() if k != "transcript_path"})
+            return run_script(payload)
 
     def test_a_payload_claude_code_sent_shows_its_model_and_context(self) -> None:
         result = self.run_payload(json.loads(PAYLOAD.read_text()))
@@ -881,8 +881,6 @@ class ProviderSwitch(unittest.TestCase):
 
 
 class SessionLogWarning(unittest.TestCase):
-    """The line warns when session logs are not being saved (saved_logs/warning.py decides when)."""
-
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, self.tmp)
@@ -908,7 +906,26 @@ class SessionLogWarning(unittest.TestCase):
 
     def test_a_payload_that_names_no_transcript_fails_the_check(self) -> None:
         line = visible(run_script({**self.payload, "transcript_path": None}).stdout)
-        self.assertTrue(line.startswith("log check failed · "), line)
+        self.assertTrue(
+            line.startswith("log check failed: Claude Code named no transcript · "), line
+        )
+
+    def test_the_transcript_is_read_from_a_payload_claude_code_sent(self) -> None:
+        sent = json.loads(PAYLOAD.read_text())["transcript_path"]
+        self.assertTrue(sent.endswith(".jsonl"), sent)
+        self.assertEqual(STATUSLINE.parse_session(PAYLOAD.read_text()).transcript, Path(sent))
+
+    def test_more_warnings_are_counted(self) -> None:
+        home = self.tmp / "home"
+        write_save_record(home, time.time())
+        record = home / ".local" / "state" / "claude" / "session-logs.json"
+        unreadable = [{"path": "p", "reason": "why"}]
+        record.write_text(
+            json.dumps({**json.loads(record.read_text()), "unreadable_paths": unreadable})
+        )
+        elsewhere = {**self.payload, "transcript_path": "/Users/alice/other/1.jsonl"}
+        line = visible(run_script(elsewhere, home=home, COLUMNS="44").stdout)
+        self.assertTrue(line.startswith("logs written outside ~/.claude/projects +1 more · "), line)
 
     def test_a_broken_log_script_costs_only_the_warning(self) -> None:
         tool = self.tmp / "tool"
@@ -918,11 +935,22 @@ class SessionLogWarning(unittest.TestCase):
         result = run_script(self.payload, script=tool / "statusline.py", COLUMNS="120")
         self.assertEqual(result.returncode, 0, result.stderr)
         line = visible(result.stdout).rstrip("\n")
-        from saved_logs import warning as logs  # as statusline.py finds it, unbroken
-
-        same_text = logs.warning_text(logs.CheckFailed(), None)
-        self.assertTrue(line.startswith(f"{same_text} · {FOLDER_ICON}repo"), line)
+        warning, _, rest = line.partition(" · ")
+        self.assertTrue(warning.startswith("log check failed: SyntaxError: "), line)
+        self.assertLessEqual(len(warning), 80)
+        self.assertTrue(rest.startswith(f"{FOLDER_ICON}repo"), line)
         self.assertTrue(line.endswith(RIGHT), line)
+
+    def test_a_long_reason_is_cut_to_one_line(self) -> None:
+        tool = self.tmp / "tool"
+        shutil.copytree(TOOL, tool, ignore=shutil.ignore_patterns("tests", "config", "__pycache__"))
+        with (tool / "saved_logs" / "saving.py").open("a") as script:
+            script.write('\nraise RuntimeError("why\\n" * 100)\n')
+        result = run_script(self.payload, script=tool / "statusline.py", COLUMNS="120")
+        self.assertEqual(len(result.stdout.splitlines()), 1)
+        warning = visible(result.stdout).partition(" · ")[0]
+        self.assertTrue(warning.startswith("log check failed: RuntimeError: why why"), warning)
+        self.assertEqual(len(warning), 80)
 
     def test_an_old_save_makes_the_line_start_a_new_one(self) -> None:
         home = self.tmp / "home"
