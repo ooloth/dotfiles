@@ -275,7 +275,7 @@ did hold, whichever way it ends.
 
 **Review the changed approach again,** with a fresh subagent started and sent the draft the same
 way, in a new folder, and told nothing of the earlier round, because a fix can be incomplete or add
-a problem of its own. Stop when a round leads you to change nothing but wording. When a third round
+a problem of its own. Stop when a round leads you to change nothing but wording. When a fifth round
 still changes more, settle its findings and stop anyway, and tell the user what that round changed
 and that the result was not itself reviewed, since an approach still moving by then needs their
 judgement.
