@@ -19,7 +19,51 @@ which every session in any of its checkouts reads, however it was started.
 
 `settings.json` runs `statusline.py` by its path in this repo. It shows the location and git state
 on the left, and the model, the context used and the subscription's 5-hour and 7-day limits on the
-right. `CONTRIBUTING.md` says how to try a change to it by hand.
+right. When session logs are not being saved, a red warning comes first. `CONTRIBUTING.md` says how
+to try a change to it by hand.
+
+## Saved session logs
+
+Claude Code deletes most sessions' logs once they have gone unused for
+[`cleanupPeriodDays`](https://code.claude.com/docs/en/settings-reference), a setting in
+`settings.json`. `session_logs.py` first copies `~/.claude/projects/` to
+`~/.local/share/claude-sessions/` with `rsync`: transcripts, subagents' transcripts, tool output and
+each project's memory files. It never deletes a saved log, and Claude Code's own folder is only
+read. Links are not followed. Saving starts on each Mac when it first gets this script, so a session
+deleted there before then is not in its saved folder.
+
+A save starts when a turn finishes and when a session starts or ends, from hooks in `settings.json`.
+The status line starts one too when none was tried for five minutes. Two days after the first save
+that failed with none working since, it shows `logs not all saved since <day>: <reason>`, until a
+save works again. The whole reason is in `~/.local/state/claude/session-logs-error.txt`, and running
+`tools/claude/session_logs.py` saves at once. `log check failed: <reason>` means the status line
+could not check. Only terminal sessions have a status line.
+
+A file has the same path below both folders, such as `<project>/<session ID>.jsonl`, so an analysis
+of past sessions reads only the saved folder. Claude Code moves a session to another project folder
+when it enters or leaves a worktree, and the saved folder then holds it in both. So count each
+session ID, and each file under it, once, and read the copy with the largest transcript. On a Mac
+where `PRIVATE_VERTEX_ONLY_REPOS` in `private.env` names any repo, some sessions can hold data only
+Vertex AI may receive, so read them only while `echo "$CLAUDE_CODE_USE_VERTEX"` prints `1`, checked
+before each read.
+
+What this does not protect against: a log that Claude Code shortens or rewrites is saved as it now
+is, a log deleted before it was saved is lost without a message, and a session whose logs go outside
+`~/.claude/projects/`, such as when
+[`CLAUDE_CONFIG_DIR`](https://code.claude.com/docs/en/env-vars) names another folder, is not saved.
+
+A secret that reached a session has to be deleted from `~/.claude/projects/` first and then from the
+saved folder, hidden files included, because the next save copies a live file again and one that was
+killed can leave a hidden part of a log.
+
+On the Mac mini, exclude the folders `tools/backblaze/Brewfile` names from Backblaze by hand.
+
+[Decision 023][d023] says why every session is kept, [025][d025] why the logs are copied, and
+[024][d024] what starts the saves.
+
+[d023]: https://github.com/ooloth/dotfiles/blob/main/docs/decisions/023-every-claude-code-sessions-logs-are-kept-not-only-those-that-ran-a-review.md
+[d024]: https://github.com/ooloth/dotfiles/blob/main/docs/decisions/024-claude-codes-own-hooks-and-status-line-start-the-saving-of-session-logs.md
+[d025]: https://github.com/ooloth/dotfiles/blob/main/docs/decisions/025-session-logs-are-kept-as-copies-outside-claude-codes-own-folder.md
 
 ## Moving sessions to Vertex AI
 

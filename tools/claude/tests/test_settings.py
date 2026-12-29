@@ -1,4 +1,5 @@
-"""Tests for the provider switch in tools/claude/config/settings.json.
+"""Tests for the provider switch and the saving of session logs in
+tools/claude/config/settings.json.
 
 Run with: uv run --locked pytest tools/claude/tests/test_settings.py
 
@@ -12,6 +13,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -37,3 +39,32 @@ class ProviderSwitch(unittest.TestCase):
             check=True,
         ).stdout
         self.assertNotEqual(json.loads(committed)["env"].get(SWITCH), "1")
+
+
+class SavingSessionLogs(unittest.TestCase):
+    COMMAND = (
+        "uv run --quiet --offline --script "
+        "~/Repos/ooloth/dotfiles/tools/claude/session_logs.py --hook || exit 1"
+    )
+
+    def test_a_save_starts_when_a_turn_ends_and_when_a_session_starts_or_ends(self) -> None:
+        hooks = json.loads((REPO / SETTINGS).read_text())["hooks"]
+        for event in ("Stop", "SessionStart", "SessionEnd"):
+            with self.subTest(event=event):
+                entries = [
+                    (entry.get("matcher"), hook.get("timeout"))
+                    for entry in hooks[event]
+                    for hook in entry["hooks"]
+                    if hook["command"] == self.COMMAND
+                ]
+                # With no matcher, a hook runs on every occurrence of its event
+                # (https://code.claude.com/docs/en/hooks, read 2026-12-29)
+                self.assertEqual(entries, [(None, 5)])
+
+    def test_logs_are_kept_long_enough_to_act_on_a_warning_that_saving_failed(self) -> None:
+        sys.path.insert(0, str(REPO / "tools" / "claude"))
+        import session_logs
+
+        kept_s = json.loads((REPO / SETTINGS).read_text())["cleanupPeriodDays"] * 24 * 3600
+        days_to_act = 8  # a judgement, not a measured limit
+        self.assertGreaterEqual(kept_s, session_logs.WARN_AFTER_S + days_to_act * 24 * 3600)

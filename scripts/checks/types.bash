@@ -11,10 +11,8 @@
 # The repo root is an extra search path, so a test that loads a script by its file path can still
 # import the script's types for its annotations, as `tools.github.repo_settings`. It is a flag
 # because ty 0.0.85, run as below, did not apply the same path set as `extra-paths` in ty.toml.
-# tools/claude, features/auth and features/update/tests are too, because statusline.py imports
-# provider_switch.py, auth.py imports login_lock.py and the update tests import update_home.py
-# beside them by their bare names, which Python finds there when it runs the script. So is the
-# use-rex skill's scripts folder, whose scripts import workers.py beside them.
+# The other folders are too, because scripts and tests in them import modules beside them by their
+# bare names. Python finds those when it runs a script, and a test adds the folder to sys.path.
 #
 # ty, and every package it resolves the scripts' imports from, come from the repo's uv project at
 # the versions uv.lock pins. ty reads the project's .venv, and --locked fails when uv.lock is out
@@ -32,6 +30,7 @@ fi
 echo "== ty check"
 uv run --quiet --locked --exact --project "${DOTFILES}" ty check --project "${DOTFILES}" \
   --extra-search-path "${DOTFILES}" --extra-search-path "${DOTFILES}/tools/claude" \
+  --extra-search-path "${DOTFILES}/tools/claude/tests" \
   --extra-search-path "${DOTFILES}/features/auth" \
   --extra-search-path "${DOTFILES}/features/update/tests" \
   --extra-search-path "${DOTFILES}/tools/agents/config/skills/use-rex/scripts" "${DOTFILES}"

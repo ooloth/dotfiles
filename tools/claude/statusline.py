@@ -5,14 +5,17 @@
 # ///
 """Print the Claude Code status line: location and git state on the left, and on the right the
 model and its window size, the context used, and how much of the subscription's 5-hour and 7-day
-limits is left and when each resets. On the work laptop it starts with where the Vertex AI switch
-has put sessions: "Vertex AI until <time>", "subscription until <time>" while a hold lasts, or
+limits is left and when each resets. On the work laptop the right starts with where the Vertex AI
+switch has put sessions: "Vertex AI until <time>", "subscription until <time>" while a hold lasts, or
 "switch failed", and with none of those, nothing. A session cc-vertex started, or one in a repo
 PRIVATE_VERTEX_ONLY_REPOS lists, runs on Vertex AI whatever this shows.
 
 Each run also runs the Vertex AI switch (provider_switch.py), which can rewrite the state file and
 ~/.claude/settings.json when sessions should move. It does nothing without
 ANTHROPIC_VERTEX_PROJECT_ID, which only sessions cc.bash starts on the work laptop have.
+
+The line starts with a warning when session logs are not being saved, and a run starts a save when
+one is due (session_logs.py).
 
 Run by Claude Code, which pipes the session's JSON to stdin and sets COLUMNS. To try it by hand
 with a payload Claude Code sent, use the command under "The Claude Code status line" in
@@ -61,6 +64,7 @@ GROUP_SEPARATOR = " · "
 # Each git call normally takes about 20 ms. Four calls at this limit still finish inside the
 # 5-second refresh, after which Claude Code cancels the run and starts another.
 GIT_TIMEOUT_S = 1
+LOG_WARNING_LENGTH = 80
 
 # The context count's colour follows the tokens used: yellow from 125k and red from 250k, where
 # measured long-context quality stops being near its best and then clearly drops. Quality follows
@@ -426,10 +430,13 @@ def compose_line(
     vertex_until: float | None = None,
     switch_failed: bool = False,
     held_until: float | None = None,
+    log_warning: str | None = None,
 ) -> StatusLine:
     """The line's segments. `zone` sets the time zone reset times are shown in: None is local.
-    `vertex_until` is when sessions move back from Vertex AI, or None while on the subscription."""
-    left = [Segment(f"{FOLDER_ICON}  {checkout.location}")]
+    `vertex_until` is when sessions move back from Vertex AI, or None while on the subscription.
+    `log_warning` comes first, where a pane too narrow for the line still shows it."""
+    left = [Segment(log_warning, Colour.RED), Segment(GROUP_SEPARATOR)] if log_warning else []
+    left.append(Segment(f"{FOLDER_ICON}  {checkout.location}"))
     git_segments = _git_segments(checkout)
     if git_segments:
         left += [Segment(GROUP_SEPARATOR), *git_segments]
@@ -494,6 +501,22 @@ def tick_provider(session: Session, now: float) -> tuple[float | None, float | N
     return None, switch.held_until, False
 
 
+def _shorten(text: str) -> str:
+    line = " ".join(text.split())
+    return line if len(line) <= LOG_WARNING_LENGTH else f"{line[: LOG_WARNING_LENGTH - 1]}…"
+
+
+def check_session_logs() -> str | None:
+    """Start a save of session logs if one is due, and return what to warn about. The import is here
+    so that a broken log script costs only this warning."""
+    try:
+        import session_logs
+
+        return session_logs.check_saving(Path.home(), time.time())
+    except Exception as error:  # any failure, so the line renders whatever went wrong
+        return _shorten(f"log check failed: {type(error).__name__}: {error}")
+
+
 def main() -> None:
     session = parse_session(sys.stdin.read())
     now = time.time()
@@ -506,6 +529,7 @@ def main() -> None:
         vertex_until,
         switch_failed,
         held_until,
+        check_session_logs(),
     )
     print(render(line, parse_columns(os.environ.get("COLUMNS"))))
 

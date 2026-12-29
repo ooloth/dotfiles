@@ -114,28 +114,40 @@ Then run what you changed. Tests passing is not evidence that it works:
   `bash features/update/tools.bash <tool>`. That runs the real update on this machine. Any link
   step is skipped with a note and the rest of the update runs.
 - **The Claude Code status line:** from the checkout you changed, pipe it a payload Claude Code
-  sent, with its reset times moved after now, because the line leaves out a window whose reset has
-  passed:
+  sent. The command moves the payload's reset times after now, because the line leaves out a window
+  whose reset has passed. It uses a scratch home, because a run can start a save of session logs
+  with this checkout's script:
 
   ```bash
+  h="$(mktemp -d)"
   jq --arg d "$PWD" '.workspace.current_dir = $d
     | .rate_limits.five_hour.resets_at = (now + 3 * 3600)
     | .rate_limits.seven_day.resets_at = (now + 4 * 86400)' \
     tools/claude/tests/fixtures/statusline-payload.json \
-    | env -u ANTHROPIC_VERTEX_PROJECT_ID COLUMNS=120 tools/claude/statusline.py
+    | env -u ANTHROPIC_VERTEX_PROJECT_ID HOME="$h" UV_PYTHON_INSTALL_DIR="$(uv python dir)" \
+      UV_CACHE_DIR="$(uv cache dir)" COLUMNS=120 tools/claude/statusline.py
   ```
 
   A session's own status line runs the main checkout's copy, because `settings.json` names it by
   that path, so a change in a worktree shows there only once it reaches the main checkout.
   The command unsets `ANTHROPIC_VERTEX_PROJECT_ID`, which `cc.bash` exports on the work laptop when
-  `private.env` sets the project. With it set, each run also applies the Vertex AI switch's saved
-  state to the real `~/.claude/settings.json`, a link to the main checkout's tracked
-  `tools/claude/config/settings.json` that every session reloads, as each session's status line
-  does on every refresh (see `tools/claude/README.md`). It also replaces the usage windows saved in
-  the real `~/.local/state/claude/provider.json` with the fixture's, so a fixture edited to 100%
-  moves every session to Vertex AI. Unset, the switch does nothing, so the line shows no Vertex AI
-  segment. To watch the switch or that segment, leave out `env -u`, set `HOME` to a temporary folder
-  holding a copy of `.claude/settings.json`, and edit a fixture window to 100%.
+  `private.env` sets the project. Unset, the Vertex AI switch does nothing, so the line shows no
+  Vertex AI segment. To watch the switch or that segment, edit a fixture window to 100%, leave out
+  `-u ANTHROPIC_VERTEX_PROJECT_ID`, and after the `h=` line run
+  `mkdir -p "$h/.claude" && cp ~/.claude/settings.json "$h/.claude/"`.
+  With the real home, that run would move every session to Vertex AI (see `tools/claude/README.md`).
+- **The saving of session logs:** in a scratch home too, because `~/.local/share/claude-sessions/`
+  holds the only copy of any log Claude Code has deleted. The hooks run the main checkout's copy, so
+  a change in a worktree is not tried by finishing a turn:
+
+  ```bash
+  h="$(mktemp -d)" && mkdir -p "$h/.claude/projects/example"
+  echo '{}' > "$h/.claude/projects/example/1.jsonl"
+  env UV_PYTHON_INSTALL_DIR="$(uv python dir)" UV_CACHE_DIR="$(uv cache dir)" HOME="$h" \
+    tools/claude/session_logs.py
+  ```
+
+  It prints `Session logs saved.`, and the copy is under `$h/.local/share/claude-sessions/`.
 - **A shell function or alias:** open a new shell and call it. An agent's shell does not set up the
   aliases, so there a name such as `cc` finds a program on `PATH` instead. Start a clean
   interactive zsh, keeping the variables Claude Code needs to find its login:
