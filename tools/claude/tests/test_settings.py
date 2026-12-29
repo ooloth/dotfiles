@@ -37,3 +37,28 @@ class ProviderSwitch(unittest.TestCase):
             check=True,
         ).stdout
         self.assertNotEqual(json.loads(committed)["env"].get(SWITCH), "1")
+
+
+class SavingSessionLogs(unittest.TestCase):
+    """The hooks that start a save of every session's logs (tools/claude/session_logs.py)."""
+
+    COMMAND = (
+        "uv run --quiet --offline --script "
+        "~/Repos/ooloth/dotfiles/tools/claude/session_logs.py --hook || exit 1"
+    )
+
+    def test_a_save_starts_when_a_turn_ends_and_when_a_session_starts_or_ends(self) -> None:
+        hooks = json.loads((REPO / SETTINGS).read_text())["hooks"]
+        for event in ("Stop", "SessionStart", "SessionEnd"):
+            with self.subTest(event=event):
+                entries = [
+                    (entry.get("matcher"), hook.get("timeout"))
+                    for entry in hooks[event]
+                    for hook in entry["hooks"]
+                    if hook["command"] == self.COMMAND
+                ]
+                # No matcher, so it runs for every way the event can happen
+                self.assertEqual(entries, [(None, 5)])
+
+    def test_claude_code_keeps_logs_well_past_the_two_days_a_warning_takes(self) -> None:
+        self.assertGreaterEqual(json.loads((REPO / SETTINGS).read_text())["cleanupPeriodDays"], 10)
