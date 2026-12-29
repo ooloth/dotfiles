@@ -303,11 +303,18 @@ sees what was chosen first and how it was chosen right after:
    when there are some.
 5. `## Options ⚖️`: a table with `Option`, then one column per property (`P1`, `P2`, …), then
    `Leaves behind`, and nothing else. The chosen option is the first row, in bold, starting with 🏆
-   and ending in "(chosen)". Every cell is ✅ or ❌. A `Leaves behind` cell is ✅ when the option adds
-   nothing a maintainer keeps in mind that a property does not need, and otherwise ❌ followed by
-   what it adds. Leave no cell unknown: settle it by running something.
+   and ending in "(chosen)". Every cell is ✅ or ❌. A `Leaves behind` cell says what the option adds
+   for a maintainer to keep, with its rough size in lines of code and tests, such as "✅ a script and
+   its tests, about 300 lines" or "✅ nothing". It is ✅ when a property needs everything the option
+   adds, however large that is, and otherwise ❌. Leave no cell unknown: settle it by running
+   something.
 6. `## Decided by 🧭`: one short paragraph reasoning through what separated the options still
-   standing, including when they all score ✅.
+   standing, including when they all score ✅. End with a line that starts `**Worth it:**`. Against
+   each other option that works, it says what the chosen one prevents or gives that the other would
+   not, how often that has really come up, how anyone would notice it, and what the chosen one costs
+   or saves to keep. Choose by that, whatever the size: the largest option, the smallest and no
+   change are each right when what they prevent and cost says so. Where an option sits in size among
+   the others is never a reason.
 7. `## How it fits 🗺️`: a Mermaid diagram of the chosen approach, only when it shows the approach
    more clearly than the paragraph does. Where the approach changes how components, processes or
    runs interact, it shows that, drawn to the diagram standards in
