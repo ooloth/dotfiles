@@ -5,10 +5,9 @@ docs or tests rely on anything it changed or removed? And once the base is merge
 where does each of the PR's edits land, and does any edit disappear, duplicate what the base already
 did, or point at content the base moved or removed?
 
-**Sort the commits first, then answer commit by commit and edit by edit, then report every issue,
-most severe first, one or two lines each. List anything you considered and rejected in one line
-each. If Context's Base moved line lists no commit and no conflict, say so in one sentence and
-stop.**
+**Sort the commits first, then answer commit by commit and edit by edit, then list the issues, most
+severe first, one or two lines each. List anything you considered and rejected in one line each. If
+Context's Base moved line lists no commit and no conflict, say so in one sentence and stop.**
 
 Instructions:
 1. Fetch what the Base moved line names before reading any of it:

@@ -5,7 +5,7 @@ you had written the PR, base against head included. Which steps fail or show som
 the description says, which pasted output could not have come from the steps beside it, which claims
 does a run contradict or leave unshown, and what behaviour changes that no claim mentions?
 
-**Report every issue, most severe first, one or two lines each. List anything you considered and
+**List the issues, most severe first, one or two lines each. List anything you considered and
 rejected in one line each.**
 
 Instructions:

@@ -38,9 +38,8 @@ with a bold lead naming the problem, so the body holds one list and no finding a
   head move from the fix commits or a trunk merge made for them. Then, unless the user chose a
   rework or a redesign, draft the review of the new head, read the verdict again for the findings
   left unfixed, and ask Step 5's posting question.
-- **When there are no findings,** ask Step 5's posting question.
-- **When there are findings and the user cannot push,** ask Step 5's posting question. The findings
-  go in the body, or under `rethink` only the approach part.
+- **Otherwise,** ask Step 5's posting question. Any findings go in the body, or under `rethink` only
+  the approach part.
 
 When the user asks to fix the findings instead of posting, make the fixes through the usual commit
 flow, recheck and push them as Step 5's paragraph on the user's own PR says, adding the "When the
@@ -70,8 +69,8 @@ On any answer to Step 5's posting question other than "skip":
   - **A read fails:** post nothing, and say which one failed, quoting the error. What changed is
     unknown, not empty.
   - **The PR merged or closed:** post nothing. Tell the user when it merged and who merged it, or
-    when it closed. For a merged PR, ask whether the findings should go to a new branch from its
-    base instead.
+    when it closed. For a merged PR, ask Step 4's closing question on a new branch. Then offer the
+    tickets Step 4 says to.
   - **The head moved:** post nothing yet. A review of an older head can be wrong about the code
     now on the PR, and nothing would show it. Compare the PR's own changes at the two heads, and
     show the user the output, which names the new commits:
@@ -115,9 +114,9 @@ On any answer to Step 5's posting question other than "skip":
   - **Nothing changed:** say so in one line and continue.
 
   **After this check, read the verdict again,** over the findings and the checks as they now stand,
-  giving each new `blocking` finding its second grade first, as Step 3.7 says. When the verdict or
-  what decides it differs from what the user was asked about, tell them and ask the posting question
-  again, whatever they answered.
+  first giving a second grade to each finding Step 3.7 takes back. When the verdict or what decides
+  it differs from what the user was asked about, tell them and ask the posting question again,
+  whatever they answered.
 
   A review handles at most two head moves after its first run, whichever exit each one takes. A
   restart from Step 1 on exit 2 continues the same count. Fix commits the user asked for are not
@@ -184,12 +183,12 @@ On any answer to Step 5's posting question other than "skip":
     already there is not the author's concern.
 
     **Mark what decides the verdict.** Each finding's bullet and inline comment open with the mark
-    What each finding does gives it. An Approve carries no marks. When the user requests changes and
-    nothing holds the merge, ask which finding should. A marked finding shares a bullet only with
-    others that carry the same mark. Nothing else is marked, and no comment is called minor or
-    optional: each one's consequence makes its own case. A finding you would talk the author out of
-    isn't posted. Name each finding you leave out, for that or any other reason, when you show the
-    user the drafts.
+    that Step 4's table, What each finding does, gives it. An Approve carries no marks. When the
+    user requests changes and nothing holds the merge, ask which finding should. A marked finding
+    shares a bullet only with others that carry the same mark. Nothing else is marked, and no
+    comment is called minor or optional: each one's consequence makes its own case. A finding you
+    would talk the author out of isn't posted. Name each finding you leave out, for that or any
+    other reason, when you show the user the drafts.
   - **Why it's safe to merge:** when the review approves a dependency update, one bold `**Why it's
     safe to merge:**` line, then the fix-commit sentence below when there is one, then one bullet
     per check that ran, with its result at the head the review is pinned to. These are Step 1a's
@@ -225,9 +224,9 @@ On any answer to Step 5's posting question other than "skip":
   Line-level notes belong to the next version. The user still sees every finding in the Step 4
   report.
 - Otherwise, collect every finding you are posting whose line is in the PR's diff as an inline
-  comment, except on a bot's PR, where it goes in the body. A finding with a design cause says what
-  its call asks, as What each design call does says. GitHub accepts inline comments only on lines
-  the diff shows.
+  comment, except on a bot's PR, where it goes in the body. A finding with a design cause, and the
+  cause's own row, say what What each design call does asks. GitHub accepts inline comments only on
+  lines the diff shows.
 - Pin the review to the saved head: the one from Step 1, or the head a fix push or a head move has
   since made the saved state. The comments then stay on the code you reviewed, and the check above
   makes sure it is still the PR's head.
@@ -263,16 +262,7 @@ uv run ~/.claude/skills/review-code/scripts/post_review.py <pr-number> <review.j
 - Post it by running the same command with `--post` added. Without `--post` the script posts
   nothing. `--repo` is required, so the review cannot land on a same-numbered PR in whatever repo
   the shell is in.
-- **After posting, offer tickets for gaps the author cannot fix in this PR, for a better option the
-  author may not take up, for a redesign the review leaves as a follow-up, and for what Step 4's
-  Tickets for what stays unfixed says to offer then:** a gap is one that needs another repository,
-  another team's code, or a decision the author cannot make. Left to the author, such a gap has no
-  owner, and the review comment is buried once the PR merges. Anything under Deferred counts as such
-  a gap. The winning option of a `better option exists` verdict is offered too, so the option stays
-  open if the author does not take it up in this PR. Nothing this review already offered is offered
-  again. Name each finding the offer covers, so the user can decline one at a time. For every ticket
-  offered here, search the tracker, draft and wait for approval as Step 4's "Redesign as a
-  follow-up" says.
+- **After posting, offer the tickets** Step 4's Tickets for what stays unfixed says to offer then.
 
 **Audience:** The review body is read by GitHub users who only know what's in the PR diff —
 they have no context from this review session. Write for that audience.

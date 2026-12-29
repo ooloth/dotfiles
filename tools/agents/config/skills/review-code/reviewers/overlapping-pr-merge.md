@@ -6,7 +6,7 @@ edits disappear, conflict in a way whose likely resolution drops it, or stop wor
 other PR changed what it relies on? And where the two add or delete files in the same folder, does
 the merged tree still pass the tests and checks that cover that folder?
 
-**Answer PR by PR first, then report every issue, most severe first, one or two lines each. List
+**Answer PR by PR first, then list the issues, most severe first, one or two lines each. List
 anything you considered and rejected in one line each.**
 
 Instructions:
@@ -46,9 +46,8 @@ Instructions:
 6. Where a resolution drops an edit, run the tests that cover it in instruction 3's worktree for
    that resolution, under the same association rule as instruction 5, and say whether they still
    pass.
-7. Order the findings: an edit that disappears with every test green comes first, and its fix is
-   usually a test in this PR that would fail; a merged tree that fails where each head passes comes
-   next.
+7. The fix for an edit that disappears with every test green is usually a test in this PR that would
+   fail.
 8. Remove every worktree you added.
 
 Start with each PR in your share and the head SHA you merged it at.
