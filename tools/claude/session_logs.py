@@ -21,6 +21,7 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import IO
 
 # Claude Code can still be writing a turn's last messages when the hook runs: "The transcript file is
 # written asynchronously" (https://code.claude.com/docs/en/hooks, read 2026-12-29)
@@ -84,6 +85,8 @@ def _stop(rsync: subprocess.Popen[str]) -> None:
 
 def _copy(folders: LogFolders) -> str | None:
     """Copy what changed, and return what went wrong."""
+    if not folders.live.exists():  # a new Mac's first session has not written a log yet
+        return None
     folders.saved.mkdir(parents=True, exist_ok=True)
     folders.saved.chmod(0o700)
     rsync = _start_rsync(folders)
@@ -92,18 +95,31 @@ def _copy(folders: LogFolders) -> str | None:
     except subprocess.TimeoutExpired:
         _stop(rsync)
         return f"rsync took longer than {SAVE_LIMIT_S} seconds"
+    except KeyboardInterrupt:  # reaches only this process, because rsync is in a group of its own
+        _stop(rsync)
+        raise
     if rsync.returncode == 0:
         return None
     return errors.strip() or f"rsync exited {rsync.returncode}"
 
 
-def save(folders: LogFolders) -> str | None:
-    """Save the logs, and return what went wrong. A save already running is left to finish."""
-    note_try(folders)
-    with folders.lock_file.open("a") as lock:
+def _wait_for_turn(lock: IO[str], limit_s: float) -> bool:
+    give_up_at = time.monotonic() + limit_s
+    while True:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
+            if time.monotonic() >= give_up_at:
+                return False
+            time.sleep(0.1)
+        else:
+            return True
+
+
+def _save_in_turn(folders: LogFolders, wait_s: float) -> str | None:
+    note_try(folders)
+    with folders.lock_file.open("a") as lock:
+        if not _wait_for_turn(lock, wait_s):
             return "another save is running"
         try:
             error = _copy(folders)
@@ -114,6 +130,15 @@ def save(folders: LogFolders) -> str | None:
         else:
             folders.error_file.write_text(f"{time.strftime('%Y-%m-%d %H:%M')} {error}\n")
         return error
+
+
+def save(folders: LogFolders, *, wait_s: float = 0) -> str | None:
+    """Save the logs, and return what went wrong. When another save is still running after `wait_s`,
+    it is left to finish and this one does nothing."""
+    try:
+        return _save_in_turn(folders, wait_s)
+    except OSError as failure:  # the state folder cannot be written, so nothing can be noted there
+        return str(failure)
 
 
 def start_save(home: Path) -> None:
@@ -163,9 +188,11 @@ def main() -> int:
     if options.hook:
         start_save(Path.home())
         return 0
+    folders = LogFolders.under(Path.home())
     if options.background:
         time.sleep(SETTLE_S)
-    error = save(LogFolders.under(Path.home()))
+        return 0 if save(folders) is None else 1
+    error = save(folders, wait_s=SAVE_LIMIT_S + 2 * STOP_LIMIT_S)
     print("Session logs saved." if error is None else f"Not all session logs were saved: {error}")
     return 0 if error is None else 1
 

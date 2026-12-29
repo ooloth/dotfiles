@@ -56,6 +56,8 @@ A secret that reached a session has to be deleted from `~/.claude/projects/` fir
 saved folder, hidden files included, because the next save copies a live file again and one that was
 killed can leave a hidden part of a log.
 
+On the Mac mini, exclude the folders `tools/backblaze/Brewfile` names from Backblaze by hand.
+
 [Decision 023][d023] says why every session is kept, [025][d025] why the logs are copied, and
 [024][d024] what starts the saves.
 

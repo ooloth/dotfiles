@@ -70,6 +70,37 @@ class Saving(HomeTest):
         self.assertEqual(self.saved(LOG).read_text(), "one\ntwo\n")
         self.assertEqual(self.saved(SUBAGENT).read_text(), "found\n")
 
+    def test_every_kind_of_file_is_saved_once_with_its_time(self) -> None:
+        session = LOG.removesuffix(".jsonl")
+        names = [
+            LOG,
+            SUBAGENT,
+            f"{SUBAGENT.removesuffix('.jsonl')}.meta.json",
+            f"{session}/tool-results/a result with spaces.txt",
+            "-Users-alice-app/memory/MEMORY.md",
+            "-Users-alice-app/.session-aliases",
+            "at-the-top.jsonl",
+        ]
+        for name in names:
+            os.utime(self.write(name, "one\n"), (1_798_000_000, 1_798_000_000))
+        self.assertIsNone(LOGS.save(self.folders))
+        saved = {
+            str(path.relative_to(self.folders.saved)): path
+            for path in self.folders.saved.rglob("*")
+            if path.is_file()
+        }
+        self.assertEqual(set(saved), set(names))
+        # The time is what tells the next save that a log has not changed
+        self.assertEqual({path.stat().st_mtime for path in saved.values()}, {1_798_000_000})
+        copies = {path.stat().st_ino for path in saved.values()}
+        self.assertIsNone(LOGS.save(self.folders))
+        self.assertEqual({path.stat().st_ino for path in saved.values()}, copies)
+
+    def test_a_mac_with_no_logs_yet_has_nothing_to_save(self) -> None:
+        self.folders.live.rmdir()
+        self.assertIsNone(LOGS.save(self.folders))
+        self.assertFalse(self.folders.failing_since_file.exists())
+
     def test_a_locked_or_compressed_log_is_saved_whole(self) -> None:
         locked, compressed = self.write("a/locked.jsonl", "one\n"), self.write("a/big.jsonl", "")
         original = self.home / "original"
@@ -113,6 +144,10 @@ class Saving(HomeTest):
         self.assertIn("File exists", LOGS.save(self.folders) or "")
         self.assertIn("File exists", self.folders.error_file.read_text())
 
+    def test_a_state_folder_that_cannot_be_made_is_reported(self) -> None:
+        (self.home / ".local").write_text("a file where the state folder belongs")
+        self.assertIn("Not a directory", LOGS.save(self.folders) or "")
+
     def test_a_save_leaves_one_already_running_to_finish(self) -> None:
         self.write(LOG, "one\n")
         LOGS.note_try(self.folders)
@@ -148,6 +183,23 @@ class Saving(HomeTest):
         self.write(LOG, "one\n")
         self.assertIsNone(LOGS.save(self.folders))
         self.assertTrue(self.saved(LOG).exists())
+
+    def test_interrupting_a_save_stops_its_rsync(self) -> None:
+        with self.write("a/big.jsonl", "").open("wb") as file:
+            file.truncate(100_000_000_000)
+        save = subprocess.Popen(
+            [sys.executable, str(SCRIPT)],
+            env={"HOME": str(self.home), "PATH": os.environ["PATH"]},
+            stderr=subprocess.DEVNULL,
+        )
+        rsyncs = ["pgrep", "-f", f"rsync .*{self.home}"]
+        wait_until(
+            lambda: subprocess.run(rsyncs, capture_output=True, check=False).stdout != b"",
+            "rsync started",
+        )
+        save.send_signal(signal.SIGINT)
+        save.wait(WAIT_LIMIT_S)
+        self.assertEqual(subprocess.run(rsyncs, capture_output=True, check=False).stdout, b"")
 
     def test_a_slow_rsync_is_stopped_and_leaves_no_part_of_a_log(self) -> None:
         big = self.write("a/big.jsonl", "")
@@ -284,6 +336,15 @@ class TheHookCommand(HomeTest):
             os.killpg(hook.pid, signal.SIGKILL)
         wait_until(self.saved(LOG).exists, "the save finished")
 
+    @unittest.skipUnless(sys.platform == "darwin", "needs the rsync macOS has")
+    def test_what_claude_code_writes_just_after_its_hook_is_saved(self) -> None:
+        log = self.write(LOG, "one\n")
+        self.assertEqual(self.run_command().returncode, 0)
+        time.sleep(0.5)
+        log.write_text("one\nthe last message\n")
+        wait_until(self.saved(LOG).exists, "the save finished")
+        self.assertIn("the last message", self.saved(LOG).read_text())
+
 
 class RunningItByHand(HomeTest):
     def run_script(self, *args: str) -> subprocess.CompletedProcess[str]:
@@ -305,6 +366,26 @@ class RunningItByHand(HomeTest):
         done = self.run_script()
         self.assertEqual(done.returncode, 1)
         self.assertIn("a/unreadable.jsonl", done.stdout)
+
+    @unittest.skipUnless(sys.platform == "darwin", "needs the rsync macOS has")
+    def test_it_waits_for_a_save_already_running_then_saves(self) -> None:
+        self.write(LOG, "one\n")
+        LOGS.note_try(self.folders)
+        os.utime(self.folders.lock_file, (0, 0))
+        with self.folders.lock_file.open("a") as lock:
+            LOGS.fcntl.flock(lock, LOGS.fcntl.LOCK_EX)
+            running = subprocess.Popen(
+                [sys.executable, str(SCRIPT)],
+                env={"HOME": str(self.home), "PATH": os.environ["PATH"]},
+                stdout=subprocess.PIPE,
+                text=True,
+            )
+            wait_until(lambda: self.folders.lock_file.stat().st_mtime > 0, "it tried to save")
+            with self.assertRaises(subprocess.TimeoutExpired):
+                running.wait(0.5)
+            self.assertFalse(self.saved(LOG).exists())
+        self.assertEqual(running.communicate(timeout=WAIT_LIMIT_S)[0], "Session logs saved.\n")
+        self.assertTrue(self.saved(LOG).exists())
 
     def test_help_and_a_mistake_save_nothing(self) -> None:
         done = self.run_script("--help")
