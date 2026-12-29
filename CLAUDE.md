@@ -73,10 +73,11 @@ When making changes to this repository:
 1. **Update all relevant project-level CLAUDE.md files** after clarifying any Claude-specific
    workflows
 
-Work on this repository is tracked in its GitHub Issues, with open questions in `docs/questions/`.
-Work in this repository lands on `main` by a merge, with no pull request, so the global step that
-opens a draft PR does not apply here, and a branch reaches `main` as the global "What a Commit
-Signal Covers" describes, after an independent review of its commits.
+Work on this repository is tracked in its GitHub Issues. An open question a task needs goes in that
+task's issue, and `docs/questions/` holds only questions with no task behind them. Work in this
+repository lands on `main` by a merge, with no pull request, so the global step that opens a draft
+PR does not apply here, and a branch reaches `main` as the global "What a Commit Signal Covers"
+describes, after an independent review of its commits.
 
 ### Testing and Verification
 
