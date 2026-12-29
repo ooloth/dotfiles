@@ -44,10 +44,9 @@ to a scheduled job later means installing one on each Mac. The saved logs would 
 
 ## Revisit when
 
-A session's log is deleted before it was saved, or another job in this repo gets a schedule that
-runs on every Mac.
+An analysis needs a session from after saving began and it is not in the saved folder, or another
+job in this repo gets a schedule that runs on every Mac.
 
 ## Also update
 
-- [x] #451's open question on what starts the saving
-- [ ] #408's open question on what starts its report stays open: this record does not settle it
+Nothing else.

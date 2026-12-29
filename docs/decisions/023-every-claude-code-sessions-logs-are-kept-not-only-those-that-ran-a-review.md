@@ -31,7 +31,8 @@ The other direction cannot be reopened, because the sessions left out would be g
   that has to keep them.
 - **Raising Claude Code's own retention period.** Its strongest case: it is one setting and copies
   nothing. Rejected because the logs then have no second copy, so one that Claude Code empties or
-  deletes early is lost. Reverses if Claude Code gains a way to move old sessions out of its folder.
+  deletes early is lost. Reverses if Claude Code keeps an earlier copy of a log it empties or
+  deletes.
 - **Not yet, copying logs by hand when an analysis needs them.** Rejected because by then the
   sessions it needs may already be deleted. Reverses if Claude Code stops deleting them.
 
@@ -49,5 +50,4 @@ be kept.
 
 ## Also update
 
-- [x] #451's open question on which sessions are kept
 - [x] #460 holds how long they are kept and whether they leave the Mac
