@@ -38,18 +38,19 @@ The wait is set by the slowest subagent, so build the scope, launch both subagen
 and make your own list while they run. Launch each with the Agent tool's `model` set to `"opus"`,
 because what a subagent never reads cannot become a finding. Tell each to make its reads and
 searches several per turn, not to spawn subagents of its own, and to report one finding per line as
-`location | claim | why it misleads`, with nothing else.
+`location | claim | why it misleads`, beside what its own question and the prose audit ask for, and
+nothing else.
 
 **Your own list.** You know what a fresh reader cannot: what you renamed, what you started and did
 not finish, which name fitted the first plan but not what got built, and which gotcha you hit that
 nothing in the repo records. For each thing the change touched, search for every claim about it.
 
-**A fresh subagent.** Give it the in-scope file list and the checklist below, and nothing from this
-session. Tell it to read the files itself and to follow them into related files wherever that
-helps. Split a long list across several. Ask it: "You are about to start work in this part of the
-codebase. Starting from these files, what would you believe that is not true, what looks
-unfinished, and what is named or placed in a way that would send you in the wrong direction? Give a
-file and line for each."
+**A fresh subagent.** Give it the in-scope file list, the command that prints the change and the
+checklist below, and nothing from this session. Tell it to read the files itself and to follow them
+into related files wherever that helps. Split a long list across several. Ask it: "You are about to
+start work in this part of the codebase. Starting from these files, what would you believe that is
+not true, what looks unfinished, and what is named or placed in a way that would send you in the
+wrong direction? Give a file and line for each."
 
 **A cold reader.** Give it only the repo path, plus any extra question the caller passes. Ask it:
 "You are a new agent starting work on the repo at `<path>`, with no prior context. Read what you
@@ -105,8 +106,8 @@ Your own list and the fresh subagent both look for:
   environment, is not one
 - Decision records, question files or standards that the change made stale
 - A decision record the change adds or edits that has a problem when examined as **Examining a
-  record** in `~/.claude/skills/write-decision-record/SKILL.md` says. Every finding in a decision
-  record is an ask, as the sort below says
+  record** in `~/.claude/skills/write-decision-record/SKILL.md` says. A finding there that would
+  otherwise be a fix is an ask, as the sort below says
 - Learnings that exist only in the conversation and belong in a project doc
 - A false claim kept with a correction further down, instead of replaced. The fix states the true
   thing where the topic is first raised, then searches the repo for the same claim elsewhere.
@@ -123,6 +124,13 @@ Check every subagent finding against the files before keeping it.
 
 ## Sort each finding
 
+Number every finding as it arrives, from your own list and every subagent, each prose audit line
+that something else could carry included, and keep the numbered list in a file in a folder from
+`mktemp -d`, one line each. Each line ends with one outcome: `fix`, `ask`, `dismissed`,
+`out of scope`, or `merged into <n>` when another number covers the same thing. A sentence the prose
+audit keeps gets no number, but is counted. When one part of a finding is a fix and another an ask,
+each part gets its own number.
+
 **Fix:** there is one clearly correct answer. The test is whether applying it requires the user to
 make a choice; if not, it is a fix. Obvious corrections, consistency with the pattern used
 everywhere else, and the mechanical part of a mixed finding are all fixes. A fix carries the exact
@@ -130,27 +138,35 @@ edit: the file, the old text and the new text.
 
 **Ask:** the right answer depends on a decision only the user can make. Several valid approaches
 depend on requirements or preferences; the fix would change a public interface, a data shape or a
-contract; or it needs intent only the user has. Every finding in an agent instruction file is an
-ask, because editing one waits for the user's approval. An agent instruction file is any file the
-list under "These stop the loop" in the global `CLAUDE.md` names. Answer every analytical
-sub-question yourself, by reading or by a read-only query, so the ask is only the decision: never
-ask whether something is a bug. Each ask gives at least two lettered options with what each would
-do, and marks one recommended.
+contract; or it needs intent only the user has. A finding in an agent instruction file that would
+otherwise be a fix is an ask, because editing one waits for the user's approval. An agent
+instruction file is any file the list under "These stop the loop" in the global `CLAUDE.md` names.
+Answer every analytical sub-question yourself, by reading or by a read-only query, so the ask is
+only the decision: never ask whether something is a bug. Each ask gives at least two lettered
+options with what each would do, and marks one recommended.
 
 When a finding has a mechanical part and a decision, the mechanical part is a fix and only the
-decision is an ask, except in an agent instruction file, where the whole finding is an ask, its
+decision is an ask, except in an agent instruction file, where the whole finding is one ask, its
 mechanical part included.
 
-**Dismiss:** a subagent finding that does not hold up against the files, with the reason.
+**Dismiss:** a finding that does not hold up against the files, with what shows that, or one whose
+fix would cost more than the harm it prevents, with both the cost and the harm named, in an agent
+instruction file too. That a finding is small is never the reason: a small fix is still a fix. A fix
+too large for this change is an ask that offers a ticket.
 
 ## Return
 
-One list, in this order:
+One list, in this order. Each entry opens with its number and names the numbers merged into it:
 
 1. **The cold read:** the files it read in order, and its answer to any extra question the caller
    passed.
 2. **Fixes,** each with its location, what misleads, and the exact edit. Lead with whatever would
    actively mislead: a confident wrong signal before a gap, because a gap announces itself.
 3. **Asks,** each with its location, what misleads, and its lettered options with one recommended.
-4. **Dismissed,** each with the reason.
+4. **Dismissed,** one line for each, with its own reason. Never sum up several as a group or a
+   count. The caller shows this section and the count to the user, who can overrule any of them.
 5. **Out-of-scope problems noticed,** listed briefly.
+6. **The count,** such as "83: 51 fixes, 6 asks, 9 dismissed, 14 merged, 3 out of scope", taken from
+   the file with a command. Beside it, say how many findings each subagent returned and how many of
+   its lines are in the file, and how many sentences the prose audit kept. A line with no outcome is
+   settled before returning.

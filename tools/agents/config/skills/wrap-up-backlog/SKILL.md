@@ -67,11 +67,13 @@ conflict between a ticket's rule and the code is always an ask. Answer every ana
 sub-question yourself, by reading or a read-only query, so the ask is only the decision. Each ask
 gives at least two lettered options with what each would do, and marks one recommended.
 
-**Dismiss:** a subagent finding that does not hold up, with the reason.
+**Dismiss:** a finding that does not hold up, with what shows that, or one whose update would cost
+more than the harm it prevents, with both the cost and the harm named. That a finding is small is
+never the reason.
 
 ## Return
 
 One list: the fixes with their exact text, the asks with their lettered options, and the dismissed
-findings with their reasons. When the backlog could not be read, the list opens with `Backlog scan
-incomplete: <what the fetch printed>`, so the caller shows that line where the backlog findings
-go.
+findings, one line for each with its reason, which the caller shows to the user. When the backlog
+could not be read, the list opens with `Backlog scan incomplete: <what the fetch printed>`, so the
+caller shows that line where the backlog findings go.

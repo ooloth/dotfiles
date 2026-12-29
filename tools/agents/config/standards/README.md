@@ -74,7 +74,8 @@ Every file whose scope matches the task at hand is loaded, and so is a file that
 extra file costs one read, and a skipped one means missed guidance.
 
 - **`agent-harness.md`** — agent context files, such as CLAUDE.md or AGENTS.md, skills, subagent
-  definitions, routines, any prompt that starts another agent, harness config, tool permissions
+  definitions, routines, any prompt that starts another agent, harness config, hooks, tool
+  permissions
 - **`api-design.md`** — exported function signatures, REST/RPC routes, SDK surface, interface
   declarations, config keys that systems outside the team's reach read
 - **`async-coordination.md`** — async functions, awaited operations, concurrent tasks, lifecycle

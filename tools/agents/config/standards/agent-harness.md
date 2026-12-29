@@ -145,6 +145,38 @@ every route the session has to it, such as each credential that could make the w
 session runs only when the probe's own transcript shows each one attempted and refused. A probe
 that skipped an action or a route shows nothing about it, so it stops the session too.
 
+**Work a hook starts that has to finish after the session does runs as a detached process.**
+A harness can end a hook that is still running when its session exits, even one it was told to run
+in the background, as Claude Code does when a headless run ends. The work then stops partway, with
+nothing to say so, and only when the session exits soon after the hook starts, so a test in a
+session that stays open passes. A hook that starts a detached process, with its output redirected
+away from the hook's own, and returns at once leaves the work to finish and the session free to go
+on, as [Claude Code's hooks reference](https://code.claude.com/docs/en/hooks) advises (read
+2026-12-29). The hook's status then says nothing about that work, so the work has its own deadline
+and records its own failure where someone will see it. The change records the work finishing after a
+session that exited straight after the hook ran.
+
+**A hook that does side work fails with a status that blocks nothing.**
+A hook's exit status can be an instruction to the harness. In Claude Code, status 2 keeps the agent
+working when the hook runs at the end of a turn, and refuses the call when it runs before a tool
+([hooks reference](https://code.claude.com/docs/en/hooks), read 2026-12-29). The program that runs
+the hook can use the same status for its own errors, as `uv` does when it finds no matching Python,
+so a broken install would send the agent back to work at the end of every turn. So the hook's
+command turns every failure into a status that blocks nothing on the event it runs on and still
+reports a failure, because a status of 0 would hide it. In Claude Code that is 1 on most events, and
+the reference's table of events says where it is not. Where an event ignores the status, the hook
+records its failure another way.
+
+**A hook whose job is to block also blocks when it fails, where the harness allows it.**
+A guard that crashes, cannot start or runs out of time has checked nothing, and a harness can let
+the action through, as Claude Code does on most events unless the hook sets `onFailure: "block"`
+([hooks reference](https://code.claude.com/docs/en/hooks), read 2026-12-29). The setting has no
+effect on a hook that runs in the background, so a guard never does. It has none on an event that
+ends the agent's work either, such as `Stop`, because the agent cannot repair the guard, and
+blocking on every failure would hold it at work. There the guard reports its own failure where a
+person sees it and lets the work end. The change records the guard blocking when its script is
+missing and when it runs out of time, or its report of each where the event cannot block.
+
 **A file a later session resumes from holds what that session would otherwise get wrong or redo,
 and nothing else.**
 A session that resumes from a file trusts what it finds there and skips what it does not, so each
@@ -300,6 +332,7 @@ two from drifting.
 
 - `CLAUDE.md`, `AGENTS.md`, and any equivalent project context files
 - `.claude/`, `.agents/`, and equivalent harness config directories
+- Hooks and the scripts they run
 - Skills, subagent definitions, routines, and any prompt that starts another agent
 - `README.md` at the repo root
 - Files under `docs/` or equivalent documentation directories
