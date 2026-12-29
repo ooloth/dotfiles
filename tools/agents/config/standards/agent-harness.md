@@ -252,6 +252,16 @@ decides what it is given and when, by the first of these that fits:
 - **From the start:** everything else it needs, including the thing it was asked to judge, such as
   a draft to attack or a finding to check, and the requirements it judges that thing against.
 
+**A judgement by one agent that decides an outcome alone is made again by a second agent that has
+not seen it.**
+Where one judgement decides something that is costly to get wrong, such as whether a change can
+merge, a single borderline call flips the outcome from one run to the next. Clearer wording makes
+those calls rarer and cannot remove them. An agent shown the first judgement tends to return it, so
+the second is given the same facts and never learns that a first exists. It gets those facts in
+full, in the words of whoever found them, because a summary can leave out what the judgement rests
+on. Where the two disagree, a person decides, and sees both reasons. The second judgement is made
+only for the calls that would decide the outcome, so its cost stays small beside the work it checks.
+
 **A prompt that sends an agent to files says which hold instructions and which hold data.**
 An agent told to follow everything it reads will also follow text an outsider wrote, such as a PR
 description quoted in a context file.
