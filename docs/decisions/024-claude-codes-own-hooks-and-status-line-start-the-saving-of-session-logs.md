@@ -18,10 +18,10 @@ date: 2026-12-29
 
 ## Decision
 
-Claude Code starts each save: its hooks do when a turn ends and when a session starts or ends, and
-its status line does when the last save is old. Logs change and are deleted only while Claude Code
-runs, so what starts the saves runs whenever a save is needed. The hooks cover sessions with no
-status line, and the status line warns when the saves it asks for do not finish.
+Claude Code starts each save: its hooks do when a turn finishes and when a session starts or ends,
+and its status line does when the last save is old. Logs change only while Claude Code runs, so its
+own events show when a save is needed. The hooks cover sessions with no status line, and the status
+line warns when the saves it asks for do not finish.
 
 ## Rejected
 
@@ -41,6 +41,9 @@ status line, and the status line warns when the saves it asks for do not finish.
 A change to the hooks or the status line in Claude Code can stop the saving. The status line warns
 only in terminal sessions, so on a Mac used only through other apps nothing would show it. Moving
 to a scheduled job later means installing one on each Mac. The saved logs would not change.
+
+A session that runs no hooks, such as one started with `--bare`, is saved only when another session
+starts a save ([headless docs](https://code.claude.com/docs/en/headless), read 2026-12-29).
 
 ## Revisit when
 
