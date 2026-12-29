@@ -9,7 +9,6 @@ in any order of changes, and killing, overlapping and hanging saves are tested w
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 import shutil
@@ -20,7 +19,6 @@ import time
 import unittest
 from collections.abc import Callable
 from pathlib import Path
-from types import ModuleType
 from unittest import mock
 
 from hypothesis import given, settings
@@ -35,16 +33,11 @@ SESSION = "-Users-alice-Repos-app/00000000-0000-4000-8000-000000000001"
 WAIT_LIMIT_S = 20
 
 
-def load_script() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("session_logs", SCRIPT)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["session_logs"] = module  # dataclasses look their module up here
-    spec.loader.exec_module(module)
-    return module
-
-
-SL = load_script()
+sys.path.insert(0, str(SCRIPT.parent))
+import session_logs as COMMAND  # noqa: E402
+from saved_logs import copying as COPYING  # noqa: E402
+from saved_logs import last_save as LAST  # noqa: E402
+from saved_logs import saving as SAVING  # noqa: E402
 
 
 class Home:
@@ -53,7 +46,7 @@ class Home:
 
     def __init__(self, root: Path) -> None:
         self.root = root
-        self.paths = SL.LogPaths.under(root)
+        self.paths = LAST.LogPaths.under(root)
         self.paths.live.mkdir(parents=True)
         self.clock_ns = 1_798_560_208_000_000_000
 
@@ -66,7 +59,7 @@ class Home:
         return path
 
     def save(self, previous=None):
-        return SL.save_logs(self.paths, previous or SL.SaveRecord())
+        return COPYING.save_logs(self.paths, previous or LAST.SaveRecord())
 
     def saved(self, name: str) -> Path:
         return self.paths.saved / name
@@ -93,25 +86,25 @@ class HomeTest(unittest.TestCase):
 class ChoosingWhatToDoWithALog(unittest.TestCase):
     def test_each_kind_and_change_has_its_step(self) -> None:
         added, cut, rewritten = (
-            SL.LiveChange.ADDED_TO,
-            SL.LiveChange.CUT_SHORT,
-            SL.LiveChange.REWRITTEN,
+            COPYING.LiveChange.ADDED_TO,
+            COPYING.LiveChange.CUT_SHORT,
+            COPYING.LiveChange.REWRITTEN,
         )
-        append_only, in_place = SL.LogKind.APPEND_ONLY, SL.LogKind.REWRITTEN_IN_PLACE
+        append_only, in_place = COPYING.LogKind.APPEND_ONLY, COPYING.LogKind.REWRITTEN_IN_PLACE
         expected = {
-            (append_only, added): SL.SaveStep.REPLACE_SAVED,
-            (append_only, cut): SL.SaveStep.KEEP_SAVED,
-            (append_only, rewritten): SL.SaveStep.SET_SAVED_ASIDE,
-            (in_place, added): SL.SaveStep.REPLACE_SAVED,
-            (in_place, cut): SL.SaveStep.KEEP_SAVED,
-            (in_place, rewritten): SL.SaveStep.REPLACE_SAVED,
+            (append_only, added): COPYING.SaveStep.REPLACE_SAVED,
+            (append_only, cut): COPYING.SaveStep.KEEP_SAVED,
+            (append_only, rewritten): COPYING.SaveStep.SET_SAVED_ASIDE,
+            (in_place, added): COPYING.SaveStep.REPLACE_SAVED,
+            (in_place, cut): COPYING.SaveStep.KEEP_SAVED,
+            (in_place, rewritten): COPYING.SaveStep.REPLACE_SAVED,
         }
         for (kind, change), step in expected.items():
             with self.subTest(kind=kind, change=change):
-                self.assertEqual(SL.choose_step(kind, change), step)
+                self.assertEqual(COPYING.choose_step(kind, change), step)
 
     def test_only_metadata_and_memory_files_are_rewritten_in_place(self) -> None:
-        in_place, append_only = SL.LogKind.REWRITTEN_IN_PLACE, SL.LogKind.APPEND_ONLY
+        in_place, append_only = COPYING.LogKind.REWRITTEN_IN_PLACE, COPYING.LogKind.APPEND_ONLY
         for name, kind in {
             f"{SESSION}/subagents/agent-a1.meta.json": in_place,
             "-Users-alice-Repos-app/memory/MEMORY.md": in_place,
@@ -123,7 +116,7 @@ class ChoosingWhatToDoWithALog(unittest.TestCase):
             "-Users-alice-memory/notes.txt": append_only,
         }.items():
             with self.subTest(name=name):
-                self.assertEqual(SL.kind_of(SL.LogName(name)), kind)
+                self.assertEqual(COPYING.kind_of(LAST.LogName(name)), kind)
 
 
 class SavingLogs(HomeTest):
@@ -196,7 +189,7 @@ class SavingLogs(HomeTest):
     def test_a_log_rewritten_between_its_copy_and_the_comparison_loses_nothing_saved(self) -> None:
         name = f"{SESSION}.jsonl"
         continued, replaced = b"one\ntwo\n", b"something longer that replaced it all\n"
-        compare = SL.compare_contents
+        compare = COPYING.compare_contents
         for copied, by_comparison in ((continued, replaced), (replaced, continued)):
             with self.subTest(copied=copied):
                 self.home.write(name, b"one\n")
@@ -207,7 +200,7 @@ class SavingLogs(HomeTest):
                     return compare(new, saved)
 
                 self.home.write(name, copied)
-                with mock.patch.object(SL, "compare_contents", change_then_compare):
+                with mock.patch.object(COPYING, "compare_contents", change_then_compare):
                     self.home.save()
                 versions = self.home.saved_versions(name)
                 self.assertTrue(any(v.startswith(b"one\n") for v in versions), versions)
@@ -302,7 +295,7 @@ class LogsThatCannotBeSaved(HomeTest):
         self.home.write("a/one.jsonl", b"x\n")
         self.home.write("b/two.jsonl", b"one\ntwo\n")
         # A choice only a bug could make: a shorter log replacing a longer one
-        with mock.patch.object(SL, "choose_step", lambda *_: SL.SaveStep.REPLACE_SAVED):
+        with mock.patch.object(COPYING, "choose_step", lambda *_: COPYING.SaveStep.REPLACE_SAVED):
             completed = self.home.save()
         self.assertEqual([u.log for u in completed.unsaved_logs], ["a/one.jsonl"])
         self.assertIn("shorter", completed.unsaved_logs[0].detail)
@@ -312,14 +305,14 @@ class LogsThatCannotBeSaved(HomeTest):
     def test_the_first_failure_time_is_carried_forward_until_the_log_is_saved(self) -> None:
         self.block("blocked")
         self.home.write("blocked/a.jsonl", b"one\n")
-        with mock.patch.object(SL.time, "time", return_value=1000.0):
+        with mock.patch.object(COPYING.time, "time", return_value=1000.0):
             first = self.home.save()
         self.home.write("blocked/a.jsonl", b"one\ntwo\n")
-        with mock.patch.object(SL.time, "time", return_value=2000.0):
-            second = self.home.save(SL.SaveRecord(first))
+        with mock.patch.object(COPYING.time, "time", return_value=2000.0):
+            second = self.home.save(LAST.SaveRecord(first))
         self.assertEqual([u.unsaved_since for u in second.unsaved_logs], [1000.0])
         (self.home.paths.saved / "blocked").unlink()
-        self.assertEqual(self.home.save(SL.SaveRecord(second)).unsaved_logs, ())
+        self.assertEqual(self.home.save(LAST.SaveRecord(second)).unsaved_logs, ())
 
     def test_a_saved_copy_that_cannot_be_looked_up_is_a_failure_not_a_missing_copy(self) -> None:
         name = f"{SESSION}.jsonl"
@@ -333,7 +326,7 @@ class LogsThatCannotBeSaved(HomeTest):
                 raise PermissionError(13, "Permission denied")
             return real_stat(path, *args, **kwargs)
 
-        with mock.patch.object(SL.os, "stat", refuse_saved):
+        with mock.patch.object(COPYING.os, "stat", refuse_saved):
             completed = self.home.save()
         self.assertEqual([u.detail for u in completed.unsaved_logs], ["Permission denied"])
         self.assertEqual(self.home.saved(name).read_bytes(), b"one\n")
@@ -343,23 +336,23 @@ class LogsThatCannotBeSaved(HomeTest):
         for name in slow:
             self.home.write(name, b"one\n")
         now = [0.0]
-        copy = SL.copy_file
+        copy = COPYING.copy_file
 
         def slow_copy(live: Path, partial: Path) -> None:
             if "a-slow" in str(live):
-                now[0] += SL.COPYING_LIMIT_S / 2
-                raise subprocess.TimeoutExpired("cp", SL.COPY_LIMIT_S)
+                now[0] += COPYING.COPYING_LIMIT_S / 2
+                raise subprocess.TimeoutExpired("cp", COPYING.COPY_LIMIT_S)
             copy(live, partial)
 
-        record = SL.SaveRecord()
+        record = LAST.SaveRecord()
         with (
-            mock.patch.object(SL, "copy_file", slow_copy),
-            mock.patch.object(SL.time, "monotonic", lambda: now[0]),
+            mock.patch.object(COPYING, "copy_file", slow_copy),
+            mock.patch.object(COPYING.time, "monotonic", lambda: now[0]),
         ):
             for number in range(3):
                 self.home.write(f"z-good/{number}.jsonl", b"one\n")
                 completed = self.home.save(record)
-                record = SL.SaveRecord(completed)
+                record = LAST.SaveRecord(completed)
                 self.assertEqual(
                     sorted(u.log for u in completed.unsaved_logs if u.log in slow), slow
                 )
@@ -371,13 +364,13 @@ class LogsThatCannotBeSaved(HomeTest):
     def test_a_log_deleted_before_its_copy_is_left_out(self) -> None:
         name = f"{SESSION}.jsonl"
         live = self.home.write(name, b"one\n")
-        copy = SL.copy_file
+        copy = COPYING.copy_file
 
         def delete_then_copy(source: Path, partial: Path) -> None:
             live.unlink()
             copy(source, partial)
 
-        with mock.patch.object(SL, "copy_file", delete_then_copy):
+        with mock.patch.object(COPYING, "copy_file", delete_then_copy):
             completed = self.home.save()
         self.assertEqual((completed.copied_count, completed.unsaved_logs), (0, ()))
 
@@ -401,23 +394,23 @@ class FoldersThatCannotBeListed(HomeTest):
         ):
             with (
                 self.subTest(error=type(error).__name__),
-                mock.patch.object(SL.os, "scandir", self.listing_that_raises(error, live)),
+                mock.patch.object(COPYING.os, "scandir", self.listing_that_raises(error, live)),
             ):
-                listed = SL.list_live_logs(self.home.paths.live)
+                listed = COPYING.list_live_logs(self.home.paths.live)
                 self.assertEqual([f.reason for f in listed.unread_paths], reasons)
 
     def test_a_linked_folder_is_reported_rather_than_skipped(self) -> None:
         elsewhere = self.home.root / "elsewhere"
         elsewhere.mkdir()
         (self.home.paths.live / "linked").symlink_to(elsewhere)
-        listed = SL.list_live_logs(self.home.paths.live)
+        listed = COPYING.list_live_logs(self.home.paths.live)
         self.assertEqual([f.path for f in listed.unread_paths], ["linked"])
 
 
 class RecordingASave(HomeTest):
     def run_save(self) -> int:
-        with mock.patch.object(SL, "SETTLE_S", 0), mock.patch.object(SL.signal, "alarm"):
-            return SL.run_save(self.home.paths)
+        with mock.patch.object(SAVING, "SETTLE_S", 0), mock.patch.object(SAVING.signal, "alarm"):
+            return SAVING.run_save(self.home.paths)
 
     def test_a_completed_save_is_read_back_as_written_and_only_by_me(self) -> None:
         self.home.paths.saved.mkdir(parents=True)
@@ -425,7 +418,8 @@ class RecordingASave(HomeTest):
         self.home.write("blocked/a.jsonl", b"one\n")
         self.home.write("b/b.jsonl", b"one\n")
         self.assertEqual(self.run_save(), 0)
-        record = SL.read_record(self.home.paths.record)
+        record = LAST.read_record(self.home.paths.record)
+        assert record.last_completed is not None
         self.assertEqual(record.last_completed.copied_count, 1)
         self.assertEqual([u.log for u in record.last_completed.unsaved_logs], ["blocked/a.jsonl"])
         self.assertIsNone(record.crash_since)
@@ -434,16 +428,17 @@ class RecordingASave(HomeTest):
     def test_a_crash_keeps_when_saving_last_worked(self) -> None:
         self.home.write("a/a.jsonl", b"one\n")
         self.run_save()
-        worked = SL.read_record(self.home.paths.record).last_completed
+        worked = LAST.read_record(self.home.paths.record).last_completed
         with mock.patch.object(
-            SL, "save_logs", side_effect=PermissionError(13, "Permission denied")
+            SAVING, "save_logs", side_effect=PermissionError(13, "Permission denied")
         ):
             self.assertEqual(self.run_save(), 1)
-        record = SL.read_record(self.home.paths.record)
+        record = LAST.read_record(self.home.paths.record)
         self.assertEqual(record.last_completed, worked)
+        assert record.crash_since is not None
         self.assertIn("Permission denied", record.crash_since.reason)
         self.run_save()
-        self.assertIsNone(SL.read_record(self.home.paths.record).crash_since)
+        self.assertIsNone(LAST.read_record(self.home.paths.record).crash_since)
 
     def test_a_record_that_cannot_be_read_counts_as_none(self) -> None:
         self.home.paths.record.parent.mkdir(parents=True)
@@ -456,7 +451,7 @@ class RecordingASave(HomeTest):
         ):
             with self.subTest(text=text):
                 self.home.paths.record.write_text(text)
-                self.assertEqual(SL.read_record(self.home.paths.record), SL.SaveRecord())
+                self.assertEqual(LAST.read_record(self.home.paths.record), LAST.SaveRecord())
 
 
 def wait_until(condition: Callable[[], bool], what: str) -> None:
@@ -472,15 +467,13 @@ class SavesAsRealProcesses(HomeTest):
 
     def start(self, change: str = "") -> subprocess.Popen[str]:
         code = (
-            "import sys, importlib.util, os, time, pathlib\n"
-            f"spec = importlib.util.spec_from_file_location('session_logs', {str(SCRIPT)!r})\n"
-            "SL = importlib.util.module_from_spec(spec)\n"
-            "sys.modules['session_logs'] = SL\n"
-            "spec.loader.exec_module(SL)\n"
-            "SL.SETTLE_S = 0\n"
+            "import sys, os, time, pathlib\n"
+            f"sys.path.insert(0, {str(SCRIPT.parent)!r})\n"
+            "from saved_logs import copying as COPYING, last_save as LAST, saving as SAVING\n"
+            "SAVING.SETTLE_S = 0\n"
             f"home = pathlib.Path({str(self.home.root)!r})\n"
             f"{change}\n"
-            "sys.exit(SL.run_save(SL.LogPaths.under(home)))\n"
+            "sys.exit(SAVING.run_save(LAST.LogPaths.under(home)))\n"
         )
         process = subprocess.Popen([sys.executable, "-c", code], text=True)
         self.addCleanup(process.wait)
@@ -495,15 +488,15 @@ class SavesAsRealProcesses(HomeTest):
         pause = f"(pathlib.Path({str(mark)!r}).touch(), time.sleep(60))"
         steps = {
             "after the copy": (
-                "real = SL.copy_file\n"
-                f"SL.copy_file = lambda live, partial: (real(live, partial), {pause})"
+                "real = COPYING.copy_file\n"
+                f"COPYING.copy_file = lambda live, partial: (real(live, partial), {pause})"
             ),
             "between the two renames": (
-                "real = SL.os.replace\n"
+                "real = COPYING.os.replace\n"
                 "def replace(source, target):\n"
                 f"    if str(source).endswith('.partial'): {pause}\n"
                 "    real(source, target)\n"
-                "SL.os.replace = replace"
+                "COPYING.os.replace = replace"
             ),
         }
         self.home.write(name, b"one\ntwo\n")
@@ -529,13 +522,13 @@ class SavesAsRealProcesses(HomeTest):
             self.home.write(f"p/{number}.jsonl", b"one\n")
         mark = self.home.root / "started"
         first = self.start(
-            "real = SL.list_live_logs\n"
+            "real = COPYING.list_live_logs\n"
             "def listed(live):\n"
             "    logs = real(live)\n"
             f"    pathlib.Path({str(mark)!r}).touch()\n"
             "    time.sleep(0.5)\n"
             "    return logs\n"
-            "SL.list_live_logs = listed"
+            "COPYING.list_live_logs = listed"
         )
         wait_until(mark.exists, "the first save listed the logs")
         self.home.write("p/written-during-the-first.jsonl", b"one\n")
@@ -546,7 +539,9 @@ class SavesAsRealProcesses(HomeTest):
 
     def test_a_save_that_hangs_is_ended_and_the_next_one_runs(self) -> None:
         self.home.write("p/a.jsonl", b"one\n")
-        hung = self.start("SL.PROCESS_LIMIT_S = 1\nSL.list_live_logs = lambda live: time.sleep(60)")
+        hung = self.start(
+            "SAVING.PROCESS_LIMIT_S = 1\nSL.list_live_logs = lambda live: time.sleep(60)"
+        )
         self.assertNotEqual(hung.wait(WAIT_LIMIT_S), 0)
         self.assertEqual(self.start().wait(WAIT_LIMIT_S), 0)
         self.assertTrue(self.home.saved("p/a.jsonl").exists())
@@ -555,10 +550,10 @@ class SavesAsRealProcesses(HomeTest):
         mark = self.home.root / "holding"
         self.home.write("p/a.jsonl", b"one\n")
         holder = self.start(
-            f"SL.list_live_logs = lambda live: (pathlib.Path({str(mark)!r}).touch(), time.sleep(60))"
+            f"COPYING.list_live_logs = lambda live: (pathlib.Path({str(mark)!r}).touch(), time.sleep(60))"
         )
         wait_until(mark.exists, "the first save held the lock")
-        self.assertEqual(self.start("SL.LOCK_WAIT_S = 0.2").wait(WAIT_LIMIT_S), 0)
+        self.assertEqual(self.start("SAVING.LOCK_WAIT_S = 0.2").wait(WAIT_LIMIT_S), 0)
         self.assertFalse(self.home.paths.record.exists())
         holder.kill()
 
@@ -615,7 +610,7 @@ class TheHookCommand(HomeTest):
             self.checkout.unlink()
             self.assertEqual(self.run_command().returncode, 1)
         with self.subTest("the argument is unknown"):
-            self.assertEqual(SL.main(["--hok"], self.home.root), 1)
+            self.assertEqual(COMMAND.main(["--hok"], self.home.root), 1)
 
 
 class PrintingHowTheLastSaveWent(HomeTest):
@@ -634,8 +629,8 @@ class PrintingHowTheLastSaveWent(HomeTest):
         self.home.paths.saved.mkdir(parents=True)
         (self.home.paths.saved / "blocked").write_bytes(b"in the way")
         self.home.write("blocked/a.jsonl", b"one\n")
-        with mock.patch.object(SL, "SETTLE_S", 0), mock.patch.object(SL.signal, "alarm"):
-            SL.run_save(self.home.paths)
+        with mock.patch.object(SAVING, "SETTLE_S", 0), mock.patch.object(SAVING.signal, "alarm"):
+            SAVING.run_save(self.home.paths)
         text = self.printed()
         self.assertIn("blocked/a.jsonl", text)
         self.assertIn("Not a directory", text)

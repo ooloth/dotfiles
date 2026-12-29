@@ -16,8 +16,8 @@ from datetime import datetime, tzinfo
 from pathlib import Path
 from typing import assert_never
 
-import session_logs
-from session_logs import UnixSeconds
+from saved_logs import last_save, saving, state_file
+from saved_logs.state_file import UnixSeconds
 
 REQUEST_EVERY_S = 5 * 60
 # A request made this long ago says nothing about saving now, since the Mac may have slept since
@@ -27,10 +27,9 @@ OVERDUE_AFTER_S = 2 * 24 * 3600
 # How far ahead of this session's clock a time another session wrote can be and still be believed
 CLOCK_AHEAD_S = 60
 
-assert (
-    session_logs.SETTLE_S + session_logs.LOCK_WAIT_S + session_logs.PROCESS_LIMIT_S
-    < REQUEST_EVERY_S
-), "a save that works could still be running at the next request, and look unanswered"
+assert saving.SETTLE_S + saving.LOCK_WAIT_S + saving.PROCESS_LIMIT_S < REQUEST_EVERY_S, (
+    "a save that works could still be running at the next request, and look unanswered"
+)
 
 
 @dataclass(frozen=True)
@@ -89,7 +88,7 @@ LogWarning = (
 )
 
 
-def _last_completed_at(now: UnixSeconds, record: session_logs.SaveRecord) -> UnixSeconds | None:
+def _last_completed_at(now: UnixSeconds, record: last_save.SaveRecord) -> UnixSeconds | None:
     completed = record.last_completed
     if completed is None or completed.finished_at > now + CLOCK_AHEAD_S:
         return None
@@ -101,7 +100,7 @@ def _is_unanswered(request: Requested, last_completed_at: UnixSeconds | None) ->
 
 
 def next_request(
-    now: UnixSeconds, record: session_logs.SaveRecord, previous: NeverRequested | Requested
+    now: UnixSeconds, record: last_save.SaveRecord, previous: NeverRequested | Requested
 ) -> Requested | None:
     """The request to make now, or None while the last completed save or request is recent."""
     last_completed_at = _last_completed_at(now, record)
@@ -126,7 +125,7 @@ def choose_warning(
     now: UnixSeconds,
     transcript: Path | None,
     live: Path,
-    record: session_logs.SaveRecord,
+    record: last_save.SaveRecord,
     request: SaveRequest,
 ) -> LogWarning | None:
     """The most serious warning that applies, or None. `transcript` is where Claude Code says it
@@ -180,17 +179,17 @@ def warning_text(warning: LogWarning, zone: tzinfo | None) -> str:
             assert_never(warning)
 
 
-def request_file(paths: session_logs.LogPaths) -> Path:
+def request_file(paths: last_save.LogPaths) -> Path:
     return paths.record.with_name("session-logs-request.json")
 
 
 def _read_request(path: Path) -> NeverRequested | Requested:
     """The last request any session made. One that cannot be read counts as none."""
     try:
-        data = session_logs.mapping(json.loads(path.read_text()))
+        data = state_file.mapping(json.loads(path.read_text()))
         return Requested(
-            session_logs.unix_seconds(data["latest_requested_at"]),
-            int(session_logs.number(data["earlier_unanswered_count"])),
+            state_file.unix_seconds(data["latest_requested_at"]),
+            int(state_file.number(data["earlier_unanswered_count"])),
         )
     except OSError, ValueError, KeyError, TypeError:
         return NeverRequested()
@@ -200,10 +199,10 @@ def _request_save(request: Requested, home: Path, path: Path) -> SaveRequest:
     """Write the request down, then start the save. One that could not be written starts nothing,
     because every session would start another on each refresh."""
     try:
-        session_logs.write_json(path, asdict(request))
+        state_file.write_json(path, asdict(request))
     except OSError:
         return RequestNotWritten()
-    session_logs.start_save(home)
+    saving.start_save(home)
     return request
 
 
@@ -212,8 +211,8 @@ def check_logs(
 ) -> LogWarning | None:
     """Request a save if one is due, and return what to warn about. The clock is read after the
     files, so nothing another session wrote before then looks as if it came from the future."""
-    paths = session_logs.LogPaths.under(home)
-    record = session_logs.read_record(paths.record)
+    paths = last_save.LogPaths.under(home)
+    record = last_save.read_record(paths.record)
     request: SaveRequest = _read_request(request_file(paths))
     now = UnixSeconds(clock())
     due = next_request(now, record, request)

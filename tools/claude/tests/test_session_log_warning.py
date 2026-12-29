@@ -1,4 +1,4 @@
-"""Tests for tools/claude/session_log_warning.py, which decides when the status line warns that
+"""Tests for tools/claude/saved_logs/warning.py, which decides when the status line warns that
 session logs are not being saved.
 
 Run with: uv run --locked pytest tools/claude/tests/test_session_log_warning.py
@@ -21,8 +21,9 @@ from unittest import mock
 TOOL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(TOOL))  # where the status line finds both modules
 
-import session_log_warning as WARNING  # noqa: E402
-import session_logs as LOGS  # noqa: E402
+from saved_logs import last_save as LOGS  # noqa: E402
+from saved_logs import saving as SAVING  # noqa: E402
+from saved_logs import warning as WARNING  # noqa: E402
 
 NOW = LOGS.UnixSeconds(1_797_100_000.0)  # 12 December 2026 in UTC
 MINUTE = 60.0
@@ -191,7 +192,7 @@ class CheckingFromEverySession(unittest.TestCase):
         self.paths = LOGS.LogPaths.under(self.home)
         self.now = NOW
         self.started: list[float] = []
-        patch = mock.patch.object(LOGS, "start_save", lambda _home: self.started.append(self.now))
+        patch = mock.patch.object(SAVING, "start_save", lambda _home: self.started.append(self.now))
         patch.start()
         self.addCleanup(patch.stop)
 

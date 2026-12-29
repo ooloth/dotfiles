@@ -15,7 +15,7 @@ Each run also runs the Vertex AI switch (provider_switch.py), which can rewrite 
 ANTHROPIC_VERTEX_PROJECT_ID, which only sessions cc.bash starts on the work laptop have.
 
 The line starts with a warning when session logs are not being saved, and each run starts a save
-when the last one is old (session_log_warning.py).
+when the last one is old (saved_logs/warning.py).
 
 Run by Claude Code, which pipes the session's JSON to stdin and sets COLUMNS. To try it by hand
 with a payload Claude Code sent, use the command under "The Claude Code status line" in
@@ -507,7 +507,7 @@ def check_session_logs(session: Session) -> str | None:
     """Start a save of session logs if the last one is old, and return what to warn about it.
     The import is here so that a broken log script costs only this warning."""
     try:
-        import session_log_warning as logs
+        from saved_logs import warning as logs
 
         warning = logs.check_logs(session.transcript, Path.home(), time.time)
         return None if warning is None else logs.warning_text(warning, None)

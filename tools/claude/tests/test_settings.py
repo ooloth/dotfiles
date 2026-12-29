@@ -63,7 +63,7 @@ class SavingSessionLogs(unittest.TestCase):
 
     def test_logs_are_kept_long_enough_to_act_on_a_warning_that_saving_failed(self) -> None:
         sys.path.insert(0, str(REPO / "tools" / "claude"))
-        import session_log_warning
+        from saved_logs import warning
 
         kept_s = json.loads((REPO / SETTINGS).read_text())["cleanupPeriodDays"] * 24 * 3600
-        self.assertGreaterEqual(kept_s, 5 * session_log_warning.OVERDUE_AFTER_S)
+        self.assertGreaterEqual(kept_s, 5 * warning.OVERDUE_AFTER_S)

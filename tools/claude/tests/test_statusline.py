@@ -881,7 +881,7 @@ class ProviderSwitch(unittest.TestCase):
 
 
 class SessionLogWarning(unittest.TestCase):
-    """The line warns when session logs are not being saved (session_log_warning.py decides when)."""
+    """The line warns when session logs are not being saved (saved_logs/warning.py decides when)."""
 
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp()).resolve()
@@ -913,12 +913,12 @@ class SessionLogWarning(unittest.TestCase):
     def test_a_broken_log_script_costs_only_the_warning(self) -> None:
         tool = self.tmp / "tool"
         shutil.copytree(TOOL, tool, ignore=shutil.ignore_patterns("tests", "config", "__pycache__"))
-        with (tool / "session_logs.py").open("a") as script:
+        with (tool / "saved_logs" / "saving.py").open("a") as script:
             script.write("\ndef broken(:\n")
         result = run_script(self.payload, script=tool / "statusline.py", COLUMNS="120")
         self.assertEqual(result.returncode, 0, result.stderr)
         line = visible(result.stdout).rstrip("\n")
-        import session_log_warning as logs  # as statusline.py finds it, unbroken
+        from saved_logs import warning as logs  # as statusline.py finds it, unbroken
 
         same_text = logs.warning_text(logs.CheckFailed(), None)
         self.assertTrue(line.startswith(f"{same_text} · {FOLDER_ICON}repo"), line)
