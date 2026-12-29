@@ -140,7 +140,7 @@ class WhenTheLineWarns(unittest.TestCase):
         third = WARNING.Requested(NOW, 2)
         cases = [
             (everything, third, None, WARNING.CheckFailed()),
-            (everything, WARNING.RequestNotWritten("why"), elsewhere, WARNING.CheckFailed()),
+            (everything, WARNING.RequestNotWritten(), elsewhere, WARNING.CheckFailed()),
             (everything, third, elsewhere, WARNING.SavingStopped(NOW - DAY)),
             (everything, None, elsewhere, WARNING.LoggedElsewhere()),
             (everything, None, TRANSCRIPT, WARNING.FoldersUnlisted(2)),
@@ -231,15 +231,6 @@ class CheckingFromEverySession(unittest.TestCase):
             with self.subTest(folder=folder.name):
                 transcript = folder / "p" / "1.jsonl"
                 self.assertIsNone(WARNING.check_logs(transcript, self.home, lambda: self.now))
-
-
-class TimeLimits(unittest.TestCase):
-    def test_a_save_ends_before_the_next_request(self) -> None:
-        # Otherwise a save that works could look unanswered
-        longest = LOGS.SETTLE_S + LOGS.LOCK_WAIT_S + LOGS.PROCESS_LIMIT_S
-        self.assertLess(longest, WARNING.REQUEST_EVERY_S)
-        self.assertLess(LOGS.COPYING_LIMIT_S + LOGS.COPY_LIMIT_S, LOGS.PROCESS_LIMIT_S)
-        self.assertLess(LOGS.PROCESS_LIMIT_S, LOGS.LOCK_WAIT_S)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Tests for the provider switch in tools/claude/config/settings.json.
+"""Tests for the provider switch and the session log hooks in tools/claude/config/settings.json.
 
 Run with: uv run --locked pytest tools/claude/tests/test_settings.py
 

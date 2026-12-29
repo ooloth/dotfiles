@@ -24,30 +24,31 @@ to try a change to it by hand.
 
 ## Saved session logs
 
-Claude Code deletes a session's logs about 30 days after the session was last used.
-`session_logs.py` copies every session's to `~/.local/share/claude-sessions/` first: the transcript,
-the subagents' transcripts and the tool output. Each file has the same path below that folder as
-below `~/.claude/projects/`, so `<project>/<session ID>.jsonl` is in both, and an analysis of past
-sessions reads only the saved folder. Nothing there is ever removed.
+Claude Code deletes a session's logs once it has gone unused for `cleanupPeriodDays`, a setting in
+`settings.json`. `session_logs.py` copies every file under `~/.claude/projects/` to
+`~/.local/share/claude-sessions/` first: transcripts, subagents' transcripts, tool output and each
+project's memory files. A file has the same path below both folders, such as
+`<project>/<session ID>.jsonl`, so an analysis of past sessions reads only the saved folder. Saving
+began on 2026-12-29, so sessions Claude Code had already deleted by then are not there.
 
-A save starts when a turn ends and when a session starts or ends, from hooks in `settings.json`. The
-status line also starts one when the last is five minutes old. When a transcript is rewritten rather
-than added to, the older version stays beside it as `<session ID>.jsonl.before-<time>`, which
-`*.jsonl` does not match.
+A save starts when a turn finishes and when a session starts or ends, from hooks in `settings.json`,
+and the status line starts one when the last is old. Nothing is removed from the saved folder. When
+a file is rewritten rather than added to, the older version stays beside it as
+`<name>.before-<time>`, which `*.jsonl` does not match. Only `*.meta.json` and memory files are
+replaced without keeping the older version.
 
-`tools/claude/session_logs.py` prints how the last save went and why any log was not saved, and
-`--save` saves now. The status line shows:
+`tools/claude/session_logs.py` prints how the last save went and why any log was not saved. With
+`--save` it saves first, which shows the error when saves cannot run. The status line shows:
 
-- `logs not saved since <day>` or `logs never saved`: no save has finished lately. Run
-  `tools/claude/session_logs.py`, which prints a crash's reason, or fails the way the saves do.
-- `<n> logs unsaved since <day>`: saves run, but these have failed for two days or more.
-- `<n> log folders unreadable`: a folder under `~/.claude/projects/` could not be listed.
+- `logs not saved since <day>` or `logs never saved`: no save has finished lately.
+- `<n> logs unsaved since <day>`: saves run, but have not saved these logs for two days or more.
+- `<n> log folders unreadable`: a folder under `~/.claude/projects/` could not be read, or holds
+  something that cannot be copied, such as a link to another folder.
 - `logs written outside ~/.claude/projects`: this session's log is not in the folder that is
   saved.
-- `log check failed`: the check itself could not run.
+- `log check failed`: the check could not run, or could not write to `~/.local/state/claude/`.
 
-A log that is never saved is lost once Claude Code deletes it, about four weeks after the warning
-first shows.
+A log that is never saved is lost when Claude Code deletes it, and its warning goes with it.
 
 ## Moving sessions to Vertex AI
 

@@ -6,17 +6,18 @@
 """Keeps a copy of every Claude Code session's logs, so they can still be read after Claude Code
 deletes its own.
 
-Claude Code deletes a session's transcript, its subagents' transcripts and its tool output about 30
-days after the session was last used. This script copies them from ~/.claude/projects to
-~/.local/share/claude-sessions, laid out the same way. A log is saved when its copy has the same
-size and modified time as the live one, so no separate list says which logs are saved.
+Claude Code deletes a session's transcript, its subagents' transcripts and its tool output once the
+session has gone unused for cleanupPeriodDays, a setting in config/settings.json. This script copies
+every file in ~/.claude/projects to ~/.local/share/claude-sessions, laid out the same way. A log
+whose copy has the same size and modified time needs no save, so no separate list says which logs
+are saved.
 
 The Stop, SessionStart and SessionEnd hooks in settings.json run it with --hook, which starts a save
 as a process of its own and returns at once, so no turn waits and a session that exits does not kill
 the save. ~/.local/state/claude/session-logs.json records how the last save went.
 
 Run with: tools/claude/session_logs.py [--save]. With no argument it prints how the last save went,
-and with --save it saves now.
+and with --save it saves first.
 
 session_log_warning.py reads the record for the status line, which warns when saving stops.
 """
@@ -43,13 +44,16 @@ from typing import NewType, assert_never
 
 # Claude Code can still be writing a turn's last messages when the hook runs
 SETTLE_S = 2
-# One copy, then all of a save's copies, then the whole process, each inside the next. The process
-# limit is a timer the system enforces, so a stuck save cannot hold the lock and block later ones.
-COPY_LIMIT_S = 20
-COPYING_LIMIT_S = 90
+COPY_LIMIT_S = 20  # one log
+COPYING_LIMIT_S = 90  # all of one save's logs
+# From when a save holds the lock. The system enforces it with a timer, so a stuck save cannot keep
+# the lock and block later ones.
 PROCESS_LIMIT_S = 120
-# Longer than PROCESS_LIMIT_S, so a waiting save outlasts the one it waits for
 LOCK_WAIT_S = 150
+assert COPYING_LIMIT_S + COPY_LIMIT_S < PROCESS_LIMIT_S, "a save could be ended before it records"
+assert PROCESS_LIMIT_S < LOCK_WAIT_S, (
+    "a waiting save could give up before the one it waits for ends"
+)
 CHUNK_BYTES = 1 << 20
 RAN_OUT_OF_TIME = "the save ran out of time"
 
@@ -65,6 +69,9 @@ class LogStamp:
 
 @dataclass(frozen=True)
 class FolderFailure:
+    """A folder that could not be read, or one entry in it that cannot be copied, such as a link to
+    another folder."""
+
     folder: str
     reason: str
 
@@ -103,7 +110,7 @@ class SaveStep(Enum):
 @dataclass(frozen=True)
 class UnsavedLog:
     log: LogName
-    first_failed_at: float  # Unix seconds, carried forward until a save succeeds
+    first_failed_at: float  # Unix seconds, carried forward until this log is saved
     reason: str
 
 
@@ -154,7 +161,7 @@ class LogPaths:
 
 
 def _reason(error: BaseException) -> str:
-    """What went wrong in the system's own words, without the paths the caller already names."""
+    """What went wrong with one log or folder, in the system's own words and without its path."""
     match error:
         case subprocess.TimeoutExpired():
             return f"the copy took longer than {COPY_LIMIT_S} seconds"
@@ -260,7 +267,7 @@ def choose_step(kind: LogKind, change: LiveChange) -> SaveStep:
 
 def copy_file(live: Path, partial: Path) -> None:
     """Copy a log with its modified time. On macOS, -c makes the copy share the live file's disk
-    space until Claude Code deletes the live one; Linux's cp has no such flag."""
+    space until Claude Code deletes the live one; Linux's cp has no -c."""
     partial.unlink(missing_ok=True)
     flags = "-cp" if sys.platform == "darwin" else "-p"
     done = subprocess.run(
@@ -275,7 +282,8 @@ def copy_file(live: Path, partial: Path) -> None:
     if done.returncode != 0:
         if not live.exists():
             raise FileNotFoundError(f"{live} was deleted before it was copied")
-        raise OSError(f"cp failed: {done.stderr.strip()}")
+        # cp prints "cp: <path>: <what went wrong>"
+        raise OSError(f"cp failed: {done.stderr.strip().rpartition(': ')[2]}")
 
 
 def _set_aside(saved: Path, stamp: LogStamp) -> None:
@@ -376,10 +384,9 @@ def _one_save_at_a_time(lock: Path) -> Generator[bool]:
         yield True  # closing the file releases the lock, and so does the process ending
 
 
-def write_whole(path: Path, value: SaveRecord | Mapping[str, object]) -> None:
+def write_json(path: Path, data: Mapping[str, object]) -> None:
     """Replace a JSON file whole, so a reader never sees part of one. The temporary file is readable
     only by this account, and so is what replaces the file, because failures name projects."""
-    data = asdict(value) if isinstance(value, SaveRecord) else value
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False) as tmp:
         json.dump(data, tmp, indent=2)
@@ -453,9 +460,9 @@ def run_save(paths: LogPaths) -> int:
             record = SaveRecord(last_completed=save_logs(paths, previous))
         except Exception as error:  # any failure, so the record says why saving stopped
             crash = SaveCrash(time.time(), f"{type(error).__name__}: {error}")
-            write_whole(paths.record, SaveRecord(previous.last_completed, crash))
+            write_json(paths.record, asdict(SaveRecord(previous.last_completed, crash)))
             return 1
-        write_whole(paths.record, record)
+        write_json(paths.record, asdict(record))
     return 0
 
 
@@ -504,7 +511,9 @@ def main(argv: list[str], home: Path) -> int:
             start_save(home)
             return 0
         case ["--save"]:
-            return run_save(paths)
+            status = run_save(paths)
+            print(describe(read_record(paths.record)))
+            return status
         case _:
             print("Usage: session_logs.py [--save]", file=sys.stderr)
             return 1  # never 2, which from a Stop hook keeps Claude working

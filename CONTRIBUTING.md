@@ -115,7 +115,8 @@ Then run what you changed. Tests passing is not evidence that it works:
   step is skipped with a note and the rest of the update runs.
 - **The Claude Code status line:** from the checkout you changed, pipe it a payload Claude Code
   sent, with its reset times moved after now, because the line leaves out a window whose reset has
-  passed. Run it in a scratch home, because each run reads how the last save of session logs went
+  passed, and its log in the folder that is saved, because the line warns about one elsewhere. Run
+  it in a scratch home, because each run reads how the last save of session logs went
   and starts one when it is old, and can move every session to Vertex AI:
 
   ```bash

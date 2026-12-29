@@ -3,9 +3,8 @@ Claude Code never deletes from.
 
 Run with: uv run --locked pytest tools/claude/tests/test_session_logs.py
 
-Every test uses a temporary home, so none reads or writes real logs. The rules are pure functions
-tested with examples, saves run against real files, and killing, overlapping and hanging saves are
-tested with real processes.
+Every test uses a temporary home, so none reads or writes real logs. Saves run against real files,
+in any order of changes, and killing, overlapping and hanging saves are tested with real processes.
 """
 
 from __future__ import annotations
@@ -13,7 +12,6 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
-import shlex
 import shutil
 import subprocess
 import sys
@@ -621,11 +619,6 @@ class TheHookCommand(HomeTest):
             self.assertEqual(self.run_command().returncode, 1)
         with self.subTest("the argument is unknown"):
             self.assertEqual(SL.main(["--hok"], self.home.root), 1)
-
-    def test_the_command_names_the_script_where_u_installs_it(self) -> None:
-        self.assertIn(
-            "~/Repos/ooloth/dotfiles/tools/claude/session_logs.py", shlex.split(self.command)
-        )
 
 
 class PrintingHowTheLastSaveWent(HomeTest):

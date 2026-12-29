@@ -1,4 +1,4 @@
-"""Decides when the status line warns that session logs are not being saved.
+"""Requests saves from the status line, and decides when it warns that session logs are not saved.
 
 session_logs.py records how each save went. That record cannot say that saving has stopped, because
 a save that never runs writes nothing. So the status line requests a save itself whenever the last
@@ -49,7 +49,7 @@ class Requested:
 
 @dataclass(frozen=True)
 class RequestNotWritten:
-    reason: str
+    pass
 
 
 SaveRequest = NeverRequested | Requested | RequestNotWritten
@@ -188,9 +188,9 @@ def _request_save(request: Requested, home: Path, path: Path) -> SaveRequest:
     """Write the request down, then start the save. One that could not be written starts nothing,
     because every session would start another on each refresh."""
     try:
-        session_logs.write_whole(path, asdict(request))
-    except OSError as error:
-        return RequestNotWritten(str(error))
+        session_logs.write_json(path, asdict(request))
+    except OSError:
+        return RequestNotWritten()
     session_logs.start_save(home)
     return request
 
