@@ -40,10 +40,10 @@ replaced without keeping the older version.
 `tools/claude/session_logs.py` prints how the last save went and why any log was not saved. With
 `--save` it saves first, which shows the error when saves cannot run. The status line shows:
 
-- `logs not saved since <day>` or `logs never saved`: no save has finished lately.
+- `logs not saved since <day>` or `no record of logs being saved`: no save has finished lately.
 - `<n> logs unsaved since <day>`: saves run, but have not saved these logs for two days or more.
-- `<n> log folders unreadable`: a folder under `~/.claude/projects/` could not be read, or holds
-  something that cannot be copied, such as a link to another folder.
+- `<n> log paths unreadable`: something under `~/.claude/projects/` could not be read, or cannot be
+  copied, such as a link to another folder.
 - `logs written outside ~/.claude/projects`: this session's log is not in the folder that is
   saved.
 - `log check failed`: the check could not run, or could not write to `~/.local/state/claude/`.

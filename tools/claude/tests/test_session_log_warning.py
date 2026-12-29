@@ -24,24 +24,45 @@ sys.path.insert(0, str(TOOL))  # where the status line finds both modules
 import session_log_warning as WARNING  # noqa: E402
 import session_logs as LOGS  # noqa: E402
 
-NOW = 1_797_100_000.0  # 12 December 2026 in UTC
+NOW = LOGS.UnixSeconds(1_797_100_000.0)  # 12 December 2026 in UTC
 MINUTE = 60.0
 DAY = 24 * 3600.0
 LIVE = Path("/Users/alice/.claude/projects")
 TRANSCRIPT = LIVE / "-Users-alice-app" / "1.jsonl"
 
 
-def completed(at: float, *unsaved_since: float, unlisted: int = 0):
+def requested(at: float, earlier_unanswered: int):
+    return WARNING.Requested(LOGS.UnixSeconds(at), earlier_unanswered)
+
+
+def stopped(last_completed_at: float):
+    return WARNING.SavingStopped(LOGS.UnixSeconds(last_completed_at))
+
+
+def overdue(count: int, unsaved_since: float):
+    return WARNING.LogsOverdue(count, LOGS.UnixSeconds(unsaved_since))
+
+
+def crash(at: float):
+    return LOGS.SaveCrash(LOGS.UnixSeconds(at), "why")
+
+
+def completed(at: float, *unsaved_since: float, unread: int = 0):
     return LOGS.CompletedSave(
-        at,
+        LOGS.UnixSeconds(at),
         0,
-        tuple(LOGS.UnsavedLog(LOGS.LogName(f"p/{at}"), at, "why") for at in unsaved_since),
-        tuple(LOGS.FolderFailure(f"p{n}", "why") for n in range(unlisted)),
+        tuple(
+            LOGS.UnsavedLog(
+                LOGS.LogName(f"p/{at}"), LOGS.UnixSeconds(at), LOGS.WhyUnsaved.COPY_FAILED, "why"
+            )
+            for at in unsaved_since
+        ),
+        tuple(LOGS.UnreadPath(f"p{n}", "why") for n in range(unread)),
     )
 
 
-def record(at: float, *unsaved_since: float, unlisted: int = 0):
-    return LOGS.SaveRecord(completed(at, *unsaved_since, unlisted=unlisted))
+def record(at: float, *unsaved_since: float, unread: int = 0):
+    return LOGS.SaveRecord(completed(at, *unsaved_since, unread=unread))
 
 
 def warning_for(save_record, request=None, transcript: Path | None = TRANSCRIPT):
@@ -56,36 +77,34 @@ class WhenASaveIsRequested(unittest.TestCase):
         for age, expected in (
             (0, None),
             (5 * MINUTE - 1, None),
-            (5 * MINUTE, WARNING.Requested(NOW, 0)),
+            (5 * MINUTE, requested(NOW, 0)),
         ):
             with self.subTest(age=age):
                 self.assertEqual(WARNING.next_request(NOW, record(NOW - age), never), expected)
-        self.assertEqual(
-            WARNING.next_request(NOW, LOGS.SaveRecord(), never), WARNING.Requested(NOW, 0)
-        )
+        self.assertEqual(WARNING.next_request(NOW, LOGS.SaveRecord(), never), requested(NOW, 0))
 
     def test_a_request_waits_five_minutes_and_counts_the_unanswered_ones_before_it(self) -> None:
         stale = record(NOW - DAY)
         for age, expected in (
             (5 * MINUTE - 1, None),
-            (5 * MINUTE, WARNING.Requested(NOW, 2)),
-            (15 * MINUTE, WARNING.Requested(NOW, 2)),
+            (5 * MINUTE, requested(NOW, 2)),
+            (15 * MINUTE, requested(NOW, 2)),
             # The Mac slept, so what went unanswered before says nothing about now
-            (15 * MINUTE + 1, WARNING.Requested(NOW, 0)),
+            (15 * MINUTE + 1, requested(NOW, 0)),
         ):
             with self.subTest(age=age):
-                previous = WARNING.Requested(NOW - age, 1)
+                previous = requested(NOW - age, 1)
                 self.assertEqual(WARNING.next_request(NOW, stale, previous), expected)
 
     def test_a_completed_save_answers_the_request_before_it(self) -> None:
-        previous = WARNING.Requested(NOW - 6 * MINUTE, 2)
+        previous = requested(NOW - 6 * MINUTE, 2)
         answered = record(NOW - 5.5 * MINUTE)
-        self.assertEqual(WARNING.next_request(NOW, answered, previous), WARNING.Requested(NOW, 0))
+        self.assertEqual(WARNING.next_request(NOW, answered, previous), requested(NOW, 0))
 
     def test_a_crash_answers_nothing(self) -> None:
-        crashed = LOGS.SaveRecord(completed(NOW - DAY), LOGS.SaveCrash(NOW - 1, "why"))
-        previous = WARNING.Requested(NOW - 5 * MINUTE, 0)
-        self.assertEqual(WARNING.next_request(NOW, crashed, previous), WARNING.Requested(NOW, 1))
+        crashed = LOGS.SaveRecord(completed(NOW - DAY), crash(NOW - 1))
+        previous = requested(NOW - 5 * MINUTE, 0)
+        self.assertEqual(WARNING.next_request(NOW, crashed, previous), requested(NOW, 1))
 
     def test_a_time_well_ahead_of_the_clock_is_ignored_and_a_slightly_early_one_is_not(
         self,
@@ -94,38 +113,34 @@ class WhenASaveIsRequested(unittest.TestCase):
         self.assertIsNone(WARNING.next_request(NOW, record(NOW + 30), never))
         self.assertIsNotNone(WARNING.next_request(NOW, record(NOW + DAY), never))
         stale = record(NOW - DAY)
-        self.assertIsNone(WARNING.next_request(NOW, stale, WARNING.Requested(NOW + 30, 1)))
+        self.assertIsNone(WARNING.next_request(NOW, stale, requested(NOW + 30, 1)))
         self.assertEqual(
-            WARNING.next_request(NOW, stale, WARNING.Requested(NOW + DAY, 1)),
-            WARNING.Requested(NOW, 0),
+            WARNING.next_request(NOW, stale, requested(NOW + DAY, 1)),
+            requested(NOW, 0),
         )
 
 
 class WhenTheLineWarns(unittest.TestCase):
     def test_at_the_third_unanswered_request_and_not_before(self) -> None:
         stale = record(NOW - DAY)
-        for earlier, expected in ((0, None), (1, None), (2, WARNING.SavingStopped(NOW - DAY))):
+        for earlier, expected in ((0, None), (1, None), (2, stopped(NOW - DAY))):
             with self.subTest(earlier=earlier):
-                self.assertEqual(warning_for(stale, WARNING.Requested(NOW, earlier)), expected)
+                self.assertEqual(warning_for(stale, requested(NOW, earlier)), expected)
 
     def test_saves_that_only_crash_show_when_saving_last_worked(self) -> None:
-        crashed = LOGS.SaveRecord(completed(NOW - DAY), LOGS.SaveCrash(NOW - 1, "why"))
-        self.assertEqual(
-            warning_for(crashed, WARNING.Requested(NOW - 2, 2)), WARNING.SavingStopped(NOW - DAY)
-        )
-        never = LOGS.SaveRecord(None, LOGS.SaveCrash(NOW - 1, "why"))
-        self.assertEqual(
-            warning_for(never, WARNING.Requested(NOW - 2, 2)), WARNING.SavingStopped(None)
-        )
+        crashed = LOGS.SaveRecord(completed(NOW - DAY), crash(NOW - 1))
+        self.assertEqual(warning_for(crashed, requested(NOW - 2, 2)), stopped(NOW - DAY))
+        never = LOGS.SaveRecord(None, crash(NOW - 1))
+        self.assertEqual(warning_for(never, requested(NOW - 2, 2)), WARNING.NoSaveOnRecord())
 
     def test_a_save_that_completes_clears_it(self) -> None:
-        self.assertIsNone(warning_for(record(NOW - 1), WARNING.Requested(NOW - 2, 2)))
+        self.assertIsNone(warning_for(record(NOW - 1), requested(NOW - 2, 2)))
 
     def test_a_log_is_overdue_two_days_after_saves_first_fail_on_it(self) -> None:
         self.assertIsNone(warning_for(record(NOW, NOW - 2 * DAY + 1)))
         self.assertEqual(
             warning_for(record(NOW, NOW - 3 * DAY, NOW - 2 * DAY, NOW - DAY)),
-            WARNING.LogsOverdue(2, NOW - 3 * DAY),
+            overdue(2, NOW - 3 * DAY),
         )
 
     def test_a_transcript_outside_the_live_folder_is_not_being_saved(self) -> None:
@@ -136,15 +151,15 @@ class WhenTheLineWarns(unittest.TestCase):
 
     def test_the_most_serious_warning_shows_when_several_apply(self) -> None:
         elsewhere = Path("/Users/alice/other/1.jsonl")
-        everything = record(NOW - DAY, NOW - 3 * DAY, unlisted=2)
-        third = WARNING.Requested(NOW, 2)
+        everything = record(NOW - DAY, NOW - 3 * DAY, unread=2)
+        third = requested(NOW, 2)
         cases = [
             (everything, third, None, WARNING.CheckFailed()),
             (everything, WARNING.RequestNotWritten(), elsewhere, WARNING.CheckFailed()),
-            (everything, third, elsewhere, WARNING.SavingStopped(NOW - DAY)),
+            (everything, third, elsewhere, stopped(NOW - DAY)),
             (everything, None, elsewhere, WARNING.LoggedElsewhere()),
-            (everything, None, TRANSCRIPT, WARNING.FoldersUnlisted(2)),
-            (record(NOW, NOW - 3 * DAY), None, TRANSCRIPT, WARNING.LogsOverdue(1, NOW - 3 * DAY)),
+            (everything, None, TRANSCRIPT, WARNING.PathsUnread(2)),
+            (record(NOW, NOW - 3 * DAY), None, TRANSCRIPT, overdue(1, NOW - 3 * DAY)),
             (record(NOW), None, TRANSCRIPT, None),
         ]
         for save_record, request, transcript, expected in cases:
@@ -154,13 +169,13 @@ class WhenTheLineWarns(unittest.TestCase):
     def test_each_warning_has_its_own_words(self) -> None:
         for warning, text in (
             (WARNING.CheckFailed(), "log check failed"),
-            (WARNING.SavingStopped(NOW), "logs not saved since Dec 12"),
-            (WARNING.SavingStopped(None), "logs never saved"),
+            (stopped(NOW), "logs not saved since Dec 12"),
+            (WARNING.NoSaveOnRecord(), "no record of logs being saved"),
             (WARNING.LoggedElsewhere(), "logs written outside ~/.claude/projects"),
-            (WARNING.FoldersUnlisted(1), "1 log folder unreadable"),
-            (WARNING.FoldersUnlisted(2), "2 log folders unreadable"),
-            (WARNING.LogsOverdue(1, NOW), "1 log unsaved since Dec 12"),
-            (WARNING.LogsOverdue(5, NOW), "5 logs unsaved since Dec 12"),
+            (WARNING.PathsUnread(1), "1 log path unreadable"),
+            (WARNING.PathsUnread(2), "2 log paths unreadable"),
+            (overdue(1, NOW), "1 log unsaved since Dec 12"),
+            (overdue(5, NOW), "5 logs unsaved since Dec 12"),
         ):
             with self.subTest(text=text):
                 self.assertEqual(WARNING.warning_text(warning, UTC), text)
@@ -197,7 +212,7 @@ class CheckingFromEverySession(unittest.TestCase):
                 warned_at = self.now - NOW
         self.assertEqual(warned_at, 10 * MINUTE)
         self.assertEqual([at - NOW for at in self.started], [0, 300, 600, 900])
-        self.assertEqual(self.check(), WARNING.SavingStopped(None))
+        self.assertEqual(self.check(), WARNING.NoSaveOnRecord())
 
     def test_waking_from_sleep_with_a_request_unanswered_shows_nothing(self) -> None:
         self.check()

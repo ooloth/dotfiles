@@ -36,6 +36,9 @@ from zoneinfo import ZoneInfo
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scratch_home import uv_env  # noqa: E402
+
 TOOL = Path(__file__).resolve().parent.parent
 SCRIPT = TOOL / "statusline.py"
 REPO = TOOL.parent.parent
@@ -49,7 +52,7 @@ FOLDER_ICON = "\uf07b  "  # nf-fa-folder, then two spaces because Rex draws it w
 
 
 def load_script() -> ModuleType:
-    # Running as a script puts its folder on the import path, where it finds provider_switch.py
+    # Running as a script puts its folder on the import path, where it finds the modules beside it
     sys.path.insert(0, str(TOOL))
     spec = importlib.util.spec_from_file_location("statusline", SCRIPT)
     assert spec is not None and spec.loader is not None
@@ -86,26 +89,15 @@ def scratch_home() -> Path:
     return home
 
 
-@functools.cache
-def uv_env() -> dict[str, str]:
-    """uv finds its Pythons and its cache under the home folder unless told where they are."""
-
-    def uv(*args: str) -> str:
-        done = subprocess.run(["uv", *args], capture_output=True, text=True, check=True)
-        return done.stdout.strip()
-
-    return {"UV_PYTHON_INSTALL_DIR": uv("python", "dir"), "UV_CACHE_DIR": uv("cache", "dir")}
-
-
 def write_save_record(home: Path, finished_at: float) -> None:
     record = {
         "last_completed": {
             "finished_at": finished_at,
             "copied_count": 0,
             "unsaved_logs": [],
-            "unlisted_folders": [],
+            "unread_paths": [],
         },
-        "last_crash": None,
+        "crash_since": None,
     }
     state = home / ".local" / "state" / "claude"
     state.mkdir(parents=True, exist_ok=True)
@@ -926,7 +918,10 @@ class SessionLogWarning(unittest.TestCase):
         result = run_script(self.payload, script=tool / "statusline.py", COLUMNS="120")
         self.assertEqual(result.returncode, 0, result.stderr)
         line = visible(result.stdout).rstrip("\n")
-        self.assertTrue(line.startswith("log check failed · " + FOLDER_ICON + "repo"), line)
+        import session_log_warning as logs  # as statusline.py finds it, unbroken
+
+        same_text = logs.warning_text(logs.CheckFailed(), None)
+        self.assertTrue(line.startswith(f"{same_text} · {FOLDER_ICON}repo"), line)
         self.assertTrue(line.endswith(RIGHT), line)
 
     def test_an_old_save_makes_the_line_start_a_new_one(self) -> None:

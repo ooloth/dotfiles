@@ -12,14 +12,11 @@ every file in ~/.claude/projects to ~/.local/share/claude-sessions, laid out the
 whose copy has the same size and modified time needs no save, so no separate list says which logs
 are saved.
 
-The Stop, SessionStart and SessionEnd hooks in settings.json run it with --hook, which starts a save
-as a process of its own and returns at once, so no turn waits and a session that exits does not kill
-the save. ~/.local/state/claude/session-logs.json records how the last save went.
+Hooks in settings.json run it with --hook, which starts a save as a process of its own and returns
+at once, so no turn waits and a session that exits does not kill the save.
 
 Run with: tools/claude/session_logs.py [--save]. With no argument it prints how the last save went,
 and with --save it saves first.
-
-session_log_warning.py reads the record for the status line, which warns when saving stops.
 """
 
 from __future__ import annotations
@@ -38,7 +35,7 @@ from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime
-from enum import Enum, auto
+from enum import Enum, StrEnum, auto
 from pathlib import Path
 from typing import NewType, assert_never
 
@@ -55,10 +52,10 @@ assert PROCESS_LIMIT_S < LOCK_WAIT_S, (
     "a waiting save could give up before the one it waits for ends"
 )
 CHUNK_BYTES = 1 << 20
-RAN_OUT_OF_TIME = "the save ran out of time"
 
 # A log's path below the live folder, which is also its path below the saved one
 LogName = NewType("LogName", str)
+UnixSeconds = NewType("UnixSeconds", float)
 
 
 @dataclass(frozen=True)
@@ -68,18 +65,15 @@ class LogStamp:
 
 
 @dataclass(frozen=True)
-class FolderFailure:
-    """A folder that could not be read, or one entry in it that cannot be copied, such as a link to
-    another folder."""
-
-    folder: str
+class UnreadPath:
+    path: str
     reason: str
 
 
 @dataclass(frozen=True)
 class LiveLogs:
     logs: Mapping[LogName, LogStamp]
-    unlisted_folders: tuple[FolderFailure, ...]
+    unread_paths: tuple[UnreadPath, ...]
 
 
 class SavedState(Enum):
@@ -107,31 +101,38 @@ class SaveStep(Enum):
     SET_SAVED_ASIDE = auto()
 
 
+# Each value is also what the record stores, so rewording one makes saved records unreadable
+class WhyUnsaved(StrEnum):
+    NOT_REACHED = "not_reached"
+    COPY_FAILED = "copy_failed"
+
+
 @dataclass(frozen=True)
 class UnsavedLog:
     log: LogName
-    first_failed_at: float  # Unix seconds, carried forward until this log is saved
-    reason: str
+    unsaved_since: UnixSeconds
+    why: WhyUnsaved
+    detail: str
 
 
 @dataclass(frozen=True)
 class CompletedSave:
-    finished_at: float  # Unix seconds
+    finished_at: UnixSeconds
     copied_count: int
     unsaved_logs: tuple[UnsavedLog, ...] = ()
-    unlisted_folders: tuple[FolderFailure, ...] = ()
+    unread_paths: tuple[UnreadPath, ...] = ()
 
 
 @dataclass(frozen=True)
 class SaveCrash:
-    crashed_at: float  # Unix seconds
+    crashed_at: UnixSeconds
     reason: str
 
 
 @dataclass(frozen=True)
 class SaveRecord:
     last_completed: CompletedSave | None = None
-    last_crash: SaveCrash | None = None  # only while it is newer than last_completed
+    crash_since: SaveCrash | None = None
 
 
 @dataclass(frozen=True)
@@ -140,7 +141,6 @@ class LogPaths:
     saved: Path
     lock: Path
     record: Path
-    request: Path  # when the status line last requested a save (session_log_warning.py)
 
     @classmethod
     def under(cls, home: Path) -> LogPaths:
@@ -150,7 +150,6 @@ class LogPaths:
             saved=home / ".local" / "share" / "claude-sessions",
             lock=state / "session-logs.lock",
             record=state / "session-logs.json",
-            request=state / "session-logs-request.json",
         )
 
     @property
@@ -181,10 +180,10 @@ def list_live_logs(live: Path) -> LiveLogs:
     """Every file below the live folder. Claude Code deletes old sessions in the background, so
     whatever is gone by the time it is looked at is left out, as is a live folder not made yet."""
     logs: dict[LogName, LogStamp] = {}
-    unlisted: list[FolderFailure] = []
+    unread: list[UnreadPath] = []
 
     def report(path: Path, reason: str) -> None:
-        unlisted.append(FolderFailure(str(path.relative_to(live)), reason))
+        unread.append(UnreadPath(str(path.relative_to(live)), reason))
 
     def not_listed(error: OSError) -> None:
         if not isinstance(error, FileNotFoundError):
@@ -208,7 +207,7 @@ def list_live_logs(live: Path) -> LiveLogs:
                 logs[log] = LogStamp(found.st_size, found.st_mtime_ns)
             else:
                 report(path, "not a regular file")
-    return LiveLogs(logs, tuple(unlisted))
+    return LiveLogs(logs, tuple(unread))
 
 
 def _saved_stamp(saved: Path) -> LogStamp | None:
@@ -294,8 +293,7 @@ def _set_aside(saved: Path, stamp: LogStamp) -> None:
         raise FileExistsError(f"{aside.name} already holds another version")
 
 
-def _save_log(paths: LogPaths, name: LogName, live_stamp: LogStamp) -> bool:
-    """Bring one log's saved copy up to date. Returns whether the live log was copied into place."""
+def _copy_if_unsaved(paths: LogPaths, name: LogName, live_stamp: LogStamp) -> bool:
     live, saved = _below(paths.live, name), _below(paths.saved, name)
     saved_stamp = _saved_stamp(saved)
     if compare_stamps(live_stamp, saved_stamp) is SavedState.UP_TO_DATE:
@@ -333,35 +331,40 @@ def _turn_in_line(before: UnsavedLog | None) -> int:
     did not reach go ahead of them, so they are reached."""
     if before is None:
         return 0
-    return 1 if before.reason == RAN_OUT_OF_TIME else 2
+    match before.why:
+        case WhyUnsaved.NOT_REACHED:
+            return 1
+        case WhyUnsaved.COPY_FAILED:
+            return 2
+        case _:
+            assert_never(before.why)
 
 
 def save_logs(paths: LogPaths, previous: SaveRecord) -> CompletedSave:
-    """Copy every log that differs from its saved copy. A log that fails is recorded with its reason
-    and does not stop the others, whatever went wrong with it."""
     paths.saved.mkdir(parents=True, exist_ok=True)
     paths.saved.chmod(0o700)
     started = time.monotonic()
-    now = time.time()
+    now = UnixSeconds(time.time())
     before = previous.last_completed.unsaved_logs if previous.last_completed else ()
     unsaved_before = {unsaved.log: unsaved for unsaved in before}
     live = list_live_logs(paths.live)
     copied_count = 0
     unsaved: list[UnsavedLog] = []
 
-    def record_unsaved(name: LogName, reason: str) -> None:
+    def record_unsaved(name: LogName, why: WhyUnsaved, detail: str) -> None:
         earlier = unsaved_before.get(name)
-        unsaved.append(UnsavedLog(name, earlier.first_failed_at if earlier else now, reason))
+        unsaved.append(UnsavedLog(name, earlier.unsaved_since if earlier else now, why, detail))
 
     for name in sorted(live.logs, key=lambda log: (_turn_in_line(unsaved_before.get(log)), log)):
         if time.monotonic() - started >= COPYING_LIMIT_S:
-            record_unsaved(name, RAN_OUT_OF_TIME)
+            record_unsaved(name, WhyUnsaved.NOT_REACHED, "the save ran out of time")
             continue
         try:
-            copied_count += _save_log(paths, name, live.logs[name])
+            copied_count += _copy_if_unsaved(paths, name, live.logs[name])
         except Exception as error:  # any failure, so one log never stops the rest being saved
-            record_unsaved(name, _reason(error))
-    return CompletedSave(time.time(), copied_count, tuple(unsaved), live.unlisted_folders)
+            record_unsaved(name, WhyUnsaved.COPY_FAILED, _reason(error))
+    finished_at = UnixSeconds(time.time())
+    return CompletedSave(finished_at, copied_count, tuple(unsaved), live.unread_paths)
 
 
 @contextmanager
@@ -403,28 +406,32 @@ def read_record(path: Path) -> SaveRecord:
 
 def _parse_record(value: object) -> SaveRecord:
     data = mapping(value)
-    completed, crash = data["last_completed"], data["last_crash"]
+    completed, crash = data["last_completed"], data["crash_since"]
     return SaveRecord(
         last_completed=None if completed is None else _parse_completed(mapping(completed)),
-        last_crash=None if crash is None else _parse_crash(mapping(crash)),
+        crash_since=None if crash is None else _parse_crash(mapping(crash)),
     )
 
 
 def _parse_crash(data: Mapping[str, object]) -> SaveCrash:
-    return SaveCrash(number(data["crashed_at"]), str(data["reason"]))
+    return SaveCrash(unix_seconds(data["crashed_at"]), str(data["reason"]))
 
 
 def _parse_completed(data: Mapping[str, object]) -> CompletedSave:
     return CompletedSave(
-        finished_at=number(data["finished_at"]),
+        finished_at=unix_seconds(data["finished_at"]),
         copied_count=int(number(data["copied_count"])),
         unsaved_logs=tuple(
-            UnsavedLog(LogName(str(u["log"])), number(u["first_failed_at"]), str(u["reason"]))
+            UnsavedLog(
+                LogName(str(u["log"])),
+                unix_seconds(u["unsaved_since"]),
+                WhyUnsaved(str(u["why"])),
+                str(u["detail"]),
+            )
             for u in _mappings(data["unsaved_logs"])
         ),
-        unlisted_folders=tuple(
-            FolderFailure(str(f["folder"]), str(f["reason"]))
-            for f in _mappings(data["unlisted_folders"])
+        unread_paths=tuple(
+            UnreadPath(str(p["path"]), str(p["reason"])) for p in _mappings(data["unread_paths"])
         ),
     )
 
@@ -447,8 +454,11 @@ def number(value: object) -> float:
     return value
 
 
+def unix_seconds(value: object) -> UnixSeconds:
+    return UnixSeconds(number(value))
+
+
 def run_save(paths: LogPaths) -> int:
-    """Save every log once and record how it went."""
     time.sleep(SETTLE_S)
     with _one_save_at_a_time(paths.lock) as may_run:
         if not may_run:
@@ -459,7 +469,7 @@ def run_save(paths: LogPaths) -> int:
         try:
             record = SaveRecord(last_completed=save_logs(paths, previous))
         except Exception as error:  # any failure, so the record says why saving stopped
-            crash = SaveCrash(time.time(), f"{type(error).__name__}: {error}")
+            crash = SaveCrash(UnixSeconds(time.time()), f"{type(error).__name__}: {error}")
             write_json(paths.record, asdict(SaveRecord(previous.last_completed, crash)))
             return 1
         write_json(paths.record, asdict(record))
@@ -479,12 +489,12 @@ def start_save(home: Path) -> None:
     )
 
 
-def _when(at: float) -> str:
+def _when(at: UnixSeconds) -> str:
     return f"{datetime.fromtimestamp(at):%b %d %H:%M}"
 
 
 def describe(record: SaveRecord) -> str:
-    completed, crash = record.last_completed, record.last_crash
+    completed, crash = record.last_completed, record.crash_since
     lines = [
         "No save has finished."
         if completed is None
@@ -494,10 +504,10 @@ def describe(record: SaveRecord) -> str:
         lines.append(f"A save crashed {_when(crash.crashed_at)}: {crash.reason}")
     if completed is not None:
         lines += [
-            f"Unsaved since {_when(u.first_failed_at)}: {u.log} ({u.reason})"
+            f"Unsaved since {_when(u.unsaved_since)}: {u.log} ({u.detail})"
             for u in completed.unsaved_logs
         ]
-        lines += [f"Not read: {f.folder} ({f.reason})" for f in completed.unlisted_folders]
+        lines += [f"Not read: {p.path} ({p.reason})" for p in completed.unread_paths]
     return "\n".join(lines)
 
 
@@ -516,7 +526,7 @@ def main(argv: list[str], home: Path) -> int:
             return status
         case _:
             print("Usage: session_logs.py [--save]", file=sys.stderr)
-            return 1  # never 2, which from a Stop hook keeps Claude working
+            return 1
 
 
 if __name__ == "__main__":

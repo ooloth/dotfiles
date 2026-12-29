@@ -503,9 +503,9 @@ def tick_provider(session: Session, now: float) -> tuple[float | None, float | N
     return None, switch.held_until, False
 
 
-def session_log_warning_text(session: Session) -> str | None:
-    """What to warn about the saving of session logs, or None. This also starts a save when the last
-    one is old. The import is here so that a broken log script costs only this warning."""
+def check_session_logs(session: Session) -> str | None:
+    """Start a save of session logs if the last one is old, and return what to warn about it.
+    The import is here so that a broken log script costs only this warning."""
     try:
         import session_log_warning as logs
 
@@ -527,7 +527,7 @@ def main() -> None:
         vertex_until,
         switch_failed,
         held_until,
-        session_log_warning_text(session),
+        check_session_logs(session),
     )
     print(render(line, parse_columns(os.environ.get("COLUMNS"))))
 

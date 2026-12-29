@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -60,5 +61,9 @@ class SavingSessionLogs(unittest.TestCase):
                 # No matcher, so it runs for every way the event can happen
                 self.assertEqual(entries, [(None, 5)])
 
-    def test_claude_code_keeps_logs_well_past_the_two_days_a_warning_takes(self) -> None:
-        self.assertGreaterEqual(json.loads((REPO / SETTINGS).read_text())["cleanupPeriodDays"], 10)
+    def test_logs_are_kept_long_enough_to_act_on_a_warning_that_saving_failed(self) -> None:
+        sys.path.insert(0, str(REPO / "tools" / "claude"))
+        import session_log_warning
+
+        kept_s = json.loads((REPO / SETTINGS).read_text())["cleanupPeriodDays"] * 24 * 3600
+        self.assertGreaterEqual(kept_s, 5 * session_log_warning.OVERDUE_AFTER_S)

@@ -26,6 +26,9 @@ from unittest import mock
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from scratch_home import uv_env  # noqa: E402
+
 SCRIPT = Path(__file__).resolve().parent.parent / "session_logs.py"
 SETTINGS = Path(__file__).resolve().parent.parent / "config" / "settings.json"
 SESSION = "-Users-alice-Repos-app/00000000-0000-4000-8000-000000000001"
@@ -221,7 +224,7 @@ class SavingLogs(HomeTest):
     def test_no_live_folder_is_nothing_to_save(self) -> None:
         self.home.paths.live.rmdir()
         completed = self.home.save()
-        self.assertEqual((completed.copied_count, completed.unlisted_folders), (0, ()))
+        self.assertEqual((completed.copied_count, completed.unread_paths), (0, ()))
 
 
 class LogsThatChangeInAnyOrder(unittest.TestCase):
@@ -289,7 +292,7 @@ class LogsThatCannotBeSaved(HomeTest):
         self.home.write(f"{SESSION}.jsonl", b"one\n")
         completed = self.home.save()
         self.assertEqual([u.log for u in completed.unsaved_logs], ["-Users-alice-blocked/a.jsonl"])
-        self.assertIn("Not a directory", completed.unsaved_logs[0].reason)
+        self.assertIn("Not a directory", completed.unsaved_logs[0].detail)
         self.assertTrue(self.home.saved(f"{SESSION}.jsonl").exists())
 
     def test_a_failed_assertion_stops_only_the_log_it_was_about(self) -> None:
@@ -302,7 +305,7 @@ class LogsThatCannotBeSaved(HomeTest):
         with mock.patch.object(SL, "choose_step", lambda *_: SL.SaveStep.REPLACE_SAVED):
             completed = self.home.save()
         self.assertEqual([u.log for u in completed.unsaved_logs], ["a/one.jsonl"])
-        self.assertIn("shorter", completed.unsaved_logs[0].reason)
+        self.assertIn("shorter", completed.unsaved_logs[0].detail)
         self.assertEqual(self.home.saved("a/one.jsonl").read_bytes(), b"one\ntwo\n")
         self.assertEqual(self.home.saved("b/two.jsonl").read_bytes(), b"one\ntwo\n")
 
@@ -314,7 +317,7 @@ class LogsThatCannotBeSaved(HomeTest):
         self.home.write("blocked/a.jsonl", b"one\ntwo\n")
         with mock.patch.object(SL.time, "time", return_value=2000.0):
             second = self.home.save(SL.SaveRecord(first))
-        self.assertEqual([u.first_failed_at for u in second.unsaved_logs], [1000.0])
+        self.assertEqual([u.unsaved_since for u in second.unsaved_logs], [1000.0])
         (self.home.paths.saved / "blocked").unlink()
         self.assertEqual(self.home.save(SL.SaveRecord(second)).unsaved_logs, ())
 
@@ -332,7 +335,7 @@ class LogsThatCannotBeSaved(HomeTest):
 
         with mock.patch.object(SL.os, "stat", refuse_saved):
             completed = self.home.save()
-        self.assertEqual([u.reason for u in completed.unsaved_logs], ["Permission denied"])
+        self.assertEqual([u.detail for u in completed.unsaved_logs], ["Permission denied"])
         self.assertEqual(self.home.saved(name).read_bytes(), b"one\n")
 
     def test_logs_that_use_up_the_time_stay_last_in_line(self) -> None:
@@ -401,14 +404,14 @@ class FoldersThatCannotBeListed(HomeTest):
                 mock.patch.object(SL.os, "scandir", self.listing_that_raises(error, live)),
             ):
                 listed = SL.list_live_logs(self.home.paths.live)
-                self.assertEqual([f.reason for f in listed.unlisted_folders], reasons)
+                self.assertEqual([f.reason for f in listed.unread_paths], reasons)
 
     def test_a_linked_folder_is_reported_rather_than_skipped(self) -> None:
         elsewhere = self.home.root / "elsewhere"
         elsewhere.mkdir()
         (self.home.paths.live / "linked").symlink_to(elsewhere)
         listed = SL.list_live_logs(self.home.paths.live)
-        self.assertEqual([f.folder for f in listed.unlisted_folders], ["linked"])
+        self.assertEqual([f.path for f in listed.unread_paths], ["linked"])
 
 
 class RecordingASave(HomeTest):
@@ -425,7 +428,7 @@ class RecordingASave(HomeTest):
         record = SL.read_record(self.home.paths.record)
         self.assertEqual(record.last_completed.copied_count, 1)
         self.assertEqual([u.log for u in record.last_completed.unsaved_logs], ["blocked/a.jsonl"])
-        self.assertIsNone(record.last_crash)
+        self.assertIsNone(record.crash_since)
         self.assertEqual(self.home.paths.record.stat().st_mode & 0o777, 0o600)
 
     def test_a_crash_keeps_when_saving_last_worked(self) -> None:
@@ -438,9 +441,9 @@ class RecordingASave(HomeTest):
             self.assertEqual(self.run_save(), 1)
         record = SL.read_record(self.home.paths.record)
         self.assertEqual(record.last_completed, worked)
-        self.assertIn("Permission denied", record.last_crash.reason)
+        self.assertIn("Permission denied", record.crash_since.reason)
         self.run_save()
-        self.assertIsNone(SL.read_record(self.home.paths.record).last_crash)
+        self.assertIsNone(SL.read_record(self.home.paths.record).crash_since)
 
     def test_a_record_that_cannot_be_read_counts_as_none(self) -> None:
         self.home.paths.record.parent.mkdir(parents=True)
@@ -449,7 +452,7 @@ class RecordingASave(HomeTest):
             "{",
             "[]",
             '{"last_completed": {"finished_at": "soon"}}',
-            '{"last_crash": 3}',
+            '{"crash_since": 3}',
         ):
             with self.subTest(text=text):
                 self.home.paths.record.write_text(text)
@@ -580,10 +583,6 @@ class TheHookCommand(HomeTest):
         self.command = found.pop()
 
     def run_command(self, **env: str) -> subprocess.CompletedProcess[str]:
-        def uv(*args: str) -> str:
-            done = subprocess.run(["uv", *args], capture_output=True, text=True, check=True)
-            return done.stdout.strip()
-
         return subprocess.run(
             ["/bin/sh", "-c", self.command],
             input="{}",
@@ -593,9 +592,7 @@ class TheHookCommand(HomeTest):
             env={
                 "PATH": os.environ["PATH"],
                 "HOME": str(self.home.root),
-                # uv finds its Pythons and its cache under the home folder unless told otherwise
-                "UV_PYTHON_INSTALL_DIR": uv("python", "dir"),
-                "UV_CACHE_DIR": uv("cache", "dir"),
+                **uv_env(),
                 **env,
             },
         )
