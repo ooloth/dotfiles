@@ -83,7 +83,7 @@ cause.
 
 Simplicity check — ask this next:
 What is the minimum code that correctly solves the stated problem? Compare it to what was written.
-If the answer is substantially less, that gap is the most important finding. Look for:
+If the answer is substantially less, report that gap as a finding. Look for:
 - Abstractions for a single call site, or layers that exist for one use case
 - Problems being solved that were never stated — hypothetical future requirements, speculative
   flexibility

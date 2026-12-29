@@ -21,4 +21,5 @@ Instructions:
    with the rest.
 
 Only report actual violations, not theoretical what-ifs. A flaw that only a rare or crafted input
-reaches is an actual violation.
+reaches is an actual violation. An unproved claim that would be serious is reported as Severity
+says.

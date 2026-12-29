@@ -182,8 +182,7 @@ files every round, supplying:
   branch and other PRs move between rounds even when this scope does not. Outside PR scope, both
   lines say "not applicable: not a PR review".
 
-Skip Step 3.7. It settles only the verdict, and this loop sorts findings by their fix, so correct a
-wrong severity yourself.
+Skip Step 3.7. It settles only the verdict, and this loop sorts findings by their fix.
 
 Wait for `review-code` to return its findings in its Step 4 format.
 
@@ -209,8 +208,8 @@ Wait for `review-code` to return its findings in its Step 4 format.
 
 **Escalate everything `review-code` lists under Your call,** and never auto-fix it, with the options
 (a) drop or weaken it as the line says and (b) act on it as its agent reported it. Escalate a design
-cause's own row too, with its call as the recommended option. The findings it covers are sorted as
-usual.
+cause's own row too, with its call as the recommended option, unless it is pre-existing, when it
+goes in that section. The findings it covers are sorted as usual.
 
 Filter out any finding already escalated or noted in a prior round. A finding that matches one
 auto-fixed in a prior round goes to Step C. Then partition the remaining findings.
@@ -467,8 +466,8 @@ Already true on [base ref] before this change. Nothing here was fixed and nothin
 change. One line each, no options, no discussion. Say the word if you want any of them picked up,
 here or as a separate piece of work.
 
-- `file:line` — [what's wrong, one sentence] — [how it was confirmed pre-existing]
-- `file:line` — [what's wrong] — surfaced by this change: [how]
+- `file:line` — [severity] — [what's wrong, one sentence] — [how it was confirmed pre-existing]
+- `file:line` — [severity] — [what's wrong] — surfaced by this change: [how]
 
 [If more than 8 were found: "N more not listed."]
 
@@ -536,7 +535,7 @@ Reply by number, e.g. "1b, 2 yes". I'll apply your decisions and do one final pa
    - (a) [option] (recommended)
    - (b) [option]
    - (c) [option if applicable]
-2. Should I (a) fix the pre-existing issues listed above, or (b) draft tickets for those above `minor`? [only when that section has entries]
+2. Should I (a) fix the pre-existing issues listed above, or (b) draft tickets for those above `minor` (recommended)? [only when that section has entries]
 3. Should I write the coverage-gap tests listed above? [only when that section has entries]
 4. Should I add the documentation listed under Documentation gaps? [only when that section has
    entries]

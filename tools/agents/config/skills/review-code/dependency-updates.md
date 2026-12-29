@@ -70,7 +70,8 @@ runtime ones, because install scripts run wherever the package is installed.
        `tree`, `install` or `advisories`, is settled by its effect here.
      - `unchecked` is settled by making by hand the check its message names, as step 2 does for a
        whole lockfile.
-     - `age` alone is settled by the release reaching 7 days, or by the reading below.
+     - `age` alone is settled by the release reaching the age the flag names, or by the reading
+       below.
      - Any other, such as a changed publisher or a new install script, is settled by reading
        everything the release changed in the files that install, which on PyPI is the locked wheel
        where there is one, and finding nothing harmful. When there is too much to read in full, or

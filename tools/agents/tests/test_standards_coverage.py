@@ -319,5 +319,8 @@ class ReviewCodeFilesReadWhenNeeded(unittest.TestCase):
             cited - set(CITED[POSTING]), set(), "posting.md cites a rule by a name nobody listed"
         )
 
+    def test_the_severity_section_other_files_point_to_is_in_the_shared_rules(self) -> None:
+        self.assertIn("\n## Severity\n", (REVIEW_CODE / "shared-rules.md").read_text())
+
     def skill(self) -> str:
         return (REVIEW_CODE / "SKILL.md").read_text()

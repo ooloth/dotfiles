@@ -792,8 +792,9 @@ property the approach lists fails because of it. Add each cause's letter to the 
 Each cause graded `blocking`, `depends` or `moderate` gets a row in Findings, whatever its level, at
 the line that makes the choice, unless its call is patch, because then its findings are all of it.
 Its Action follows its call: the redesign, or its question, for a redesign in this change; the work
-that owns it for a redesign in that work; and the ticket to draft for a follow-up. From there it is
-a finding like any other. It counts when this change makes the choice or builds more on it, and not
+that owns it for a redesign in that work; and the ticket to draft for a follow-up. A cause at
+approach level has no call, so its Action names the option that removes it. From there it is a
+finding like any other. It counts when this change makes the choice or builds more on it, and not
 when the change only meets it. The findings it covers keep their own severities. It takes the
 severity Design Causes gave it. When it gave none, or you named the cause yourself, grade it by
 Severity in `shared-rules.md`, with its redesign as the fix being waited for. Under `better option
@@ -954,15 +955,15 @@ lines. Leave this section out when there are three findings or fewer.]
 
 [When Step 3.6 gave the finding a cause, its Action ends with that cause's letter, as row 1 shows. 2–4 sentences. Open with the sentence that gives its severity: what merging now costs, who bears it, and what waiting costs. For a `blocking` one, add the second grade, or that none was made. Then name the claim it breaks and its tier, or that no claim covers it, and say what was run or read to verify the claim, what it showed, and who did it: the agent that reported it, or this session. Use hedging language ("no guard visible in the surrounding context", "appears to", "may") if confidence is less than certain, except for a claim about how the code behaves, which is stated as run or asked as a question.]
 
-**2. `file:line` — Question: [question about a claim you could not run]**
+**2. `file:line` — Question: [question about a claim you could not run]** *(depends)*
 
 [What the finding would mean if true, and the severity each way, what you checked, why it could not be run, and the question for the author.]
 
-**3. `file:line` — [imperative: what to do]**
+**3. `file:line` — [imperative: what to do]** *(moderate)*
 
 [Same structure. Cite the specific code or source that grounds the finding. If you ran a command to verify a library behavior or default value, say so and include the result.]
 
-**4. `file:line` — Question: [open design question]**
+**4. `file:line` — Question: [open design question]** *(moderate)*
 
 [The sentence that gives its severity.]
 
@@ -995,8 +996,7 @@ no standing agent can cover X].]
 - **Found nothing:** [each agent that finished and has no row credited to it]
 - **Did not finish:** [each agent that errored or never ran, and why. An agent run in shares is
   here when any share did not finish, naming that share, and is never under Found nothing then.]
-- **Not checked:** [each file, claim or path an agent's `Not checked:` line names, with the agent's
-  name, and each agent whose report has no such line]
+- **Not checked:** [each file, claim or path an agent's `Not checked:` line names, with the agent's name]
 - **Second grade:** [the rows and causes it agreed on, those it contested, and those with none and why]
 - **Models:** [the model and why, only for an agent you added or one that ran on a model other than
   the one Step 3's list names]
@@ -1075,10 +1075,11 @@ choice asked in its place leaves the calls unasked.
   them. It is handled as the paragraph after this list says, and nothing is posted.
 - **Redesign in that work:** the question recommends patches and names that work and what it
   changes, and each finding's inline comment names that work instead of offering the redesign.
-- **Redesign as a follow-up:** the question recommends patches and offers to draft the follow-up
-  ticket. Search the tracker first: when an open ticket already owns the area, offer a comment on it
-  instead of a new ticket. Draft with `write-ticket-description`, and post nothing until the user
-  approves the wording.
+- **Redesign as a follow-up:** the question recommends patches and says the redesign will be offered
+  as a ticket, when Tickets for what stays unfixed says. A comment on another person's PR names the
+  redesign and asks nothing. Search the tracker first: when an open ticket already owns the area,
+  offer a comment on it instead of a new ticket. Draft with `write-ticket-description`, and post
+  nothing until the user approves the wording.
 
 **When the user chooses a redesign or a rework, the session that ran the review does it.**
 
@@ -1213,7 +1214,8 @@ each one that applies:
    recommending each design cause's call. Not on another person's PR, or a bot's PR the user can't
    push to. Say that a ticket will be offered for each finding above `minor` left unfixed. Ask it
    with question 1 only when the answer to that can't change it.
-5. **Whether the fixes go on a new branch from the base,** on another person's PR that has merged.
+5. **Whether the fixes go on a new branch from the base,** on a merged PR someone else opened, a
+   bot's included.
 6. **The posting question,** on an open PR of another person's or a bot's. Step 5 gives its words.
    When an earlier answer could change the verdict, ask it only once that answer is in and the
    verdict has been read again. Until then, end the report by saying that it follows, and which
