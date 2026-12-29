@@ -1,4 +1,4 @@
-"""Tests for tools/claude/session_logs.py, the command that saves session logs and says how it went.
+"""Tests for tools/claude/session_logs.py, which copies Claude Code's session logs with rsync.
 
 Run with: uv run --locked pytest tools/claude/tests/test_session_logs.py
 
@@ -8,32 +8,214 @@ Every test uses a temporary home, so none reads or writes real logs.
 from __future__ import annotations
 
 import contextlib
-import io
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
 TESTS = Path(__file__).resolve().parent
-sys.path[:0] = [str(TESTS), str(TESTS.parent)]
-import session_logs as COMMAND  # noqa: E402
-from log_home import (  # noqa: E402
-    SESSION,
-    TOOL,
-    WAIT_LIMIT_S,
-    HomeTest,
-    wait_until,
-)
-from saved_logs import saving as SAVING  # noqa: E402
+TOOL = TESTS.parent
+sys.path[:0] = [str(TESTS), str(TOOL)]
+import session_logs as LOGS  # noqa: E402
 from scratch_home import uv_env  # noqa: E402
 
 SCRIPT = TOOL / "session_logs.py"
 SETTINGS = TOOL / "config" / "settings.json"
+LOG = "-Users-alice-app/00000000-0000-4000-8000-000000000001.jsonl"
+SUBAGENT = "-Users-alice-app/00000000-0000-4000-8000-000000000001/subagents/agent-1.jsonl"
+WAIT_LIMIT_S = 20
+DAY_S = 24 * 3600
+
+
+def wait_until(happened: Callable[[], bool], what: str) -> None:
+    deadline = time.monotonic() + WAIT_LIMIT_S
+    while not happened():
+        assert time.monotonic() < deadline, f"waited {WAIT_LIMIT_S} seconds, but not: {what}"
+        time.sleep(0.02)
+
+
+class HomeTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.home = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.home, ignore_errors=True)
+        self.folders = LOGS.LogFolders.under(self.home)
+        self.folders.live.mkdir(parents=True)
+
+    def write(self, log: str, content: str) -> Path:
+        path = self.folders.live / log
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+        return path
+
+    def saved(self, log: str) -> Path:
+        return self.folders.saved / log
+
+
+@unittest.skipUnless(sys.platform == "darwin", "saves run only on Macs, with the rsync macOS has")
+class Saving(HomeTest):
+    def test_a_log_that_grew_is_updated_and_a_deleted_one_stays(self) -> None:
+        log, subagent = self.write(LOG, "one\n"), self.write(SUBAGENT, "found\n")
+        self.assertIsNone(LOGS.save(self.folders))
+        log.write_text("one\ntwo\n")
+        shutil.rmtree(subagent.parent.parent)
+        self.assertIsNone(LOGS.save(self.folders))
+        self.assertEqual(self.saved(LOG).read_text(), "one\ntwo\n")
+        self.assertEqual(self.saved(SUBAGENT).read_text(), "found\n")
+
+    def test_a_locked_or_compressed_log_is_saved_whole(self) -> None:
+        locked, compressed = self.write("a/locked.jsonl", "one\n"), self.write("a/big.jsonl", "")
+        original = self.home / "original"
+        original.write_text("one line of a log\n" * 10_000)
+        subprocess.run(
+            ["/usr/bin/ditto", "--hfsCompression", str(original), str(compressed)], check=True
+        )
+        self.assertTrue(compressed.stat().st_flags & 0x20, "the log was not compressed")
+        os.chflags(locked, 0x2)
+        self.addCleanup(os.chflags, locked, 0)
+        self.assertIsNone(LOGS.save(self.folders))
+        self.assertEqual(self.saved("a/locked.jsonl").read_text(), "one\n")
+        self.assertEqual(self.saved("a/big.jsonl").read_text(), original.read_text())
+
+    def test_an_unreadable_log_is_named_and_the_others_are_saved(self) -> None:
+        unreadable = self.write("a/unreadable.jsonl", "one\n")
+        unreadable.chmod(0)
+        self.write("a/zebra.jsonl", "one\n")
+        error = LOGS.save(self.folders)
+        assert error is not None
+        self.assertIn("a/unreadable.jsonl", error)
+        self.assertIn("a/unreadable.jsonl", self.folders.error_file.read_text())
+        self.assertTrue(self.saved("a/zebra.jsonl").exists())
+        self.assertTrue(self.folders.failing_since_file.exists())
+
+        unreadable.chmod(0o600)
+        self.assertIsNone(LOGS.save(self.folders))
+        self.assertFalse(self.folders.failing_since_file.exists())
+
+    def test_the_saved_folder_is_closed_to_other_accounts(self) -> None:
+        self.write(LOG, "one\n")
+        self.folders.live.chmod(0o755)
+        self.folders.saved.mkdir(parents=True)
+        self.folders.saved.chmod(0o755)
+        self.assertIsNone(LOGS.save(self.folders))
+        self.assertEqual(self.folders.saved.stat().st_mode & 0o777, 0o700)
+
+    def test_a_failure_before_rsync_starts_is_reported(self) -> None:
+        self.folders.saved.parent.mkdir(parents=True)
+        self.folders.saved.write_text("a file where the saved folder belongs")
+        self.assertIn("File exists", LOGS.save(self.folders) or "")
+        self.assertIn("File exists", self.folders.error_file.read_text())
+
+    def test_a_save_leaves_one_already_running_to_finish(self) -> None:
+        self.write(LOG, "one\n")
+        LOGS.note_try(self.folders)
+        with self.folders.lock_file.open("a") as lock:
+            LOGS.fcntl.flock(lock, LOGS.fcntl.LOCK_EX)
+            self.assertEqual(LOGS.save(self.folders), "another save is running")
+        self.assertFalse(self.saved(LOG).exists())
+
+    def test_a_frozen_rsync_is_stopped_and_the_next_save_works(self) -> None:
+        # A copy this large is still running when both of rsync's processes are frozen
+        big = self.write("a/big.jsonl", "")
+        with big.open("wb") as file:
+            file.truncate(20_000_000_000)
+        rsyncs = ["pgrep", "-f", f"rsync .*{self.home}"]
+        start_rsync = LOGS._start_rsync
+
+        def start_and_freeze(folders: LOGS.LogFolders) -> subprocess.Popen[str]:
+            running = start_rsync(folders)
+            wait_until(
+                lambda: len(subprocess.check_output(rsyncs).split()) == 2, "rsync has two processes"
+            )
+            os.killpg(running.pid, signal.SIGSTOP)
+            return running
+
+        with (
+            mock.patch.object(LOGS, "SAVE_LIMIT_S", 1),
+            mock.patch.object(LOGS, "_start_rsync", start_and_freeze),
+        ):
+            self.assertEqual(LOGS.save(self.folders), "rsync took longer than 1 seconds")
+        self.assertEqual(subprocess.run(rsyncs, capture_output=True, check=False).stdout, b"")
+        big.unlink()
+        self.write(LOG, "one\n")
+        self.assertIsNone(LOGS.save(self.folders))
+        self.assertTrue(self.saved(LOG).exists())
+
+
+class WarningThatSavingFails(HomeTest):
+    """Runs the status line's check at chosen times, with each save it starts working or failing."""
+
+    START = 1_798_000_000.0
+
+    def refresh(self, times: list[float], *, saves_work: bool) -> tuple[int, list[float]]:
+        """How many saves were started, and the days after the start on which a warning showed."""
+        saves = 0
+
+        def start_save(_home: Path) -> None:
+            nonlocal saves
+            saves += 1
+            if saves_work:
+                self.folders.failing_since_file.unlink()
+
+        warned = []
+        with mock.patch.object(LOGS, "start_save", start_save):
+            for now in times:
+                before = {path: path.exists() for path in self.marks()}
+                started = saves
+                if LOGS.check_saving(self.home, now) is not None:
+                    warned.append((now - self.START) / DAY_S)
+                if saves > started:  # give what the try wrote the simulated time
+                    os.utime(self.folders.lock_file, (now, now))
+                    since = self.folders.failing_since_file
+                    if since.exists() and not before[since]:
+                        os.utime(since, (now, now))
+        return saves, warned
+
+    def marks(self) -> tuple[Path, Path]:
+        return self.folders.lock_file, self.folders.failing_since_file
+
+    def minutes(self, day: float, count: int) -> list[float]:
+        return [self.START + day * DAY_S + minute * 60 for minute in range(count)]
+
+    def test_it_shows_from_the_second_day_in_a_long_session(self) -> None:
+        _, warned = self.refresh(self.minutes(0, 3 * 24 * 60), saves_work=False)
+        self.assertEqual(warned[0], 2.0)
+        self.assertEqual(warned[-1], (3 * 24 * 60 - 1) / (24 * 60))
+
+    def test_it_shows_from_the_second_day_in_one_minute_sessions(self) -> None:
+        times = [time for day in range(4) for time in self.minutes(day, 1)]
+        _, warned = self.refresh(times, saves_work=False)
+        self.assertEqual(warned, [2.0, 3.0])
+
+    def test_nothing_shows_after_days_away_or_a_weekend_asleep_while_saves_work(self) -> None:
+        times = self.minutes(0, 60) + self.minutes(3, 60) + self.minutes(12, 60)
+        _, warned = self.refresh(times, saves_work=True)
+        self.assertEqual(warned, [])
+
+    def test_a_save_is_started_every_five_minutes_at_most(self) -> None:
+        saves, _ = self.refresh(
+            [self.START + second for second in range(0, 3600, 5)], saves_work=True
+        )
+        self.assertEqual(saves, 12)
+
+    def test_it_says_since_when_and_what_to_run(self) -> None:
+        LOGS.note_try(self.folders)
+        since = time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1))
+        os.utime(self.folders.failing_since_file, (since, since))
+        with mock.patch.object(LOGS, "start_save"):
+            warning = LOGS.check_saving(self.home, since + 3 * DAY_S)
+        self.assertEqual(warning, "logs not all saved since Dec 9: run save-logs")
+        self.assertIn(
+            'alias save-logs="${DOTFILES}/tools/claude/session_logs.py"',
+            (TOOL / "shell.zsh").read_text(),
+        )
 
 
 class TheHookCommand(HomeTest):
@@ -42,7 +224,7 @@ class TheHookCommand(HomeTest):
 
     def setUp(self) -> None:
         super().setUp()
-        repos = self.home.root / "Repos" / "ooloth"
+        repos = self.home / "Repos" / "ooloth"
         repos.mkdir(parents=True)
         self.checkout = repos / "dotfiles"
         self.checkout.symlink_to(TOOL.parent.parent)
@@ -55,6 +237,9 @@ class TheHookCommand(HomeTest):
         self.assertEqual(len(found), 1)
         self.command = found.pop()
 
+    def environment(self, **env: str) -> dict[str, str]:
+        return {"PATH": os.environ["PATH"], "HOME": str(self.home), **uv_env(), **env}
+
     def run_command(self, **env: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             ["/bin/sh", "-c", self.command],
@@ -62,109 +247,68 @@ class TheHookCommand(HomeTest):
             capture_output=True,
             text=True,
             check=False,
-            env={
-                "PATH": os.environ["PATH"],
-                "HOME": str(self.home.root),
-                **uv_env(),
-                **env,
-            },
+            env=self.environment(**env),
         )
 
-    def test_it_returns_silently_before_its_save_has_finished(self) -> None:
-        self.home.write(f"{SESSION}.jsonl", b"one\n")
+    def test_it_returns_silently_before_its_save_starts(self) -> None:
         done = self.run_command()
         self.assertEqual((done.returncode, done.stdout, done.stderr), (0, "", ""))
-        # The save waits SETTLE_S before it starts, so nothing can be saved yet
-        self.assertFalse(self.home.saved(f"{SESSION}.jsonl").exists())
-        wait_until(self.home.paths.record.exists, "the save recorded how it went")
-        self.assertTrue(self.home.saved(f"{SESSION}.jsonl").exists())
+        self.assertFalse(self.folders.saved.exists())
+        wait_until(self.folders.lock_file.exists, "the save was tried")
 
     def test_every_failure_exits_1_so_claude_can_finish_its_turn(self) -> None:
-        # uv exits 2 for its own errors, and a Stop hook that exits 2 keeps Claude working
-        # (https://code.claude.com/docs/en/hooks, read 2026-12-29)
+        # uv exits 2 when it finds no Python (run 2026-12-29), and a Stop hook that exits 2 keeps
+        # Claude working (https://code.claude.com/docs/en/hooks, read 2026-12-29)
         with self.subTest("uv finds no Python"):
-            self.assertEqual(
-                self.run_command(UV_PYTHON_INSTALL_DIR=str(self.home.root)).returncode, 1
-            )
+            self.assertEqual(self.run_command(UV_PYTHON_INSTALL_DIR=str(self.home)).returncode, 1)
         with self.subTest("the script is missing"):
             self.checkout.unlink()
             self.assertEqual(self.run_command().returncode, 1)
 
+    @unittest.skipUnless(sys.platform == "darwin", "saves run only on Macs")
     def test_its_save_outlives_the_hooks_process_group(self) -> None:
-        self.home.write(f"{SESSION}.jsonl", b"one\n")
+        self.write(LOG, "one\n")
         hook = subprocess.Popen(
             ["/bin/sh", "-c", self.command],
             stdin=subprocess.DEVNULL,
-            env={"PATH": os.environ["PATH"], "HOME": str(self.home.root), **uv_env()},
+            env=self.environment(),
             start_new_session=True,
         )
         self.assertEqual(hook.wait(WAIT_LIMIT_S), 0)
         with contextlib.suppress(ProcessLookupError):  # nothing was left in the group to end
             os.killpg(hook.pid, signal.SIGKILL)
-        wait_until(self.home.saved(f"{SESSION}.jsonl").exists, "the save finished")
+        wait_until(self.saved(LOG).exists, "the save finished")
 
 
 class RunningItByHand(HomeTest):
     def run_script(self, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [sys.executable, str(SCRIPT), *args],
-            env={"HOME": str(self.home.root), "PATH": os.environ["PATH"]},
+            env={"HOME": str(self.home), "PATH": os.environ["PATH"]},
             capture_output=True,
             text=True,
             check=False,
         )
 
-    def test_saving_exits_0_only_when_everything_is_saved(self) -> None:
-        self.home.write("a/a.jsonl", b"one\n")
-        done = self.run_script("--save")
-        self.assertEqual((done.returncode, done.stderr), (0, ""))
-        self.assertIn("1 copied", done.stdout)
-        self.home.block("blocked")
-        self.home.write("blocked/a.jsonl", b"one\n")
-        done = self.run_script("--save")
-        self.assertEqual(done.returncode, 1)
-        self.assertIn("blocked/a.jsonl (Not a directory)", done.stdout)
-
-    def test_a_save_that_fails_says_why_in_one_line(self) -> None:
-        (self.home.root / ".local").write_text("a file where the state folder belongs")
-        done = self.run_script("--save")
-        self.assertEqual(done.returncode, 1)
-        self.assertIn("the save failed: ", done.stderr)
-        self.assertEqual(len(done.stderr.splitlines()), 1)
-
-    def test_a_save_that_gives_up_waiting_does_not_report_the_last_one_as_its_own(self) -> None:
-        run = SAVING.AnotherSaveRunning(150.0)
-        said, printed = io.StringIO(), io.StringIO()
-        with (
-            mock.patch.object(COMMAND, "run_save", lambda *_: run),
-            contextlib.redirect_stderr(said),
-            contextlib.redirect_stdout(printed),
-        ):
-            self.assertEqual(COMMAND.main(["--save"], self.home.root), 1)
-        self.assertIn("all 150 seconds this one waited", said.getvalue())
-        self.assertEqual(printed.getvalue(), "")
-
-    def test_the_report_says_that_saving_has_stopped_and_shows_recent_errors(self) -> None:
-        self.assertNotIn("has stopped", self.run_script().stdout)
-        state = self.home.paths.record.parent
-        state.mkdir(parents=True)
-        request = {"latest_requested_at": time.time(), "earlier_unanswered_count": 2}
-        (state / "session-logs-request.json").write_text(json.dumps(request))
-        self.home.paths.errors.write_text("Dec 29 11:35 the save failed: why\n")
+    @unittest.skipUnless(sys.platform == "darwin", "saves run only on Macs")
+    def test_it_saves_and_exits_0_only_when_everything_was_saved(self) -> None:
+        self.write(LOG, "one\n")
         done = self.run_script()
-        self.assertEqual(done.returncode, 0)
-        self.assertIn("Saving has stopped. To see why, run this again with --save.", done.stdout)
-        self.assertIn("the save failed: why", done.stdout)
+        self.assertEqual((done.returncode, done.stdout), (0, "Session logs saved.\n"))
+        self.assertTrue(self.saved(LOG).exists())
+        self.write("a/unreadable.jsonl", "one\n").chmod(0)
+        done = self.run_script()
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("a/unreadable.jsonl", done.stdout)
 
-    def test_help_explains_each_flag_and_a_mistake_starts_nothing(self) -> None:
+    def test_help_and_a_mistake_save_nothing(self) -> None:
         done = self.run_script("--help")
         self.assertEqual(done.returncode, 0)
-        for flag in ("--save", "--hook"):
-            self.assertIn(flag, done.stdout)
-        for args in (["--sa"], ["--ho"], ["--hok"], ["--save", "--hook"], ["now"]):
+        self.assertIn("--hook", done.stdout)
+        for args in (["--ho"], ["--save"], ["now"]):
             with self.subTest(args=args):
                 self.assertEqual(self.run_script(*args).returncode, 2)
-        self.assertFalse((self.home.root / ".local").exists())
+        self.assertFalse((self.home / ".local").exists())
 
 
 if __name__ == "__main__":

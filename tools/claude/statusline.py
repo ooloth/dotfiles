@@ -14,8 +14,8 @@ Each run also runs the Vertex AI switch (provider_switch.py), which can rewrite 
 ~/.claude/settings.json when sessions should move. It does nothing without
 ANTHROPIC_VERTEX_PROJECT_ID, which only sessions cc.bash starts on the work laptop have.
 
-The line starts with a warning when session logs are not being saved, and a run requests a save when
-one is due (saved_logs/warning.py).
+The line starts with a warning when session logs are not being saved, and a run starts a save when
+one is due (session_logs.py).
 
 Run by Claude Code, which pipes the session's JSON to stdin and sets COLUMNS. To try it by hand
 with a payload Claude Code sent, use the command under "The Claude Code status line" in
@@ -126,7 +126,6 @@ class Session:
     directory: str
     context: ContextUsage
     usage: tuple[UsageWindow, ...]  # only the windows Claude Code reported, in WindowKind order
-    transcript: Path | None = None  # where Claude Code writes this session's log
 
 
 @dataclass(frozen=True)
@@ -219,7 +218,6 @@ def parse_session(raw: str) -> Session:
         if used is not None:
             resets_at = _time_or_none(_field(data, "rate_limits", kind.key, "resets_at"))
             usage.append(UsageWindow(kind, used, resets_at))
-    transcript = _field(data, "transcript_path")
     return Session(
         model_name=_text(
             _field(data, "model", "display_name"), _text(_field(data, "model", "id"), "claude")
@@ -229,7 +227,6 @@ def parse_session(raw: str) -> Session:
             used_k=_round(window / 100_000 * used_percentage), window_k=_round(window / 1000)
         ),
         usage=tuple(usage),
-        transcript=Path(transcript) if isinstance(transcript, str) else None,
     )
 
 
@@ -505,23 +502,17 @@ def tick_provider(session: Session, now: float) -> tuple[float | None, float | N
 
 
 def _shorten(text: str) -> str:
-    """One line, cut to a length that leaves room for the rest of the status line."""
     line = " ".join(text.split())
     return line if len(line) <= LOG_WARNING_LENGTH else f"{line[: LOG_WARNING_LENGTH - 1]}…"
 
 
-def request_log_save_and_warn(session: Session) -> str | None:
-    """Request a save of session logs if one is due, and return what to warn about: the most serious
-    warning, and how many more there are. The import is here so that a broken log script costs only
-    this warning."""
+def check_session_logs() -> str | None:
+    """Start a save of session logs if one is due, and return what to warn about. The import is here
+    so that a broken log script costs only this warning."""
     try:
-        from saved_logs import warning
+        import session_logs
 
-        warnings = warning.request_save_and_warn(session.transcript, Path.home(), time.time)
-        if not warnings:
-            return None
-        first = _shorten(warning.warning_text(warnings[0], None))
-        return first if len(warnings) == 1 else f"{first} +{len(warnings) - 1} more"
+        return session_logs.check_saving(Path.home(), time.time())
     except Exception as error:  # any failure, so the line renders whatever went wrong
         return _shorten(f"log check failed: {type(error).__name__}: {error}")
 
@@ -538,7 +529,7 @@ def main() -> None:
         vertex_until,
         switch_failed,
         held_until,
-        request_log_save_and_warn(session),
+        check_session_logs(),
     )
     print(render(line, parse_columns(os.environ.get("COLUMNS"))))
 

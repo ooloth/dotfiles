@@ -6,111 +6,159 @@
 """Keeps a copy of every Claude Code session's logs, so they can still be read after Claude Code
 deletes its own.
 
-Hooks in settings.json and the status line start a save in the background. Run by hand, this prints
-how the last save went and what has gone wrong. tools/claude/README.md says what is copied and where.
-
-Run with: tools/claude/session_logs.py [--save]
+Run by hand, this saves the logs now and says what went wrong. Hooks in settings.json and the status
+line run it in the background. tools/claude/README.md says what is copied and where.
 """
 
 from __future__ import annotations
 
 import argparse
+import fcntl
+import os
+import signal
+import subprocess
 import sys
 import time
-from enum import Enum, auto
+from dataclasses import dataclass
 from pathlib import Path
-from typing import assert_never
 
-from saved_logs.last_save import LogPaths, describe, read_last_save, read_recent_errors
-from saved_logs.saving import (
-    AnotherSaveRunning,
-    Failed,
-    Finished,
-    report_error,
-    run_save,
-    start_save,
-)
-from saved_logs.state_file import UnixSeconds
-from saved_logs.warning import read_request, request_file, saving_has_stopped
+# Claude Code can still be writing a turn's last messages when the hook runs: "The transcript file is
+# written asynchronously" (https://code.claude.com/docs/en/hooks, read 2026-12-29)
+SETTLE_S = 2
+SAVE_LIMIT_S = 120
+TRY_EVERY_S = 5 * 60
+WARN_AFTER_S = 2 * 24 * 3600
 
 
-class Action(Enum):
-    REPORT = auto()
-    SAVE = auto()
-    START_SAVE = auto()
+@dataclass(frozen=True)
+class LogFolders:
+    live: Path
+    saved: Path
+    lock_file: Path  # its modified time is when a save was last tried
+    failing_since_file: Path  # its modified time is the first try since the last save that worked
+    error_file: Path
+
+    @classmethod
+    def under(cls, home: Path) -> LogFolders:
+        state = home / ".local" / "state" / "claude"
+        return cls(
+            live=home / ".claude" / "projects",
+            saved=home / ".local" / "share" / "claude-sessions",
+            lock_file=state / "session-logs.lock",
+            failing_since_file=state / "session-logs-failing-since",
+            error_file=state / "session-logs-error.txt",
+        )
 
 
-def parse_action(argv: list[str]) -> Action:
+def note_try(folders: LogFolders) -> None:
+    """Noted before each try, so a save that crashes or never starts still leads to the warning."""
+    folders.lock_file.parent.mkdir(parents=True, exist_ok=True)
+    folders.lock_file.touch()
+    if not folders.failing_since_file.exists():
+        folders.failing_since_file.touch()
+
+
+def _start_rsync(folders: LogFolders) -> subprocess.Popen[str]:
+    """Without --delete, a log Claude Code deletes stays saved."""
+    return subprocess.Popen(
+        ["/usr/bin/rsync", "-rt", f"{folders.live}/", f"{folders.saved}/"],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
+        errors="replace",
+        start_new_session=True,
+    )
+
+
+def _copy(folders: LogFolders) -> str | None:
+    """Copy what changed, and return what went wrong."""
+    folders.saved.mkdir(parents=True, exist_ok=True)
+    folders.saved.chmod(0o700)
+    rsync = _start_rsync(folders)
+    try:
+        _, errors = rsync.communicate(timeout=SAVE_LIMIT_S)
+    except subprocess.TimeoutExpired:
+        os.killpg(rsync.pid, signal.SIGKILL)  # rsync runs as two processes
+        rsync.communicate()
+        return f"rsync took longer than {SAVE_LIMIT_S} seconds"
+    if rsync.returncode == 0:
+        return None
+    return errors.strip() or f"rsync exited {rsync.returncode}"
+
+
+def save(folders: LogFolders) -> str | None:
+    """Save the logs, and return what went wrong. A save already running is left to finish."""
+    note_try(folders)
+    with folders.lock_file.open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return "another save is running"
+        try:
+            error = _copy(folders)
+        except OSError as failure:
+            error = str(failure)
+        if error is None:
+            folders.failing_since_file.unlink(missing_ok=True)
+        else:
+            folders.error_file.write_text(f"{time.strftime('%Y-%m-%d %H:%M')} {error}\n")
+        return error
+
+
+def start_save(home: Path) -> None:
+    """Save in a process of its own, because Claude Code ends a hook when its session exits."""
+    subprocess.Popen(
+        [sys.executable, __file__, "--background"],
+        cwd=home,  # the session's own folder can be deleted while the save runs
+        env={**os.environ, "HOME": str(home)},
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
+def _modified(path: Path) -> float | None:
+    try:
+        return path.stat().st_mtime
+    except FileNotFoundError:
+        return None
+
+
+def check_saving(home: Path, now: float) -> str | None:
+    """Start a save when none was tried lately, and return what the status line warns about."""
+    folders = LogFolders.under(home)
+    failing_since = _modified(folders.failing_since_file)
+    if now - (_modified(folders.lock_file) or 0) >= TRY_EVERY_S:
+        note_try(folders)
+        start_save(home)
+    if failing_since is None or now - failing_since < WARN_AFTER_S:
+        return None
+    day = time.strftime("%b %-d", time.localtime(failing_since))
+    return f"logs not all saved since {day}: run save-logs"
+
+
+def main() -> int:
     parser = argparse.ArgumentParser(
-        prog="session_logs.py",
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
         allow_abbrev=False,
     )
-    flags = parser.add_mutually_exclusive_group()
-    flags.add_argument(
-        "--save", action="store_true", help="save first; exits 1 when anything could not be saved"
-    )
-    flags.add_argument(
+    parser.add_argument(
         "--hook", action="store_true", help="start a save in the background and return at once"
     )
-    chosen = parser.parse_args(argv)
-    if chosen.save:
-        return Action.SAVE
-    return Action.START_SAVE if chosen.hook else Action.REPORT
-
-
-def report(paths: LogPaths) -> None:
-    now, last = UnixSeconds(time.time()), read_last_save(paths.record)
-    print(describe(last, now))
-    if saving_has_stopped(now, last, read_request(request_file(paths))):
-        print("Saving has stopped. To see why, run this again with --save.")
-    errors = read_recent_errors(paths.errors)
-    if errors:
-        print(f"\nRecent errors:\n{errors}")
-
-
-def save(paths: LogPaths) -> int:
-    def say_waiting() -> None:
-        if sys.stderr.isatty():
-            print("Waiting for another save to finish.", file=sys.stderr)
-
-    run = run_save(paths, say_waiting)
-    match run:
-        case Finished(completed=completed):
-            print(describe(completed, UnixSeconds(time.time())))
-            return 1 if completed.unsaved_logs or completed.unreadable_paths else 0
-        case AnotherSaveRunning(waited_s=waited):
-            report_error(
-                f"other saves ran for all {waited:.0f} seconds this one waited, so it did not run"
-            )
-            return 1
-        case Failed(reason=reason):
-            report_error(f"the save failed: {reason}")
-            return 1
-        case _:
-            assert_never(run)
-
-
-def main(argv: list[str], home: Path) -> int:
-    paths = LogPaths.under(home)
-    action = parse_action(argv)
-    match action:
-        case Action.REPORT:
-            report(paths)
-            return 0
-        case Action.SAVE:
-            return save(paths)
-        case Action.START_SAVE:
-            try:
-                start_save(home)
-            except OSError as error:
-                report_error(f"a save could not be started: {error}")
-                return 1
-            return 0
-        case _:
-            assert_never(action)
+    parser.add_argument("--background", action="store_true", help=argparse.SUPPRESS)
+    options = parser.parse_args()
+    if options.hook:
+        start_save(Path.home())
+        return 0
+    if options.background:
+        time.sleep(SETTLE_S)
+    error = save(LogFolders.under(Path.home()))
+    print("Session logs saved." if error is None else f"Not all session logs were saved: {error}")
+    return 0 if error is None else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:], Path.home()))
+    sys.exit(main())

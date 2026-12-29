@@ -82,26 +82,21 @@ def repo_on_branch(parent: Path, branch: str) -> Path:
 
 @functools.cache
 def scratch_home() -> Path:
-    """The home `run_script` uses by default, so no run reads the real session logs or saves them."""
+    """The home `run_script` uses by default, so no run reads or saves the real session logs."""
     home = Path(tempfile.mkdtemp()).resolve()
     atexit.register(shutil.rmtree, home, ignore_errors=True)
     (home / ".local" / "state" / "claude").mkdir(parents=True)
     return home
 
 
-def write_save_record(home: Path, finished_at: float) -> None:
-    record = {
-        "finished_at": finished_at,
-        "copied_count": 0,
-        "kept_fuller": [],
-        "unsaved_logs": [],
-        "lost_logs": [],
-        "unreadable_paths": [],
-        "linked_folders": [],
-    }
+def note_saves(home: Path, *, last_tried_at: float, failing_since: float | None = None) -> None:
     state = home / ".local" / "state" / "claude"
     state.mkdir(parents=True, exist_ok=True)
-    (state / "session-logs.json").write_text(json.dumps(record))
+    marks = {"session-logs.lock": last_tried_at, "session-logs-failing-since": failing_since}
+    for name, at in marks.items():
+        if at is not None:
+            (state / name).touch()
+            os.utime(state / name, (at, at))
 
 
 def run_script(
@@ -111,12 +106,11 @@ def run_script(
     script: Path = SCRIPT,
     **env: str,
 ) -> subprocess.CompletedProcess[str]:
-    """Run the script as Claude Code does, in a home whose logs were saved a moment ago unless the
+    """Run the script as Claude Code does, in a home where a save was tried a moment ago unless the
     test brings its own."""
     if home is None:
         home = scratch_home()
-        write_save_record(home, time.time())
-    transcript = home / ".claude" / "projects" / "-Users-alice-app" / "1.jsonl"
+        note_saves(home, last_tried_at=time.time())
     # Without the Vertex AI project the script leaves the switch state and settings alone, as it
     # does on a personal Mac
     kept = {
@@ -124,7 +118,7 @@ def run_script(
     }
     return subprocess.run(
         [str(script)],
-        input=json.dumps({"transcript_path": str(transcript), **payload}),
+        input=json.dumps(payload),
         env={**kept, **uv_env(), "HOME": str(home), **env},
         capture_output=True,
         text=True,
@@ -896,41 +890,27 @@ class SessionLogWarning(unittest.TestCase):
         self.assertTrue(line.startswith(FOLDER_ICON + "repo"), line)
 
     def test_the_warning_comes_first_in_red_so_a_narrow_pane_keeps_it(self) -> None:
-        elsewhere = {**self.payload, "transcript_path": "/Users/alice/other/1.jsonl"}
-        warning = "logs written outside ~/.claude/projects"
-        for columns in ("120", "44"):
+        home = self.tmp / "home"
+        since = time.mktime((2026, 12, 9, 12, 0, 0, 0, 0, -1))
+        note_saves(home, last_tried_at=time.time(), failing_since=since)
+        warning = "logs not all saved since Dec 9: run save-logs"
+        for columns in ("120", "50"):
             with self.subTest(columns=columns):
-                line = run_script(elsewhere, COLUMNS=columns).stdout
+                line = run_script(self.payload, home=home, COLUMNS=columns).stdout
                 self.assertTrue(line.startswith(f"\033[31m{warning}\033[0m · "), line)
                 self.assertIn(FOLDER_ICON + "repo", visible(line))
 
-    def test_a_payload_that_names_no_transcript_fails_the_check(self) -> None:
-        line = visible(run_script({**self.payload, "transcript_path": None}).stdout)
-        self.assertTrue(
-            line.startswith("log check failed: Claude Code named no transcript · "), line
-        )
-
-    def test_the_transcript_is_read_from_a_payload_claude_code_sent(self) -> None:
-        sent = json.loads(PAYLOAD.read_text())["transcript_path"]
-        self.assertTrue(sent.endswith(".jsonl"), sent)
-        self.assertEqual(STATUSLINE.parse_session(PAYLOAD.read_text()).transcript, Path(sent))
-
-    def test_more_warnings_are_counted(self) -> None:
+    def test_a_state_folder_that_cannot_be_written_fails_the_check(self) -> None:
         home = self.tmp / "home"
-        write_save_record(home, time.time())
-        record = home / ".local" / "state" / "claude" / "session-logs.json"
-        unreadable = [{"path": "p", "reason": "why"}]
-        record.write_text(
-            json.dumps({**json.loads(record.read_text()), "unreadable_paths": unreadable})
-        )
-        elsewhere = {**self.payload, "transcript_path": "/Users/alice/other/1.jsonl"}
-        line = visible(run_script(elsewhere, home=home, COLUMNS="44").stdout)
-        self.assertTrue(line.startswith("logs written outside ~/.claude/projects +1 more · "), line)
+        home.mkdir()
+        (home / ".local").write_text("a file where the state folder belongs")
+        line = visible(run_script(self.payload, home=home).stdout)
+        self.assertTrue(line.startswith("log check failed: NotADirectoryError: "), line)
 
     def test_a_broken_log_script_costs_only_the_warning(self) -> None:
         tool = self.tmp / "tool"
         shutil.copytree(TOOL, tool, ignore=shutil.ignore_patterns("tests", "config", "__pycache__"))
-        with (tool / "saved_logs" / "saving.py").open("a") as script:
+        with (tool / "session_logs.py").open("a") as script:
             script.write("\ndef broken(:\n")
         result = run_script(self.payload, script=tool / "statusline.py", COLUMNS="120")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -944,7 +924,7 @@ class SessionLogWarning(unittest.TestCase):
     def test_a_long_reason_is_cut_to_one_line(self) -> None:
         tool = self.tmp / "tool"
         shutil.copytree(TOOL, tool, ignore=shutil.ignore_patterns("tests", "config", "__pycache__"))
-        with (tool / "saved_logs" / "saving.py").open("a") as script:
+        with (tool / "session_logs.py").open("a") as script:
             script.write('\nraise RuntimeError("why\\n" * 100)\n')
         result = run_script(self.payload, script=tool / "statusline.py", COLUMNS="120")
         self.assertEqual(len(result.stdout.splitlines()), 1)
@@ -952,22 +932,21 @@ class SessionLogWarning(unittest.TestCase):
         self.assertTrue(warning.startswith("log check failed: RuntimeError: why why"), warning)
         self.assertEqual(len(warning), 80)
 
-    def test_an_old_save_makes_the_line_start_a_new_one(self) -> None:
+    @unittest.skipUnless(sys.platform == "darwin", "saves run only on Macs")
+    def test_a_save_not_tried_lately_is_started(self) -> None:
         home = self.tmp / "home"
-        write_save_record(home, time.time() - 3600)
-        before = (home / ".local" / "state" / "claude" / "session-logs.json").read_text()
+        note_saves(home, last_tried_at=time.time() - 3600)
         log = home / ".claude" / "projects" / "-Users-alice-app" / "1.jsonl"
         log.parent.mkdir(parents=True)
         log.write_text("one\n")
 
         run_script(self.payload, home=home)
 
-        record = home / ".local" / "state" / "claude" / "session-logs.json"
+        saved = home / ".local" / "share" / "claude-sessions" / "-Users-alice-app" / "1.jsonl"
         deadline = time.monotonic() + 20
-        while record.read_text() == before:
+        while not saved.exists():
             self.assertLess(time.monotonic(), deadline, "no save finished")
             time.sleep(0.05)
-        saved = home / ".local" / "share" / "claude-sessions" / "-Users-alice-app" / "1.jsonl"
         self.assertEqual(saved.read_text(), "one\n")
 
 

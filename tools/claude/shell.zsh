@@ -41,6 +41,9 @@
 alias cc="bash ${DOTFILES}/tools/claude/cc.bash"
 alias ccc="bash ${DOTFILES}/tools/claude/cc.bash --continue"
 
+# Saves Claude Code's session logs now and says what went wrong, for when the status line warns
+alias save-logs="${DOTFILES}/tools/claude/session_logs.py"
+
 if is_work; then
   # Moves every session to Vertex AI or back, or with no argument says which one they use. The
   # status line and the StopFailure hook do this on their own (see tools/claude/README.md); this is
