@@ -211,7 +211,9 @@ an open design choice or a claim it could not run, starts with **Question:**.
 
 **Escalate everything `review-code` lists under Your call,** and never auto-fix it, with the options
 (a) drop or weaken it as the line says and (b) act on it as its agent reported it. `review-code`
-asks the user about these itself only when no other skill acts on its report.
+asks the user about these itself only when no other skill acts on its report. A finding listed there
+only because its severity is contested is sorted by its fix, like any other, and the report notes
+the contest.
 
 Filter out any finding already escalated or noted in a prior round. A finding that matches one
 auto-fixed in a prior round goes to Step C. Then partition the remaining findings.

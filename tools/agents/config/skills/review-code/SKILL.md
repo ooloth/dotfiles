@@ -782,7 +782,7 @@ into the Design section, and moves the verdict from `sound` to `sound with gaps`
 property the approach lists fails because of it. Add each cause's letter to the findings it covers.
 
 Grade each cause by Severity in `shared-rules.md` too, with its redesign as the fix being waited
-for. Its severity counts toward the verdict like a finding's.
+for. A cause counts when a finding it covers counts, and the Design section shows its severity.
 
 **Before you write, go over the whole list once more,** with every report in view:
 
@@ -806,9 +806,10 @@ for. Its severity counts toward the verdict like a finding's.
 an agent shown a grade tends to return it. Start one fresh subagent on Opus for every `blocking`
 finding and cause that counts. Its prompt says to read `shared-rules.md` and grade each by Severity,
 and gives the change file and each finding in its report's own words, with the severity, its
-sentence, the tier and the reviewer's name removed. Never say that anyone has graded them. When it
-also says `blocking`, the finding **holds the merge**. When it doesn't, the finding is **disputed**.
-When it fails twice, the first grade stands.
+sentence, the tier and the reviewer's name removed. Never say that anyone has graded them. It
+replies with a severity and sentence for each, and saves no report. When it agrees, or fails twice,
+the finding **holds the merge**. When it doesn't agree, the finding is **contested**. A review where
+Step 1a replaced the reviewers does this step too, before Step 4.
 
 ## Step 4: Present findings
 
@@ -894,10 +895,10 @@ lines. Leave this section out when there are three findings or fewer.]
 | # | Severity | Location | Action |
 |---|----------|----------|--------|
 | 1 | blocking | `file:line` | [imperative: what to do] (cause A) |
-| 2 | moderate | `file:line` | [imperative: what to do] |
-| 3 | minor | `file:line` | [imperative: what to do] |
+| 2 | depends | `file:line` | **Question:** [question about a claim you could not run] |
+| 3 | moderate | `file:line` | [imperative: what to do] |
 | 4 | moderate | `file:line` | **Question:** [open design question] |
-| 5 | depends | `file:line` | **Question:** [question about a claim you could not run] |
+| 5 | minor | `file:line` | [imperative: what to do] |
 
 ---
 
@@ -905,7 +906,11 @@ lines. Leave this section out when there are three findings or fewer.]
 
 [When Step 3.6 gave the finding a cause, its Action ends with that cause's letter, as row 1 shows. 2–4 sentences. Open with the sentence that gives its severity: what merging now costs, who bears it, and what waiting costs. Then name the claim it breaks and its tier, or that no claim covers it, and say what was run or read to verify the claim, what it showed, and who did it: the agent that reported it, or this session. Use hedging language ("no guard visible in the surrounding context", "appears to", "may") if confidence is less than certain, except for a claim about how the code behaves, which is stated as run or asked as a question.]
 
-**2. `file:line` — [imperative: what to do]**
+**2. `file:line` — Question: [question about a claim you could not run]**
+
+[What the finding would mean if true, and the severity each way, what you checked, why it could not be run, and the question for the author.]
+
+**3. `file:line` — [imperative: what to do]**
 
 [Same structure. Cite the specific code or source that grounds the finding. If you ran a command to verify a library behavior or default value, say so and include the result.]
 
@@ -913,10 +918,6 @@ lines. Leave this section out when there are three findings or fewer.]
 
 - (a) [one path and its tradeoff]
 - (b) [another path and its tradeoff]
-
-**5. `file:line` — Question: [question about a claim you could not run]**
-
-[What the finding would mean if true, what you checked, why it could not be run, and the question for the author.]
 
 ### Path costs
 [Omit this section entirely when Performance did not run or listed no path. Performance's table, one
@@ -964,9 +965,9 @@ earns credit, and which concern areas came back clean. An area did not come back
 errored or never ran, and one under **Not checked** is clean only with what was not checked named.]
 
 ### Your call
-[Omit this section entirely unless a finding is disputed, or this session built the change and would weaken a serious finding.]
+[Omit this section entirely unless a finding is contested, or this session built the change and would weaken a serious finding.]
 
-- [a disputed row or cause]: [its agent's sentence, then the second grade's severity and sentence, and the question of which holds]
+- [a contested row or cause]: [its agent's sentence, then the second grade's severity and sentence, and the question of which holds]
 - [the row, cause or Approach verdict, and its agent]: [what you would do instead, and the run or source
   that shows why, or that you have none]
 
@@ -1101,7 +1102,7 @@ severity they give it, and the verdict is read again.
 The first that matches is the verdict, and the sentence under it names what decided it:
 
 - **Request Changes** — a finding holds the merge.
-- **Comment** — a `blocking` finding that counts is disputed, a `depends` finding counts, the
+- **Comment** — a `blocking` finding that counts is contested, a `depends` finding counts, the
   Approach verdict is `rethink`, conditional or not judged, an agent errored or never ran, or
   `dependency-updates.md` rules out Approve.
 - **Approve** — anything else, however many findings there are.
@@ -1167,7 +1168,8 @@ heads it merged, and an overlapping PR can move while the fixes are made.
 **When a bot opened the PR,** first ask what `posting.md` says to ask. The question below comes
 last.
 
-When the author is NOT the user, a bot included, ask:
+When the author is NOT the user, a bot included, ask first about what **Your call** lists, because
+the answer can change the verdict that "yes" posts. Then ask:
 
 > "Post this as a GitHub review? (yes / approve / request-changes / comment / skip)"
 

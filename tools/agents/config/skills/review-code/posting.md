@@ -129,8 +129,8 @@ On any answer to Step 5's posting question other than "skip":
   each one that has nothing to say (see the audience and tone guidance below):
   - **The stance:** what the review means for the author overall, said the way a teammate would say
     it out loud, in words that fit this review, never the event's name:
-    - **Approve:** it can merge as it is. Don't ask for a fix, and don't call any comment optional:
-      each one's consequence makes its own case.
+    - **Approve:** it can merge as it is. Don't ask for a fix in the body, and don't call any
+      comment optional: each one's consequence makes its own case.
     - **Comment:** what approval is waiting on, such as an answer, a check that did not finish or a
       finding you are unsure about, asked with curiosity rather than as instructions.
     - **Request Changes:** what has to change before it merges.
@@ -181,12 +181,14 @@ On any answer to Step 5's posting question other than "skip":
     is posted only when it fits the PR and is worth the author's time, and whether the gap was
     already there is not the author's concern.
 
-    **Mark what decides the verdict.** Under Request Changes, a finding that holds the merge opens
-    its bullet and its inline comment with `(blocking)`. Under Comment, a finding approval waits on
-    opens both with `(blocking question)`. A marked finding shares a bullet only with others that
-    carry the same mark. Nothing else is marked, no comment is called minor or optional, and an
-    Approve carries no marks. No comment gives the author a reason to ignore its own point. A
-    finding you would talk them out of isn't posted, and stays in the report.
+    **Mark what decides the verdict.** A finding that holds the merge opens its bullet and its
+    inline comment with `(blocking)`. A contested or `depends` finding opens both with `(blocking
+    question)`. An Approve carries no marks. When the user requests changes and nothing holds the
+    merge, ask which finding should. When a cause holds the merge, the mark goes on the findings it
+    covers. A marked finding shares a bullet only with others that carry the same mark. Nothing else
+    is marked, and no comment is called minor or optional. No comment gives the author a reason to
+    ignore its own point. A finding you would talk them out of isn't posted, and stays in the
+    report.
   - **Why it's safe to merge:** when the review approves a dependency update, one bold `**Why it's
     safe to merge:**` line, then the fix-commit sentence below when there is one, then one bullet
     per check that ran, with its result at the head the review is pinned to. These are Step 1a's
@@ -335,9 +337,9 @@ How direct to be depends on what's at stake:
 - Going to break something, and you're sure? Ask for the fix directly, then say what you found.
   "Can you add a check for the empty queue here? / This throws in production when the queue's
   empty. I traced it to line 40."
-- Have an opinion but nothing's actually wrong? Ask if they want the change, then say why, and
-  make clear it's optional. "Want to pull this into a shared helper? / It's the same fixture as
-  `test_x.py:40`, not a big deal either way."
+- Have an opinion but nothing's actually wrong? Ask if they want the change, then say what it would
+  gain them. "Want to pull this into a shared helper? / The same fixture is in `test_x.py:40`, so
+  the next change to it would only need making once."
 - Real choice, no clear right answer? Ask which way they'd rather go, then lay out what's
   different. "Did you consider clearing the audit stamp on revert instead of keeping it? /
   Keeping it preserves who reverted; clearing it treats the row as fresh."
@@ -356,7 +358,7 @@ reads distinctly. A few alternatives per category, just to show the range:
 
 - Sure it breaks, direct fix: "Can you add...", "Mind adding...", "This needs a...", or skip the
   question and phrase the fix as a plain instruction ("Add a check for the empty queue here.").
-- Opinion, optional: "Want to...", "Any interest in...", "Worth pulling this into...?", "Thoughts
+- Opinion: "Want to...", "Any interest in...", "Worth pulling this into...?", "Thoughts
   on...?", or lead with the observation and land the question after ("This repeats the fixture
   from `test_x.py:40`, worth sharing it?").
 - Real design choice: "Did you consider...", "Which way did you lean on...", "Curious why you went
