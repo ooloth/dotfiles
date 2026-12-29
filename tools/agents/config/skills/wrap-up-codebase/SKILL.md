@@ -123,6 +123,10 @@ Check every subagent finding against the files before keeping it.
 
 ## Sort each finding
 
+Number every finding as it arrives, from your own list and both subagents, each prose audit line
+included. Each number ends as a fix, an ask, a dismissal, or merged into another number that covers
+the same thing.
+
 **Fix:** there is one clearly correct answer. The test is whether applying it requires the user to
 make a choice; if not, it is a fix. Obvious corrections, consistency with the pattern used
 everywhere else, and the mechanical part of a mixed finding are all fixes. A fix carries the exact
@@ -141,7 +145,10 @@ When a finding has a mechanical part and a decision, the mechanical part is a fi
 decision is an ask, except in an agent instruction file, where the whole finding is an ask, its
 mechanical part included.
 
-**Dismiss:** a subagent finding that does not hold up against the files, with the reason.
+**Dismiss:** a finding that does not hold up against the files, with what shows that, or one whose
+fix would cost more than the harm it prevents, with both the cost and the harm named. That a finding
+is small is never the reason: a small fix is still a fix. A fix too large for this change is an ask
+that offers a ticket.
 
 ## Return
 
@@ -152,5 +159,8 @@ One list, in this order:
 2. **Fixes,** each with its location, what misleads, and the exact edit. Lead with whatever would
    actively mislead: a confident wrong signal before a gap, because a gap announces itself.
 3. **Asks,** each with its location, what misleads, and its lettered options with one recommended.
-4. **Dismissed,** each with the reason.
+4. **Dismissed,** one line for each, with its own reason. Never sum up several as a group or a
+   count.
 5. **Out-of-scope problems noticed,** listed briefly.
+6. **The count,** such as "83: 51 fixes, 6 asks, 9 dismissed, 14 merged, 3 out of scope". When it
+   does not add up, find the missing numbers before returning.
