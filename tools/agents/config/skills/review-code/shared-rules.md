@@ -87,17 +87,19 @@ comparison in one sentence:
 
 - `blocking`: merging now costs more than waiting.
 - `depends`: the answer turns on a fact you could not find. Try every way to find it first: read the
-  source and the docs, research it, run a read-only query, or build something small that shows it.
-  Name the fact, what you tried and the severity each way. Use this only when a likely value of the
-  fact would make it `blocking`.
+  source and the docs, research it, run a read-only query these rules allow, or build something
+  small that shows it. Name the fact, what you tried and the severity each way. Use this only when a
+  likely value of the fact would make it `blocking`.
 - `moderate`: merging now costs something, but no more than waiting.
 - `minor`: merging now costs nothing anyone would notice.
 
 These hold for every finding:
 
-- Report every finding, whatever its severity, even where your reviewer file asks only for what you
-  would act on. Whatever shape that file gives a finding, add its severity and sentence.
+- Report every finding, whatever its severity. Whatever shape your reviewer file gives a finding,
+  add its severity and sentence.
 - The tier of the standard a finding breaks never decides its severity.
+- A claim that was neither run nor shown by reading the code that does it is never `blocking`,
+  because it is unproved. When it would be if true, it is `depends`, or less when that is unlikely.
 - Grade a `[pre-existing]` finding as if the change had made it. Its label is what keeps it from
   holding the merge. Grade an older gap that the change exposes only by what the change adds.
 - Grade work already on the default branch as if it were waiting to merge.

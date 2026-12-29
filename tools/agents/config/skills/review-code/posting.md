@@ -4,12 +4,12 @@ The steps this file names are `SKILL.md`'s. The list at the top of `SKILL.md` sa
 work also needs `~/.agents/skills/review-code/dependency-updates.md`.
 
 If a bot opened the PR (`author.is_bot`, such as Dependabot or Renovate), nobody will act on posted
-findings: a bot cannot read a review or push a fix. A bot's PR never gets Request
-Changes or inline comments, and `post_review.py` refuses both. Its body has the parts and order
-below, with no credit and the list labelled `**What the findings address:**` since there are no
-comments. Each group bullet in that list is followed by its findings' evidence as indented
-sub-bullets, one per finding with a bold lead naming the problem, so the body holds one list and
-no finding appears in it twice.
+findings: a bot cannot read a review or push a fix. A bot's PR never gets Request Changes or inline
+comments, and `post_review.py` refuses both. Its body has the parts and order below, with no credit
+and the list labelled `**What the findings address:**` since there are no comments. "Yes" to Step
+5's posting question means Step 4's verdict, with Request Changes becoming Comment. Each group
+bullet in that list is followed by its findings' evidence as indented sub-bullets, one per finding
+with a bold lead naming the problem, so the body holds one list and no finding appears in it twice.
 
 - **When the user can push to the repo** (`viewerPermission` is `ADMIN`, `MAINTAIN` or `WRITE`) and
   there are findings, ask which to fix on the PR's branch, recommending each design cause's call as
@@ -36,13 +36,11 @@ no finding appears in it twice.
   The pushed head becomes the saved state, along with its base and fresh runs of `base_moved.py` and
   `overlapping_prs.py`, so the check before posting compares against the PR as pushed and finds no
   head move from the fix commits or a trunk merge made for them. Then, unless the user chose a
-  rework or a redesign, draft the review of the new head and ask Step 5's posting question. Its
-  "yes" means what Step 4's verdict list gives for the findings left unfixed, with Request Changes
-  becoming Comment, and that Comment names in its body each finding that holds the merge.
-- **When there are no findings,** ask Step 5's posting question. Its "yes" uses Step 4's verdict.
-- **When there are findings and the user cannot push,** ask Step 5's posting question. Its "yes"
-  means what Step 4's verdict list gives, with Request Changes becoming Comment, and the findings in
-  the body, or under `rethink` only the approach part.
+  rework or a redesign, draft the review of the new head, read the verdict again for the findings
+  left unfixed, and ask Step 5's posting question.
+- **When there are no findings,** ask Step 5's posting question.
+- **When there are findings and the user cannot push,** ask Step 5's posting question. The findings
+  go in the body, or under `rethink` only the approach part.
 
 When the user asks to fix the findings instead of posting, make the fixes through the usual commit
 flow, recheck and push them as Step 5's paragraph on the user's own PR says, adding the "When the
@@ -116,6 +114,11 @@ On any answer to Step 5's posting question other than "skip":
     state.
   - **Nothing changed:** say so in one line and continue.
 
+  **After this check, read the verdict again,** over the findings and the checks as they now stand,
+  giving each new `blocking` finding its second grade first, as Step 3.7 says. When the verdict or
+  what decides it differs from what the user was asked about, tell them and ask the posting question
+  again, whatever they answered.
+
   A review handles at most two head moves after its first run, whichever exit each one takes. A
   restart from Step 1 on exit 2 continues the same count. Fix commits the user asked for are not
   head moves for this count.
@@ -129,8 +132,7 @@ On any answer to Step 5's posting question other than "skip":
   each one that has nothing to say (see the audience and tone guidance below):
   - **The stance:** what the review means for the author overall, said the way a teammate would say
     it out loud, in words that fit this review, never the event's name:
-    - **Approve:** it can merge as it is. Don't ask for a fix in the body, and don't call any
-      comment optional: each one's consequence makes its own case.
+    - **Approve:** it can merge as it is. Don't ask for a fix here.
     - **Comment:** what approval is waiting on, such as an answer, a check that did not finish or a
       finding you are unsure about, asked with curiosity rather than as instructions.
     - **Request Changes:** what has to change before it merges.
@@ -181,14 +183,13 @@ On any answer to Step 5's posting question other than "skip":
     is posted only when it fits the PR and is worth the author's time, and whether the gap was
     already there is not the author's concern.
 
-    **Mark what decides the verdict.** A finding that holds the merge opens its bullet and its
-    inline comment with `(blocking)`. A contested or `depends` finding opens both with `(blocking
-    question)`. An Approve carries no marks. When the user requests changes and nothing holds the
-    merge, ask which finding should. When a cause holds the merge, the mark goes on the findings it
-    covers. A marked finding shares a bullet only with others that carry the same mark. Nothing else
-    is marked, and no comment is called minor or optional. No comment gives the author a reason to
-    ignore its own point. A finding you would talk them out of isn't posted, and stays in the
-    report.
+    **Mark what decides the verdict.** Each finding's bullet and inline comment open with the mark
+    What each finding does gives it. An Approve carries no marks. When the user requests changes and
+    nothing holds the merge, ask which finding should. A marked finding shares a bullet only with
+    others that carry the same mark. Nothing else is marked, and no comment is called minor or
+    optional: each one's consequence makes its own case. A finding you would talk the author out of
+    isn't posted. Name each finding you leave out, for that or any other reason, when you show the
+    user the drafts.
   - **Why it's safe to merge:** when the review approves a dependency update, one bold `**Why it's
     safe to merge:**` line, then the fix-commit sentence below when there is one, then one bullet
     per check that ran, with its result at the head the review is pinned to. These are Step 1a's
@@ -223,11 +224,10 @@ On any answer to Step 5's posting question other than "skip":
   asking them to rework the approach, and it spends their time on code that is going away.
   Line-level notes belong to the next version. The user still sees every finding in the Step 4
   report.
-- Otherwise, collect every finding whose line is in the PR's diff as an inline comment, except on a
-  bot's PR, where it goes in the body. A finding with a design cause says what its call asks, as
-  What each design call does says. GitHub accepts inline comments only on lines the diff shows. The
-  reviewer files no ticket for a gap the author can fix, except the winning option of a `better
-  option exists` verdict and a redesign left as a follow-up, as the ticket offer below says.
+- Otherwise, collect every finding you are posting whose line is in the PR's diff as an inline
+  comment, except on a bot's PR, where it goes in the body. A finding with a design cause says what
+  its call asks, as What each design call does says. GitHub accepts inline comments only on lines
+  the diff shows.
 - Pin the review to the saved head: the one from Step 1, or the head a fix push or a head move has
   since made the saved state. The comments then stay on the code you reviewed, and the check above
   makes sure it is still the PR's head.
@@ -264,13 +264,13 @@ uv run ~/.claude/skills/review-code/scripts/post_review.py <pr-number> <review.j
   nothing. `--repo` is required, so the review cannot land on a same-numbered PR in whatever repo
   the shell is in.
 - **After posting, offer tickets for gaps the author cannot fix in this PR, for a better option the
-  author may not take up, and for a redesign the review leaves as a follow-up:** a gap is one that
-  needs another repository, another team's code, or a decision the author cannot make. Left to the
-  author, such a gap has no owner, and the review comment is buried once the PR merges. Anything
-  under Deferred counts as such a gap. The winning option of a `better option exists` verdict is
-  offered too, so the option stays open if the author does not take it up in this PR. A follow-up
-  ticket the question on which findings to fix already offered is not offered again. Name each
-  finding the offer covers, so the user can decline one at a time. For every ticket
+  author may not take up, for a redesign the review leaves as a follow-up, and for what Step 4's
+  Tickets for what stays unfixed says to offer then:** a gap is one that needs another repository,
+  another team's code, or a decision the author cannot make. Left to the author, such a gap has no
+  owner, and the review comment is buried once the PR merges. Anything under Deferred counts as such
+  a gap. The winning option of a `better option exists` verdict is offered too, so the option stays
+  open if the author does not take it up in this PR. Nothing this review already offered is offered
+  again. Name each finding the offer covers, so the user can decline one at a time. For every ticket
   offered here, search the tracker, draft and wait for approval as Step 4's "Redesign as a
   follow-up" says.
 
@@ -289,10 +289,10 @@ conversation: plain, direct, and in full sentences. Speak to the author as "you"
 their name and handle. The body and the comments are obviously replies to the PR's author, so a name
 reads as formal. Use a handle only when a notification or telling people apart is wanted, such as
 for another reviewer. No part of the body or a comment has a fixed opener or a stock clause, except
-the bold labels this file names (`**What the comments address:**`, `**What the findings address:**`
-and `**Why it's safe to merge:**`), which help a skimming reader find a part and are not sentences.
-A phrase that appears in every review reads as a template, so each part is said in words that fit
-this review.
+the marks that say what decides the verdict and the bold labels this file names (`**What the
+comments address:**`, `**What the findings address:**` and `**Why it's safe to merge:**`), which
+help a skimming reader and are not sentences. A phrase that appears in every review reads as a
+template, so each part is said in words that fit this review.
 
 **Credit what's good.** Naming a choice the author got right is part of the review, not padding: it
 tells them what to keep doing, and it shows the findings come from someone who read the work
@@ -349,11 +349,11 @@ How direct to be depends on what's at stake:
 - Small, and you don't feel strongly? Skip the question, just mention what you saw.
 
 **Vary the phrasing across a batch.** The phrasings above ("Can you...", "Want to...", "Did you
-consider...", "Was... intentional?") illustrate the register for each situation, not a set of
-stock openers to cycle through. A real person doesn't open four comments in the same review with
-the same three words; reaching for the same opener each time is one of the more obvious tells that
-a comment was generated rather than typed. Before posting a batch, scan the first few words of
-every comment: if two or more start the same way (especially "Want to..."), rewrite until each one
+consider...", "Was... intentional?") illustrate the register for each situation, not a set of stock
+openers to cycle through. A real person doesn't open four comments in the same review with the same
+three words; reaching for the same opener each time is one of the more obvious tells that a comment
+was generated rather than typed. Before posting a batch, scan the first few words of every comment,
+after any mark: if two or more start the same way (especially "Want to..."), rewrite until each one
 reads distinctly. A few alternatives per category, just to show the range:
 
 - Sure it breaks, direct fix: "Can you add...", "Mind adding...", "This needs a...", or skip the

@@ -6,8 +6,8 @@ edits disappear, conflict in a way whose likely resolution drops it, or stop wor
 other PR changed what it relies on? And where the two add or delete files in the same folder, does
 the merged tree still pass the tests and checks that cover that folder?
 
-**Answer PR by PR first, then report every issue you would act on, most severe first, one or two
-lines each. List anything you considered and rejected in one line each.**
+**Answer PR by PR first, then report every issue, most severe first, one or two lines each. List
+anything you considered and rejected in one line each.**
 
 Instructions:
 1. Run the diff command from Context, and list this PR's edits, hunk by hunk, in the files each

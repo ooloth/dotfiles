@@ -182,12 +182,9 @@ files every round, supplying:
   branch and other PRs move between rounds even when this scope does not. Outside PR scope, both
   lines say "not applicable: not a PR review".
 
-Wait for `review-code` to return its findings in its Step 4 format: a summary of what the change
-does, its approach scored against the other options, then a verdict and a findings table whose
-severities are
-`blocking`, `depends`, `moderate` and `minor`, as Severity in
-`~/.agents/skills/review-code/shared-rules.md` defines them. A finding that asks a question, about
-an open design choice or a claim it could not run, starts with **Question:**.
+Skip Step 3.7. It settles only the verdict, and this loop sorts findings by their fix.
+
+Wait for `review-code` to return its findings in its Step 4 format.
 
 ### Step B — Classify Findings
 
@@ -211,9 +208,7 @@ an open design choice or a claim it could not run, starts with **Question:**.
 
 **Escalate everything `review-code` lists under Your call,** and never auto-fix it, with the options
 (a) drop or weaken it as the line says and (b) act on it as its agent reported it. `review-code`
-asks the user about these itself only when no other skill acts on its report. A finding listed there
-only because its severity is contested is sorted by its fix, like any other, and the report notes
-the contest.
+asks the user about these itself only when no other skill acts on its report.
 
 Filter out any finding already escalated or noted in a prior round. A finding that matches one
 auto-fixed in a prior round goes to Step C. Then partition the remaining findings.
@@ -265,8 +260,7 @@ Note: severity and escalation status are independent. A `blocking` finding with 
 correct fix is **auto-fix**. A `minor` finding with two reasonable approaches is **escalate**.
 
 Note also: provenance outranks severity. A `blocking` pre-existing defect is still pre-existing — it
-goes in its one-line section, not into the loop. Severity decides how the user should feel about
-it, not whose change owns it.
+goes in its one-line section, not into the loop.
 
 **Escalation discipline** — before writing an escalation:
 

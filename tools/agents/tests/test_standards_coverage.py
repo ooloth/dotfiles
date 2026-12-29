@@ -272,7 +272,7 @@ class ReviewCodeFilesReadWhenNeeded(unittest.TestCase):
 
     def test_every_step_the_moved_files_cite_is_in_skill_md(self) -> None:
         headings = set(re.findall(r"^#+ (Step \d\w?(?:\.\d)?):", self.skill(), re.M))
-        for name in ("dependency-updates.md", "posting.md"):
+        for name in ("dependency-updates.md", "posting.md", "../review-converge/SKILL.md"):
             cited = set(
                 re.findall(
                     r"\bStep \d\w?(?:\.\d)?\b", on_one_line((REVIEW_CODE / name).read_text())
@@ -295,7 +295,12 @@ class ReviewCodeFilesReadWhenNeeded(unittest.TestCase):
         self.assertEqual(
             misworded, set(), "posting.md cites a rule by a name SKILL.md does not use"
         )
-        for lead in sorted(cited | {"Redesign as a follow-up"}):
+        cited |= {
+            "Redesign as a follow-up",
+            "Tickets for what stays unfixed",
+            "What each finding does",
+        }
+        for lead in sorted(cited):
             with self.subTest(lead=lead):
                 self.assertTrue(lead in posting, f"posting.md no longer cites {lead!r}")
                 self.assertTrue(

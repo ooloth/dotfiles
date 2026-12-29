@@ -2,8 +2,8 @@
 
 The numbered steps below are this file's own. Every Step with a capital letter, and every report
 section named here, is `SKILL.md`'s. A subagent sent here does steps 1 to 3 and reports its
-findings, then every check that failed, was skipped or is pending, and whether the tests ran on the
-new version, because those decide the verdict.
+findings, then each flag with what settled it or "unsettled", every check that failed, was skipped
+or is pending, and whether the tests ran on the new version, because those decide the verdict.
 
 **Nothing installs a release until its checks have passed.** That covers the releases a change
 adopts and any a fix would adopt. The script in step 1 reads a PR's pushed head, so with no PR, or
@@ -45,17 +45,27 @@ runtime ones, because install scripts run wherever the package is installed.
    dependencies, install-time code, and publish age.
 
 3. **Judge what a lookup cannot:**
-   - **Every flag.** For a flagged release, read what changed in the published package, which is
-     not the same as its repository. For npm, `npm diff --diff=<name>@<old> --diff=<name>@<new>`.
-     For PyPI, download both releases' sdists from the URLs in the lockfile into a `mktemp -d`
-     directory, unpack them, and diff the two trees. Look for code that runs on install or
-     import and reaches the network, the environment, credentials or files outside the package.
-     Facts the script reports without a flag are not findings. Provenance absent on both releases,
-     for one, is common and changes nothing; only a release that drops provenance its predecessor
-     had is flagged. An `install` flag is about the lockfile, not a release. A rejection means
-     CI's `npm ci` will fail, which rules out Approve. A flag saying CI's npm could not be
-     determined, or that the repo uses workspaces, means running `npm ci --dry-run` with CI's npm
-     by hand before an Approve.
+   - **Every flag.** For a flagged release, read what changed in the published package, which is not
+     the same as its repository. For npm, `npm diff --diff=<name>@<old> --diff=<name>@<new>`. For
+     PyPI, download both releases' sdists from the URLs in the lockfile into a `mktemp -d`
+     directory, unpack them, and diff the two trees. Look for code that runs on install or import
+     and reaches the network, the environment, credentials or files outside the package. Facts the
+     script reports without a flag are not findings. Provenance absent on both releases, for one, is
+     common and changes nothing; only a release that drops provenance its predecessor had is
+     flagged. An `install` flag is about the lockfile, not a release. A rejection means CI's `npm
+     ci` will fail, which rules out Approve. A flag saying CI's npm could not be determined, or that
+     the repo uses workspaces, means running `npm ci --dry-run` with CI's npm by hand before an
+     Approve.
+   - **What settles a flag.** Every flag rules out Approve until it is settled, and nothing the
+     release's publisher could have written, such as its release notes, settles one:
+     - A hash that is missing or doesn't match, and a release the registry has no record of or has
+       withdrawn, are settled only by a lockfile that names a release without the fault.
+     - A flag about whether the release fits this repo, such as `engines`, `python`, `parents`,
+       `tree`, `install` or `advisories`, is settled by its effect here.
+     - `unchecked` is settled by step 2's checks by hand.
+     - Any other, such as a changed publisher or a new install script, is settled by reading
+       everything the release changed and finding nothing harmful. For a package new to the tree,
+       read what it runs on install and on import.
    - **A new direct dependency.** Judge it against the Must in
      `~/.agents/standards/dependencies.md`: what it covers, whether the standard library or an
      existing dependency already covers it, and the transitive tree it brings in, which the
@@ -74,7 +84,7 @@ runtime ones, because install scripts run wherever the package is installed.
      with it. Installing a release, or importing it in a test, runs its code here with the user's
      credentials, which is the attack this step exists to catch. When you cannot tell from the
      checks whether the tests ran against the new version, name that gap in the "Looks Good" list,
-     and the verdict is Comment at most. The user can run the tests where they choose.
+     and the verdict is never Approve. The user can run the tests where they choose.
 
 4. **Report in Step 4's format.** A flag that survives step 3 is a finding, graded by
    Severity in `~/.agents/skills/review-code/shared-rules.md`. Anchor it on the
