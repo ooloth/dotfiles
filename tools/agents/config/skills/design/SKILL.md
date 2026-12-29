@@ -430,10 +430,16 @@ sees how the change fits together to solve the problem:
    **Changes considered**, and there is no Progression.
    - **Progressions considered:** the two or three from Phase 2 as an options table: `Option`, then
      one column per property they were scored on, then `Leaves behind`. The chosen one is the first
-     row, in bold, starting with 🏆 and ending in "(chosen)". Every cell is ✅ or ❌. A
-     `Leaves behind` cell is ✅ when the option adds nothing a maintainer keeps in mind that a
-     property does not need, and otherwise ❌ followed by what it adds.
-   - **Decided by …:** why the chosen progression beat each of the others.
+     row, in bold, starting with 🏆 and ending in "(chosen)". Every cell is ✅ or ❌. A `Leaves behind`
+     cell says what the option adds for a maintainer to keep, with its rough size in lines of code
+     and tests, such as "✅ a script and its tests, about 300 lines" or "✅ nothing". It is ✅ when a
+     property needs everything the option adds, however large that is, and otherwise ❌.
+   - **Decided by …:** why the chosen progression beat each of the others. End with a line that
+     starts `**Worth it:**`. Against each other option that works, it says what the chosen one
+     prevents or gives that the other would not, how often that has really come up, how anyone would
+     notice it, and what the chosen one costs or saves to keep. Choose by that, whatever the size:
+     the largest option, the smallest and no change are each right when what they prevent and cost
+     says so. Where an option sits in size among the others is never a reason.
    - **Progression:** the chosen type story as a code block, with a domain-named type at each stage,
      and every field shown as Phase 3 asks, and the transformation between them. Then a list of what
      each step rules out, each ending with the properties it delivers, such as `(P1, P4)`, and what
