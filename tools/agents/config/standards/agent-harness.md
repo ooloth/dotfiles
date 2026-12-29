@@ -145,6 +145,23 @@ every route the session has to it, such as each credential that could make the w
 session runs only when the probe's own transcript shows each one attempted and refused. A probe
 that skipped an action or a route shows nothing about it, so it stops the session too.
 
+**Work a hook starts that has to finish after the session does runs as a process of its own.**
+A harness can end a hook that is still running when its session exits, even one it was told to run
+in the background, as Claude Code does when a headless run ends. The work then stops partway, with
+nothing to say so, and only in sessions that exit quickly, so a test in a long session passes. A
+hook that starts a detached process and returns at once leaves the work to finish and the session
+free to go on. The change records the work finishing after a session that exited straight after the
+hook ran.
+
+**A hook that does side work fails with a status that blocks nothing.**
+A hook's exit status can be an instruction to the harness. In Claude Code, status 2 from a hook that
+runs at the end of a turn keeps the agent working. The program that runs the hook can use the same
+status for its own errors, as `uv` does when it finds no matching Python, so a broken install would
+hold every turn open. So the hook's command turns every failure into a status that blocks nothing
+and still reports a failure, such as 1 in Claude Code, because a status of 0 would hide it. A hook
+whose job is to block, such as one that refuses a command, is the opposite case, and its failure
+blocks.
+
 **A file a later session resumes from holds what that session would otherwise get wrong or redo,
 and nothing else.**
 A session that resumes from a file trusts what it finds there and skips what it does not, so each
