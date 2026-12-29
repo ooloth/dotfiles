@@ -388,6 +388,8 @@ ticket notifies the people watching it. Put its list in the final message as one
   A bare "yes" to a fix posts it as shown.
 - **Each ask** as a question with its lettered options and its recommendation.
 
+Below the numbered list, show each dismissed finding on one line with its reason.
+
 When its list opens with `Backlog scan incomplete:`, show that line first, before the fixes.
 
 None of them blocks anything: the change has shipped, and the backlog can wait for the user's

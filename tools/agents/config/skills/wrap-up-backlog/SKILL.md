@@ -74,6 +74,6 @@ never the reason.
 ## Return
 
 One list: the fixes with their exact text, the asks with their lettered options, and the dismissed
-findings, one line for each with its reason. When the backlog could not be read, the list opens with
-`Backlog scan incomplete: <what the fetch printed>`, so the caller shows that line where the backlog
-findings go.
+findings, one line for each with its reason, which the caller shows to the user. When the backlog
+could not be read, the list opens with `Backlog scan incomplete: <what the fetch printed>`, so the
+caller shows that line where the backlog findings go.

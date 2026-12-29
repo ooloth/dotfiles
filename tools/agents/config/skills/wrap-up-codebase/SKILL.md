@@ -106,8 +106,8 @@ Your own list and the fresh subagent both look for:
   environment, is not one
 - Decision records, question files or standards that the change made stale
 - A decision record the change adds or edits that has a problem when examined as **Examining a
-  record** in `~/.claude/skills/write-decision-record/SKILL.md` says. Every finding in a decision
-  record is an ask, as the sort below says
+  record** in `~/.claude/skills/write-decision-record/SKILL.md` says. A finding there that would
+  otherwise be a fix is an ask, as the sort below says
 - Learnings that exist only in the conversation and belong in a project doc
 - A false claim kept with a correction further down, instead of replaced. The fix states the true
   thing where the topic is first raised, then searches the repo for the same claim elsewhere.
@@ -125,10 +125,11 @@ Check every subagent finding against the files before keeping it.
 ## Sort each finding
 
 Number every finding as it arrives, from your own list and every subagent, each prose audit line
-included, and keep the numbered list in a file in a folder from `mktemp -d`, one line each. Each
-line ends with one outcome: `fix`, `ask`, `dismissed`, `out of scope`, or `merged into <n>` when
-another number covers the same thing. A sentence the prose audit keeps is not a finding and gets no
-number.
+that something else could carry included, and keep the numbered list in a file in a folder from
+`mktemp -d`, one line each. Each line ends with one outcome: `fix`, `ask`, `dismissed`,
+`out of scope`, or `merged into <n>` when another number covers the same thing. A sentence the prose
+audit keeps gets no number, but is counted. When one part of a finding is a fix and another an ask,
+each part gets its own number.
 
 **Fix:** there is one clearly correct answer. The test is whether applying it requires the user to
 make a choice; if not, it is a fix. Obvious corrections, consistency with the pattern used
@@ -137,21 +138,21 @@ edit: the file, the old text and the new text.
 
 **Ask:** the right answer depends on a decision only the user can make. Several valid approaches
 depend on requirements or preferences; the fix would change a public interface, a data shape or a
-contract; or it needs intent only the user has. Every finding in an agent instruction file is an
-ask, because editing one waits for the user's approval. An agent instruction file is any file the
-list under "These stop the loop" in the global `CLAUDE.md` names. Answer every analytical
-sub-question yourself, by reading or by a read-only query, so the ask is only the decision: never
-ask whether something is a bug. Each ask gives at least two lettered options with what each would
-do, and marks one recommended.
+contract; or it needs intent only the user has. A finding in an agent instruction file that would
+otherwise be a fix is an ask, because editing one waits for the user's approval. An agent
+instruction file is any file the list under "These stop the loop" in the global `CLAUDE.md` names.
+Answer every analytical sub-question yourself, by reading or by a read-only query, so the ask is
+only the decision: never ask whether something is a bug. Each ask gives at least two lettered
+options with what each would do, and marks one recommended.
 
 When a finding has a mechanical part and a decision, the mechanical part is a fix and only the
-decision is an ask, except in an agent instruction file, where the whole finding is an ask, its
+decision is an ask, except in an agent instruction file, where the whole finding is one ask, its
 mechanical part included.
 
 **Dismiss:** a finding that does not hold up against the files, with what shows that, or one whose
-fix would cost more than the harm it prevents, with both the cost and the harm named. That a finding
-is small is never the reason: a small fix is still a fix. A fix too large for this change is an ask
-that offers a ticket.
+fix would cost more than the harm it prevents, with both the cost and the harm named, in an agent
+instruction file too. That a finding is small is never the reason: a small fix is still a fix. A fix
+too large for this change is an ask that offers a ticket.
 
 ## Return
 
@@ -166,4 +167,6 @@ One list, in this order. Each entry opens with its number and names the numbers 
    count. The caller shows this section and the count to the user, who can overrule any of them.
 5. **Out-of-scope problems noticed,** listed briefly.
 6. **The count,** such as "83: 51 fixes, 6 asks, 9 dismissed, 14 merged, 3 out of scope", taken from
-   the file with a command. A line with no outcome is settled before returning.
+   the file with a command. Beside it, say how many findings each subagent returned and how many of
+   its lines are in the file, and how many sentences the prose audit kept. A line with no outcome is
+   settled before returning.
