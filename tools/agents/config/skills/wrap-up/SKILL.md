@@ -38,7 +38,8 @@ Send one message with:
 4. **The backlog findings:** the fixes, each with the ticket, the action and its exact wording,
    then the asks with their lettered options. When `wrap-up-backlog`'s list opens with
    `Backlog scan incomplete:`, show that line first.
-5. **Dismissed findings** from both passes, each with the reason.
+5. **Dismissed findings** from both passes, one line for each with its reason, as they were
+   returned, then `wrap-up-codebase`'s count.
 6. **Out-of-scope problems noticed,** listed briefly and not fixed.
 
 Then stop and wait.

@@ -38,18 +38,19 @@ The wait is set by the slowest subagent, so build the scope, launch both subagen
 and make your own list while they run. Launch each with the Agent tool's `model` set to `"opus"`,
 because what a subagent never reads cannot become a finding. Tell each to make its reads and
 searches several per turn, not to spawn subagents of its own, and to report one finding per line as
-`location | claim | why it misleads`, with nothing else.
+`location | claim | why it misleads`, beside what its own question and the prose audit ask for, and
+nothing else.
 
 **Your own list.** You know what a fresh reader cannot: what you renamed, what you started and did
 not finish, which name fitted the first plan but not what got built, and which gotcha you hit that
 nothing in the repo records. For each thing the change touched, search for every claim about it.
 
-**A fresh subagent.** Give it the in-scope file list and the checklist below, and nothing from this
-session. Tell it to read the files itself and to follow them into related files wherever that
-helps. Split a long list across several. Ask it: "You are about to start work in this part of the
-codebase. Starting from these files, what would you believe that is not true, what looks
-unfinished, and what is named or placed in a way that would send you in the wrong direction? Give a
-file and line for each."
+**A fresh subagent.** Give it the in-scope file list, the command that prints the change and the
+checklist below, and nothing from this session. Tell it to read the files itself and to follow them
+into related files wherever that helps. Split a long list across several. Ask it: "You are about to
+start work in this part of the codebase. Starting from these files, what would you believe that is
+not true, what looks unfinished, and what is named or placed in a way that would send you in the
+wrong direction? Give a file and line for each."
 
 **A cold reader.** Give it only the repo path, plus any extra question the caller passes. Ask it:
 "You are a new agent starting work on the repo at `<path>`, with no prior context. Read what you
@@ -123,9 +124,11 @@ Check every subagent finding against the files before keeping it.
 
 ## Sort each finding
 
-Number every finding as it arrives, from your own list and both subagents, each prose audit line
-included. Each number ends as a fix, an ask, a dismissal, or merged into another number that covers
-the same thing.
+Number every finding as it arrives, from your own list and every subagent, each prose audit line
+included, and keep the numbered list in a file in a folder from `mktemp -d`, one line each. Each
+line ends with one outcome: `fix`, `ask`, `dismissed`, `out of scope`, or `merged into <n>` when
+another number covers the same thing. A sentence the prose audit keeps is not a finding and gets no
+number.
 
 **Fix:** there is one clearly correct answer. The test is whether applying it requires the user to
 make a choice; if not, it is a fix. Obvious corrections, consistency with the pattern used
@@ -152,7 +155,7 @@ that offers a ticket.
 
 ## Return
 
-One list, in this order:
+One list, in this order. Each entry opens with its number and names the numbers merged into it:
 
 1. **The cold read:** the files it read in order, and its answer to any extra question the caller
    passed.
@@ -160,7 +163,7 @@ One list, in this order:
    actively mislead: a confident wrong signal before a gap, because a gap announces itself.
 3. **Asks,** each with its location, what misleads, and its lettered options with one recommended.
 4. **Dismissed,** one line for each, with its own reason. Never sum up several as a group or a
-   count.
+   count. The caller shows this section and the count to the user, who can overrule any of them.
 5. **Out-of-scope problems noticed,** listed briefly.
-6. **The count,** such as "83: 51 fixes, 6 asks, 9 dismissed, 14 merged, 3 out of scope". When it
-   does not add up, find the missing numbers before returning.
+6. **The count,** such as "83: 51 fixes, 6 asks, 9 dismissed, 14 merged, 3 out of scope", taken from
+   the file with a command. A line with no outcome is settled before returning.
