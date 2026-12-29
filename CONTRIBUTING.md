@@ -115,14 +115,12 @@ Then run what you changed. Tests passing is not evidence that it works:
   step is skipped with a note and the rest of the update runs.
 - **The Claude Code status line:** from the checkout you changed, pipe it a payload Claude Code
   sent. The command moves the payload's reset times after now, because the line leaves out a window
-  whose reset has passed, and puts its log in the folder that is saved, because the line warns about
-  one elsewhere. It uses a scratch home, because a run can start a save of session logs with this
-  checkout's script:
+  whose reset has passed. It uses a scratch home, because a run can start a save of session logs
+  with this checkout's script:
 
   ```bash
   h="$(mktemp -d)"
-  jq --arg d "$PWD" --arg h "$h" '.workspace.current_dir = $d
-    | .transcript_path = $h + "/.claude/projects/example/1.jsonl"
+  jq --arg d "$PWD" '.workspace.current_dir = $d
     | .rate_limits.five_hour.resets_at = (now + 3 * 3600)
     | .rate_limits.seven_day.resets_at = (now + 4 * 86400)' \
     tools/claude/tests/fixtures/statusline-payload.json \
@@ -146,8 +144,10 @@ Then run what you changed. Tests passing is not evidence that it works:
   h="$(mktemp -d)" && mkdir -p "$h/.claude/projects/example"
   echo '{}' > "$h/.claude/projects/example/1.jsonl"
   env UV_PYTHON_INSTALL_DIR="$(uv python dir)" UV_CACHE_DIR="$(uv cache dir)" HOME="$h" \
-    tools/claude/session_logs.py --save
+    tools/claude/session_logs.py
   ```
+
+  It prints `Session logs saved.`, and the copy is under `$h/.local/share/claude-sessions/`.
 - **A shell function or alias:** open a new shell and call it. An agent's shell does not set up the
   aliases, so there a name such as `cc` finds a program on `PATH` instead. Start a clean
   interactive zsh, keeping the variables Claude Code needs to find its login:

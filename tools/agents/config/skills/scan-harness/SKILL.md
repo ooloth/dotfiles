@@ -16,7 +16,7 @@ Use up to 25 subagents to explore the following data sources:
    ~/Repos/ooloth/dotfiles/tools/claude/config/)
 3. Study the project-level Claude Code configuration in `./.claude/`
 4. Study the user's recent Claude Code sessions in `~/.local/share/claude-sessions/`. First run
-   `~/Repos/ooloth/dotfiles/tools/claude/session_logs.py --save`, which brings it up to date and
+   `~/Repos/ooloth/dotfiles/tools/claude/session_logs.py`, which brings it up to date and
    exits with anything but 0 when it can't. The folder holds a copy of each session, live or
    deleted, since saving began on this Mac, so choose sessions by date. When the dates asked about
    have few sessions or none, say that logs may be missing, not that nothing happened. A session

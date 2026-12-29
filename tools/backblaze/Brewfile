@@ -1,7 +1,7 @@
 require_relative "../macos/computer"
 
-# After installing it, exclude ~/.claude/projects and ~/.local/share/claude-sessions in its settings,
-# because session logs stay on the Mac that made them (tools/claude/README.md)
+# Exclude ~/.claude/projects, ~/.local/share/claude-sessions and ~/.local/state/factory/runs in its
+# settings, because session logs stay on the Mac that made them
 if mini?
   cask "backblaze"
 end

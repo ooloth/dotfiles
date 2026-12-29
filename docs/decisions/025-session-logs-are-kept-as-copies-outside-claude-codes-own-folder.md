@@ -19,7 +19,6 @@ date: 2026-12-29
 ## Decision
 
 Each log is copied, on the Mac that made it, to a folder Claude Code neither reads nor deletes from.
-A second copy is what survives whatever happens to the first.
 
 This closes nothing that is costly to reopen: the copies can be deleted and the retention period
 raised at any time.
@@ -28,12 +27,12 @@ raised at any time.
 
 - **Raising Claude Code's own retention period.** Its strongest case: it is one setting, copies
   nothing and is what the vendor offers. Rejected because Claude Code would still hold the only
-  copy, so one start without its settings deletes all of it. Reverses if Claude Code deletes nothing
-  when it cannot read its settings.
+  copy, so one start with that file missing deletes all of it. Reverses if Claude Code deletes
+  nothing when its settings file is missing.
 - **Hard links in place of copies.** Its strongest case: they take no space while Claude Code keeps
-  its own. Rejected because a hard link is the same file, so a log Claude Code empties is emptied in
-  both places. Reverses if Claude Code only ever deletes logs and never changes what is already in
-  one.
+  its own. Rejected because a hard link is the same file, so a log Claude Code empties and then
+  deletes is lost, where a copy keeps what was last saved. Reverses if Claude Code only ever deletes
+  logs and never changes what is already in one.
 
 ## Risk
 
