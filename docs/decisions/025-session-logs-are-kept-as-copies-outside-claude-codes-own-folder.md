@@ -27,18 +27,18 @@ raised at any time.
 
 - **Raising Claude Code's own retention period.** Its strongest case: it is one setting, copies
   nothing and is what the vendor offers. Rejected because Claude Code would still hold the only
-  copy, so one start with that file missing deletes all of it. Reverses if Claude Code deletes
-  nothing when its settings file is missing.
+  copy, so one start while its settings file is missing deletes all of it. Reverses if Claude Code
+  deletes nothing when its settings file is missing.
 - **Hard links in place of copies.** Its strongest case: they take no space while Claude Code keeps
   its own. Rejected because a hard link is the same file, so a log Claude Code empties and then
-  deletes is lost, where a copy keeps what was last saved. Reverses if Claude Code only ever deletes
-  logs and never changes what is already in one.
+  deletes is lost, where a copy keeps what was last saved, if no save ran in between. Reverses if
+  Claude Code only ever deletes logs and never changes what is already in one.
 
 ## Risk
 
-The copies are on the same disk as the originals, so a lost disk takes both. They take about as much
-space again as Claude Code's own logs once those are deleted, about 3.9 GB for 30 days on one Mac
-(measured 2026-12-29).
+The copies are on the same disk as the originals, so a lost disk takes both. They take as much space
+again as the logs Claude Code still has, about 4 GB on one Mac, and grow by about 3.9 GB every 30
+days (file sizes summed 2026-12-29).
 
 ## Revisit when
 
