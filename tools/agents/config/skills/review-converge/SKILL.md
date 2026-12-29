@@ -182,11 +182,9 @@ files every round, supplying:
   branch and other PRs move between rounds even when this scope does not. Outside PR scope, both
   lines say "not applicable: not a PR review".
 
-Wait for `review-code` to return its findings in its Step 4 format: a summary of what the change
-does, its approach scored against the other options, then a verdict and a findings table whose
-severities are
-`must`, `should`, `consider` and `?` (an open design question, or a question about a claim it
-could not run).
+Skip Step 3.7. It settles only the verdict, and this loop sorts findings by their fix.
+
+Wait for `review-code` to return its findings in its Step 4 format.
 
 ### Step B — Classify Findings
 
@@ -209,8 +207,9 @@ could not run).
 - **`better option exists`:** record it on the report's `Approach:` line, not escalated.
 
 **Escalate everything `review-code` lists under Your call,** and never auto-fix it, with the options
-(a) drop or weaken it as the line says and (b) act on it as its agent reported it. `review-code`
-asks the user about these itself only when no other skill acts on its report.
+(a) drop or weaken it as the line says and (b) act on it as its agent reported it. Escalate a design
+cause's own row too, with its call as the recommended option, unless it is pre-existing, when it
+goes in that section. The findings it covers are sorted as usual.
 
 Filter out any finding already escalated or noted in a prior round. A finding that matches one
 auto-fixed in a prior round goes to Step C. Then partition the remaining findings.
@@ -258,12 +257,9 @@ The test is: _does applying this require the author to make a choice?_ If no, au
   with the wording drafted, or to change the code back to the design. A departure one of this run's
   own fixes made is asked about the same way
 
-Note: severity and escalation status are independent. A `must` finding with an obvious correct
-fix is **auto-fix**. A `consider` finding with two reasonable approaches is **escalate**.
+Note: severity and escalation status are independent. A `blocking` finding with an obvious
+correct fix is **auto-fix**. A `minor` finding with two reasonable approaches is **escalate**.
 
-Note also: provenance outranks severity. A `must` pre-existing defect is still pre-existing — it
-goes in its one-line section, not into the loop. Severity decides how the user should feel about
-it, not whose change owns it.
 
 **Escalation discipline** — before writing an escalation:
 
@@ -274,7 +270,7 @@ it, not whose change owns it.
   outside the repo. A read-only query changes nothing, and its output is cited; a GET that writes
   anything on read, such as a migration, a counter or a cache, is not one. Running code stays local.
   These need no approval. Never escalate "is this a bug?", "is this intentional?", or "does X occur
-  in production?" — answer those yourself and state your conclusion. The one exception is a `?` row
+  in production?" — answer those yourself and state your conclusion. The one exception is a question
   `review-code` returns for a claim it could not run, or for an assumption its Approach verdict is
   conditional on, that no read-only query settles: escalate it with what was checked, and options
   that include asking the author. Otherwise only the _decision_ goes to the author.
@@ -470,8 +466,8 @@ Already true on [base ref] before this change. Nothing here was fixed and nothin
 change. One line each, no options, no discussion. Say the word if you want any of them picked up,
 here or as a separate piece of work.
 
-- `file:line` — [what's wrong, one sentence] — [how it was confirmed pre-existing]
-- `file:line` — [what's wrong] — surfaced by this change: [how]
+- `file:line` — [severity] — [what's wrong, one sentence] — [how it was confirmed pre-existing]
+- `file:line` — [severity] — [what's wrong] — surfaced by this change: [how]
 
 [If more than 8 were found: "N more not listed."]
 
@@ -539,7 +535,7 @@ Reply by number, e.g. "1b, 2 yes". I'll apply your decisions and do one final pa
    - (a) [option] (recommended)
    - (b) [option]
    - (c) [option if applicable]
-2. Should I fix the pre-existing issues listed above? [only when that section has entries]
+2. Should I (a) fix the pre-existing issues listed above, or (b) draft tickets for those above `minor` (recommended)? [only when that section has entries]
 3. Should I write the coverage-gap tests listed above? [only when that section has entries]
 4. Should I add the documentation listed under Documentation gaps? [only when that section has
    entries]

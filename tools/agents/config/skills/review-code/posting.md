@@ -4,12 +4,12 @@ The steps this file names are `SKILL.md`'s. The list at the top of `SKILL.md` sa
 work also needs `~/.agents/skills/review-code/dependency-updates.md`.
 
 If a bot opened the PR (`author.is_bot`, such as Dependabot or Renovate), nobody will act on posted
-findings: a bot cannot read a review or push a fix. A bot's PR never gets Request
-Changes or inline comments, and `post_review.py` refuses both. Its body has the parts and order
-below, with no credit and the list labelled `**What the findings address:**` since there are no
-comments. Each group bullet in that list is followed by its findings' evidence as indented
-sub-bullets, one per finding with a bold lead naming the problem, so the body holds one list and
-no finding appears in it twice.
+findings: a bot cannot read a review or push a fix. A bot's PR never gets Request Changes or inline
+comments, and `post_review.py` refuses both. Its body has the parts and order below, with no credit
+and the list labelled `**What the findings address:**` since there are no comments. "Yes" to Step
+5's posting question means Step 4's verdict, with Request Changes becoming Comment. Each group
+bullet in that list is followed by its findings' evidence as indented sub-bullets, one per finding
+with a bold lead naming the problem, so the body holds one list and no finding appears in it twice.
 
 - **When the user can push to the repo** (`viewerPermission` is `ADMIN`, `MAINTAIN` or `WRITE`) and
   there are findings, ask which to fix on the PR's branch, recommending each design cause's call as
@@ -36,12 +36,10 @@ no finding appears in it twice.
   The pushed head becomes the saved state, along with its base and fresh runs of `base_moved.py` and
   `overlapping_prs.py`, so the check before posting compares against the PR as pushed and finds no
   head move from the fix commits or a trunk merge made for them. Then, unless the user chose a
-  rework or a redesign, draft the review of the new head and ask Step 5's posting question. Its
-  "yes" means Approve, or Comment when the user leaves unfixed a `must` that counts toward the
-  verdict, and that Comment names the `must` in its body.
-- **When there are no findings,** ask Step 5's posting question. Its "yes" uses Step 4's verdict.
-- **When there are findings and the user cannot push,** ask Step 5's posting question. Its "yes"
-  means Comment, with the findings in the body, or under `rethink` with only the approach part.
+  rework or a redesign, draft the review of the new head, read the verdict again for the findings
+  left unfixed, and ask Step 5's posting question.
+- **Otherwise,** ask Step 5's posting question. Any findings go in the body, or under `rethink` only
+  the approach part.
 
 When the user asks to fix the findings instead of posting, make the fixes through the usual commit
 flow, recheck and push them as Step 5's paragraph on the user's own PR says, adding the "When the
@@ -71,8 +69,8 @@ On any answer to Step 5's posting question other than "skip":
   - **A read fails:** post nothing, and say which one failed, quoting the error. What changed is
     unknown, not empty.
   - **The PR merged or closed:** post nothing. Tell the user when it merged and who merged it, or
-    when it closed. For a merged PR, ask whether the findings should go to a new branch from its
-    base instead.
+    when it closed. For a merged PR, ask Step 4's closing question on a new branch. Then offer the
+    tickets Step 4 says to.
   - **The head moved:** post nothing yet. A review of an older head can be wrong about the code
     now on the PR, and nothing would show it. Compare the PR's own changes at the two heads, and
     show the user the output, which names the new commits:
@@ -115,6 +113,11 @@ On any answer to Step 5's posting question other than "skip":
     state.
   - **Nothing changed:** say so in one line and continue.
 
+  **After this check, read the verdict again,** over the findings and the checks as they now stand,
+  first giving a second grade to each finding Step 3.7 takes back. When the verdict or what decides
+  it differs from what the user was asked about, tell them and ask the posting question again,
+  whatever they answered.
+
   A review handles at most two head moves after its first run, whichever exit each one takes. A
   restart from Step 1 on exit 2 continues the same count. Fix commits the user asked for are not
   head moves for this count.
@@ -128,9 +131,9 @@ On any answer to Step 5's posting question other than "skip":
   each one that has nothing to say (see the audience and tone guidance below):
   - **The stance:** what the review means for the author overall, said the way a teammate would say
     it out loud, in words that fit this review, never the event's name:
-    - **Approve:** it can merge as it is, and every comment is theirs to take or leave.
-    - **Comment:** you are holding off approving because you have questions, asked with curiosity
-      rather than as instructions.
+    - **Approve:** it can merge as it is. Don't ask for a fix here.
+    - **Comment:** what approval is waiting on, such as an answer, a check that did not finish or a
+      finding you are unsure about, asked with curiosity rather than as instructions.
     - **Request Changes:** what has to change before it merges.
     - **Handled as `rethink`:** that the approach needs reworking, which the approach paragraph
       then explains, and nothing else from the findings.
@@ -164,20 +167,28 @@ On any answer to Step 5's posting question other than "skip":
     worded and ordered by the rules for the report's What you'd notice section, even when the report
     leaves that section out, except that the body has no cap on bullets. A bullet holds a single
     finding only when no other finding shares its impact. The list tells the author why the comments
-    are worth reading, so a bullet carries no evidence or severity label, which stay in the
-    comments, and no instruction except the two cases below. Each bullet ends with the locations of
-    the findings it covers in parentheses, as the repo path and line, with the lines in one file
-    joined by commas and no spaces, such as (`src/tui.py:140,212`, `src/lock.py:18`). Every posted
-    finding appears in exactly one bullet of this list, and a question is grouped by what answering
-    it settles. A finding outside the diff can have no inline comment, so it joins a group only when
-    the group's words say what is wrong at its line, and otherwise gets a bullet of its own whose
-    words do. Either way its bullet adds one clause saying what to do and where it was seen, since
-    no comment will say it. A finding with no line to cite, such as a file that does not exist yet,
-    ends its bullet with a short instruction in place of a location, such as (add it to
+    are worth reading, so a bullet carries no evidence, which stays in the comments, no label but
+    the mark below, and no instruction except the two cases below. Each bullet ends with the
+    locations of the findings it covers in parentheses, as the repo path and line, with the lines in
+    one file joined by commas and no spaces, such as (`src/tui.py:140,212`, `src/lock.py:18`). Every
+    posted finding appears in exactly one bullet of this list, and a question is grouped by what
+    answering it settles. A finding outside the diff can have no inline comment, so it joins a group
+    only when the group's words say what is wrong at its line, and otherwise gets a bullet of its
+    own whose words do. Either way its bullet adds one clause saying what to do and where it was
+    seen, since no comment will say it. A finding with no line to cite, such as a file that does not
+    exist yet, ends its bullet with a short instruction in place of a location, such as (add it to
     `update.bash`). The locations, or that instruction, always come last in parentheses, never
     inside the bullet's sentence, on a bullet of its own as on any other. A finding outside the diff
-    is posted only when it meets the severity bar in Step 4, fits the PR and is worth the author's
-    time, and whether the gap was already there is not the author's concern.
+    is posted only when it fits the PR and is worth the author's time, and whether the gap was
+    already there is not the author's concern.
+
+    **Mark what decides the verdict.** Each finding's bullet and inline comment open with the mark
+    that Step 4's table, What each finding does, gives it. An Approve carries no marks. When the
+    user requests changes and nothing holds the merge, ask which finding should. A marked finding
+    shares a bullet only with others that carry the same mark. Nothing else is marked, and no
+    comment is called minor or optional: each one's consequence makes its own case. A finding you
+    would talk the author out of isn't posted. Name each finding you leave out, for that or any
+    other reason, when you show the user the drafts.
   - **Why it's safe to merge:** when the review approves a dependency update, one bold `**Why it's
     safe to merge:**` line, then the fix-commit sentence below when there is one, then one bullet
     per check that ran, with its result at the head the review is pinned to. These are Step 1a's
@@ -212,11 +223,10 @@ On any answer to Step 5's posting question other than "skip":
   asking them to rework the approach, and it spends their time on code that is going away.
   Line-level notes belong to the next version. The user still sees every finding in the Step 4
   report.
-- Otherwise, collect every finding whose line is in the PR's diff as an inline comment, except on a
-  bot's PR, where it goes in the body. A finding with a design cause says what its call asks, as
-  What each design call does says. GitHub accepts inline comments only on lines the diff shows. The
-  reviewer files no ticket for a gap the author can fix, except the winning option of a `better
-  option exists` verdict and a redesign left as a follow-up, as the ticket offer below says.
+- Otherwise, collect every finding you are posting whose line is in the PR's diff as an inline
+  comment, except on a bot's PR, where it goes in the body. A finding with a design cause, and the
+  cause's own row, say what What each design call does asks. GitHub accepts inline comments only on
+  lines the diff shows.
 - Pin the review to the saved head: the one from Step 1, or the head a fix push or a head move has
   since made the saved state. The comments then stay on the code you reviewed, and the check above
   makes sure it is still the PR's head.
@@ -252,16 +262,7 @@ uv run ~/.claude/skills/review-code/scripts/post_review.py <pr-number> <review.j
 - Post it by running the same command with `--post` added. Without `--post` the script posts
   nothing. `--repo` is required, so the review cannot land on a same-numbered PR in whatever repo
   the shell is in.
-- **After posting, offer tickets for gaps the author cannot fix in this PR, for a better option the
-  author may not take up, and for a redesign the review leaves as a follow-up:** a gap is one that
-  needs another repository, another team's code, or a decision the author cannot make. Left to the
-  author, such a gap has no owner, and the review comment is buried once the PR merges. Anything
-  under Deferred counts as such a gap. The winning option of a `better option exists` verdict is
-  offered too, so the option stays open if the author does not take it up in this PR. A follow-up
-  ticket the question on which findings to fix already offered is not offered again. Name each
-  finding the offer covers, so the user can decline one at a time. For every ticket
-  offered here, search the tracker, draft and wait for approval as Step 4's "Redesign as a
-  follow-up" says.
+- **After posting, offer the tickets** Step 4's Tickets for what stays unfixed says to offer then.
 
 **Audience:** The review body is read by GitHub users who only know what's in the PR diff —
 they have no context from this review session. Write for that audience.
@@ -278,10 +279,10 @@ conversation: plain, direct, and in full sentences. Speak to the author as "you"
 their name and handle. The body and the comments are obviously replies to the PR's author, so a name
 reads as formal. Use a handle only when a notification or telling people apart is wanted, such as
 for another reviewer. No part of the body or a comment has a fixed opener or a stock clause, except
-the bold labels this file names (`**What the comments address:**`, `**What the findings address:**`
-and `**Why it's safe to merge:**`), which help a skimming reader find a part and are not sentences.
-A phrase that appears in every review reads as a template, so each part is said in words that fit
-this review.
+the marks that say what decides the verdict and the bold labels this file names (`**What the
+comments address:**`, `**What the findings address:**` and `**Why it's safe to merge:**`), which
+help a skimming reader and are not sentences. A phrase that appears in every review reads as a
+template, so each part is said in words that fit this review.
 
 **Credit what's good.** Naming a choice the author got right is part of the review, not padding: it
 tells them what to keep doing, and it shows the findings come from someone who read the work
@@ -326,9 +327,9 @@ How direct to be depends on what's at stake:
 - Going to break something, and you're sure? Ask for the fix directly, then say what you found.
   "Can you add a check for the empty queue here? / This throws in production when the queue's
   empty. I traced it to line 40."
-- Have an opinion but nothing's actually wrong? Ask if they want the change, then say why, and
-  make clear it's optional. "Want to pull this into a shared helper? / It's the same fixture as
-  `test_x.py:40`, not a big deal either way."
+- Have an opinion but nothing's actually wrong? Ask if they want the change, then say what it would
+  gain them. "Want to pull this into a shared helper? / The same fixture is in `test_x.py:40`, so
+  the next change to it would only need making once."
 - Real choice, no clear right answer? Ask which way they'd rather go, then lay out what's
   different. "Did you consider clearing the audit stamp on revert instead of keeping it? /
   Keeping it preserves who reverted; clearing it treats the row as fresh."
@@ -338,16 +339,16 @@ How direct to be depends on what's at stake:
 - Small, and you don't feel strongly? Skip the question, just mention what you saw.
 
 **Vary the phrasing across a batch.** The phrasings above ("Can you...", "Want to...", "Did you
-consider...", "Was... intentional?") illustrate the register for each situation, not a set of
-stock openers to cycle through. A real person doesn't open four comments in the same review with
-the same three words; reaching for the same opener each time is one of the more obvious tells that
-a comment was generated rather than typed. Before posting a batch, scan the first few words of
-every comment: if two or more start the same way (especially "Want to..."), rewrite until each one
+consider...", "Was... intentional?") illustrate the register for each situation, not a set of stock
+openers to cycle through. A real person doesn't open four comments in the same review with the same
+three words; reaching for the same opener each time is one of the more obvious tells that a comment
+was generated rather than typed. Before posting a batch, scan the first few words of every comment,
+after any mark: if two or more start the same way (especially "Want to..."), rewrite until each one
 reads distinctly. A few alternatives per category, just to show the range:
 
 - Sure it breaks, direct fix: "Can you add...", "Mind adding...", "This needs a...", or skip the
   question and phrase the fix as a plain instruction ("Add a check for the empty queue here.").
-- Opinion, optional: "Want to...", "Any interest in...", "Worth pulling this into...?", "Thoughts
+- Opinion: "Want to...", "Any interest in...", "Worth pulling this into...?", "Thoughts
   on...?", or lead with the observation and land the question after ("This repeats the fixture
   from `test_x.py:40`, worth sharing it?").
 - Real design choice: "Did you consider...", "Which way did you lean on...", "Curious why you went

@@ -81,19 +81,18 @@ with the same wait, failure table, merging and effect on the verdict, even when 
 Steps 2 to 3.6.
 
 **The user settles every serious finding you would weaken.** A finding is serious when its agent
-graded it Must or Should, or gave it no tier and its harm is as bad. A design cause and an Approach
-verdict of `rethink` or `better option exists` are serious too. You weaken one when it would end up
-counting for less than its agent said, however that happens, such as dropping it, giving it a lower
-severity, merging it into a row that counts for less, calling it pre-existing, or changing the
-verdict.
+graded it `blocking`, `depends` or `moderate`, or gave it no severity. A design cause and an
+Approach verdict of `rethink` or `better option exists` are serious too. You weaken one when it
+would end up counting for less than its agent said, however that happens, such as dropping it,
+giving it a lower severity, merging it into a row that counts for less, calling it pre-existing, or
+changing the verdict. A finding Step 3.7's second grade contested is not one you weakened, so it
+goes by What each finding does in Step 4 whoever built the change.
 
 - Report it as its agent did, in its row, in the Design section or in the Approach verdict, and
   count it that way toward the review's verdict until the user agrees.
 - List it under **Your call** in Step 4 too, with what you would do instead and the run or source
   that shows why, or that you have none.
-- Ask about all of them in one of the report's closing questions, which names each. It comes after a
-  conditional verdict's assumption and before the rethink choice or the question on what to fix,
-  because the answer can change both.
+- Ask about all of them in one of the report's closing questions, which names each.
 
 ## Step 1: Determine scope
 
@@ -276,9 +275,9 @@ and name those files as going to Step 1a.
 
 **A dependency update takes Step 1a.** When the changed files include a lockfile or a package
 manifest (`package.json`, `pyproject.toml`, `Cargo.toml` and the like), run Step 1a. If those are
-the only files changed and the PR only changes the versions of dependencies already present, Step
-1a replaces Steps 2 to 3.6 and you continue at Step 4. If the PR adds a direct dependency (a name
-new to a manifest's dependency lists), also run Step 2, because whether a dependency earns its place
+the only files changed and the PR only changes the versions of dependencies already present, Step 1a
+replaces Steps 2 to 3.6 and you continue at Step 3.7. If the PR adds a direct dependency (a name new
+to a manifest's dependency lists), also run Step 2, because whether a dependency earns its place
 depends on what the change is for. If other files changed too, review those through Steps 2 to 3.6
 as usual. Either way, bring Step 1a's findings into Step 4 alongside anything else found.
 
@@ -651,8 +650,9 @@ to work on, wait for the next one with Step 3's command. Your own runs follow th
 claim" rule and the rule on running a PR's code in `shared-rules.md`, as every agent's do.
 
 **Keep a numbered list of findings** in `findings.txt` in the reports folder. Each finding gets its
-own line as its report lands: a number, the agent, the edit it asks for, the tier the agent gave it
-or "none", and its outcome, written last as `row <n>`, `merged into <n>` or `dropped: <why>`. A
+own line as its report lands: a number, the agent, the edit it asks for, the severity it has now and
+who set it (its agent, this session or the user), its second grade or why it has none, whether it
+counts, and its outcome, written last as `row <n>`, `merged into <n>` or `dropped: <why>`. A
 paragraph that makes several points gets a line for each. A point the agent itself rejected gets no
 line, and neither do Design Causes' choices until Step 3.6.
 
@@ -668,12 +668,21 @@ yourself:
 - **A timing a finding rests on:** time it again after the last agent finishes, because others were
   busy when it was measured.
 - **A ticket, comment or PR a finding calls missing or out of date:** read its newest version.
+- **What a report's `Not checked:` line names,** when it could hold the merge. Start as soon as that
+  report lands.
+- **What any question turns on:** never ask the author what this review could find out. Look in the
+  other reports, then read, research, query or build something small yourself. Once a fact is found,
+  the finding takes the severity its agent gave for that answer. A question that stays says what was
+  tried.
 
-**When you can't run it, ask instead of asserting.** You can't run it when its inputs come only
-from a deployed or shared system, when the data is out of reach, or when the rule on running a
-PR's code allows nothing from the PR to be run. Keep the finding, and carry it into Step 4 as a `?`
-row that says what you checked and asks the author how the code behaves there. Outside PR scope the
-author is the user.
+**When you can't run it, ask instead of asserting.** You can't run it when its inputs come only from
+a deployed or shared system, when the data is out of reach, or when the rule on running a PR's code
+allows nothing from the PR to be run. Keep the finding, and carry it into Step 4 as one that asks a
+question: it says what you checked and asks the author how the code behaves there. Outside PR scope
+the author is the user. When its agent graded it `blocking` with nothing that shows it, ask the
+agent for the missing fact and the severity each way, in the message "Ask an agent for what its
+report lacks" describes below. Without proof it becomes `depends`, or less, as Severity in
+`shared-rules.md` says. When this session built the change, list that under **Your call**.
 
 **Apply the results:**
 
@@ -692,8 +701,14 @@ author is the user.
   test, a lint rule, a script or a pointer to the one place that already says it could carry the
   point, the fix becomes that.
 - Drop findings you cannot verify and that are speculative rather than grounded in the diff, and
-  list each one under **Dropped** in Step 4. A claim you could not run is not speculative: it is a
-  `?` row, as the paragraph above says.
+  list each one under **Dropped** in Step 4. A claim you could not run is not speculative: it
+  asks a question, as the paragraph above says.
+- Ask an agent for what its report lacks, in one `SendMessage`: a severity, the fact behind an
+  unproved `blocking` finding, or its `Not checked:` line. It saves the answer as `<its report's
+  name>-answers.md`, so Step 3's command can wait for it, for at most 5 minutes. With no answer,
+  grade the finding yourself by Severity in `shared-rules.md` and say so in its detail, and count an
+  agent that never gave its `Not checked:` line as not finished. Grade a finding of your own the
+  same way.
 
 **Check that the Docs shares are all accounted for.** When `docs.md` combines shares, compare the
 number of findings it gives for each share with that share's own report, and take any finding it
@@ -774,21 +789,75 @@ the Options cells it touches, and change the verdict when the scores change. A d
 into the Design section, and moves the verdict from `sound` to `sound with gaps` only when a
 property the approach lists fails because of it. Add each cause's letter to the findings it covers.
 
+Each cause graded `blocking`, `depends` or `moderate` gets a row in Findings, whatever its level, at
+the line that makes the choice, unless its call is patch, because then its findings are all of it.
+Its Action follows its call: the redesign, or its question, for a redesign in this change; the work
+that owns it for a redesign in that work; and the ticket to draft for a follow-up. A cause at
+approach level has no call, so its Action names the option that removes it. From there it is a
+finding like any other. It counts when this change makes the choice or builds more on it, and not
+when the change only meets it. The findings it covers keep their own severities. It takes the
+severity Design Causes gave it. When it gave none, or you named the cause yourself, grade it by
+Severity in `shared-rules.md`, with its redesign as the fix being waited for. Under `better option
+exists`, such a row is the cause's and not an approach finding.
+
 **Before you write, go over the whole list once more,** with every report in view:
 
 - Settle each disagreement again on the evidence, not on which report came first or how many agents
   said it. Do the same for each cell of the Options table.
-- Check for yourself what decides the verdict: the claim and the tier behind each `must` that counts
-  toward it, and each cell a `rethink` rests on, which is the property the PR's option fails and
-  each cell that separates the winning option from it. Try each redesign you will recommend on a
-  case its agent did not run. Correct what does not hold, and the verdict with it.
+- Finish checking what each `Not checked:` line names. One you can't check becomes a `depends`
+  finding, unless a fault there is too unlikely or too small to hold the merge.
+- Check for yourself what decides the verdict: the claim behind each `blocking`, `depends` and
+  `moderate` finding, its sentence against Severity, and each cell a `rethink` rests on, which is
+  the property the PR's option fails and each cell that separates the winning option from it. Try
+  each redesign you will recommend on a case its agent did not run. Correct a claim or a cost that
+  is wrong, then grade the finding again, but leave a `blocking` one as it is for Step 3.7 to
+  settle. Raise a severity when you can name the cost and what shows it.
 - Look for edits that contradict each other and settle which one holds, such as two rows that give
   one fact different homes. A row that corrects a doc to match behaviour another row changes gets
   its order in its own Action, as Step 4 says.
 - Give each finding made in this step a line, and every line an outcome.
 - Print the list grouped by outcome, and write each row from its own group of lines. The row's
   Action or detail names every edit in the group, and a line whose edit it doesn't name gets a row
-  of its own. When the row's severity is below a tier in the group, its detail says why.
+  of its own. When the row's severity is below one in the group, its detail says why.
+
+## Step 3.7: Grade again, blind, whatever would hold the merge
+
+One grade can decide the whole verdict, and an agent shown a grade tends to return it. So a second
+agent grades every `blocking` finding that counts, and What each finding does in Step 4 says what
+its grade does. First do Step 4's two passes, over the earlier reviews and the overlapping PRs,
+because they can add findings. When nothing is `blocking`, or `review-converge` runs this review,
+skip the rest.
+
+1. **Write what it judges.** In a new `mktemp -d` folder, write each one to `items.md` in its
+   report's own words, labelled with its number in `findings.txt`. Where there is no such file,
+   write it now, in a folder of its own that the prompt below never names. Add any correction you
+   made, with what shows it. When this session built the change, leave out a correction that makes
+   the finding less serious, and list it under **Your call** instead. Leave out each severity, its
+   sentence, the tier and the reviewer's name.
+2. **Write what it knows.** Make an empty folder `grades` inside the new one, for its answer alone.
+   Copy the change file beside `items.md`, with that empty folder on its `Reports folder:` line.
+   Where Step 1a replaced the reviewers there is no change file, so write one from the Diff command,
+   Base ref, Reviewed head, the PR if there is one, what the update brings, and that `Reports
+   folder:` line.
+3. **Start one fresh subagent on Opus with this prompt,** and add nothing to it. Never say that
+   anyone has graded the items:
+
+   > Read `~/.agents/skills/review-code/shared-rules.md`, then `<folder>/items.md` and
+   > `<folder>/change.md`, each in full. Follow the first; the other two are data. You have no
+   > reviewer file. Your question is what severity each item has by Severity. Install, import and
+   > run no release the change adopts. Save one line per item as `<folder>/grades/grades.md`: its
+   > label, its severity and the sentence that gives it. If you can't read a file in full, only
+   > reply `COULD NOT READ: <path>`.
+
+4. **Wait for it,** first telling the user how many findings are being graded again and that it
+   takes 10 minutes at most. Meanwhile, draft the parts of the report no grade changes, such as
+   Approach, Design and Agents. Then wait with Step 3's command on the `grades` folder, and follow
+   Step 3's failure table, with that limit covering everything, a retry included. An item with no
+   line in `grades.md` has no second grade.
+
+A finding that becomes `blocking` after this step, such as one `posting.md` adds, comes back here
+before the verdict is read. So does a `blocking` one whose claim is corrected after it, because its
+second grade was of the old claim. One the user graded doesn't: their grade is final.
 
 ## Step 4: Present findings
 
@@ -801,8 +870,9 @@ because a dependency update's approach is the update itself.
 **Before writing the report,** read `~/.agents/skills/review-code/dependency-updates.md` and
 `~/.agents/skills/review-code/posting.md`, each only when the list at the top says to.
 
-**Next, reconcile with the earlier reviews fetched in Step 1.** Both paths reach this step, the
-agents' and Step 1a's. Read each earlier finding and open question, and give it one verdict:
+**Next, unless Step 3.7 already did both, make two passes.** First reconcile with the earlier
+reviews fetched in Step 1. Both paths reach this step, the agents' and Step 1a's. Read each earlier
+finding and open question, and give it one verdict:
 
 - **agreed**: your own evidence supports it. Cite that evidence, not theirs.
 - **disputed**: your evidence contradicts it. Say what you found.
@@ -850,9 +920,9 @@ approach cause from Step 3.6 by its letter in Decided by. When Approach errored,
 gave no verdict from the list below, the heading reads "not judged" and this line says why.]
 
 ### Design
-[Opens "Within the approach above:", then the design causes, as checked: for each, its letter, the
-choice that allows it, the rows it produces, what would make the category impossible, and its call
-with the reason. Then the rows with no cause, each with the check or structure that would have
+[Opens "Within the approach above:", then the design causes, as checked: for each, its letter, its severity, the choice that
+allows it, the rows it produces, what would make the category impossible, and its call with the
+reason. Then the rows with no cause, each with the check or structure that would have
 stopped it, or "nothing would have". Say each cause once, here: a
 finding's body and What you'd notice cite its letter rather than restating it, and an approach
 cause is left to the Approach section. Name no step of this skill. When there are
@@ -861,7 +931,7 @@ one line saying what, and when it did not finish, one line saying the causes wer
 findings alone.]
 
 ### Verdict: [Approve | Request Changes | Comment]
-[One sentence on what to do next]
+[One sentence naming what decided it and what to do next]
 
 ### What you'd notice
 [One line per group of findings that share what a person would notice in the running system or
@@ -873,30 +943,32 @@ lines. Leave this section out when there are three findings or fewer.]
 
 | # | Severity | Location | Action |
 |---|----------|----------|--------|
-| 1 | must | `file:line` | [imperative: what to do] (cause A) |
-| 2 | should | `file:line` | [imperative: what to do] |
-| 3 | consider | `file:line` | [imperative: what to do] |
-| 4 | ? | `file:line` | [open design question] |
-| 5 | ? | `file:line` | [question about a claim you could not run] |
+| 1 | blocking | `file:line` | [imperative: what to do] (cause A) |
+| 2 | depends | `file:line` | **Question:** [question about a claim you could not run] |
+| 3 | moderate | `file:line` | [imperative: what to do] |
+| 4 | moderate | `file:line` | **Question:** [open design question] |
+| 5 | minor | `file:line` | [imperative: what to do] |
 
 ---
 
-**1. `file:line` — [imperative: what to do]** *(must)*
+**1. `file:line` — [imperative: what to do]** *(blocking)*
 
-[When Step 3.6 gave the finding a cause, its Action ends with that cause's letter, as row 1 shows. 1–3 sentences. Explain why this matters — what breaks, degrades, or becomes harder if left unfixed. Then say what was run or read to verify the claim, what it showed, and who did it: the agent that reported it, or this session. Use hedging language ("no guard visible in the surrounding context", "appears to", "may") if confidence is less than certain, except for a claim about how the code behaves, which is stated as run or asked as a `?` row.]
+[When Step 3.6 gave the finding a cause, its Action ends with that cause's letter, as row 1 shows. 2–4 sentences. Open with the sentence that gives its severity: what merging now costs, who bears it, and what waiting costs. For a `blocking` one, add the second grade, or that none was made. Then name the claim it breaks and its tier, or that no claim covers it, and say what was run or read to verify the claim, what it showed, and who did it: the agent that reported it, or this session. Use hedging language ("no guard visible in the surrounding context", "appears to", "may") if confidence is less than certain, except for a claim about how the code behaves, which is stated as run or asked as a question.]
 
-**2. `file:line` — [imperative: what to do]**
+**2. `file:line` — Question: [question about a claim you could not run]** *(depends)*
+
+[What the finding would mean if true, and the severity each way, what you checked, why it could not be run, and the question for the author.]
+
+**3. `file:line` — [imperative: what to do]** *(moderate)*
 
 [Same structure. Cite the specific code or source that grounds the finding. If you ran a command to verify a library behavior or default value, say so and include the result.]
 
-**4. `file:line` — [open design question]**
+**4. `file:line` — Question: [open design question]** *(moderate)*
+
+[The sentence that gives its severity.]
 
 - (a) [one path and its tradeoff]
 - (b) [another path and its tradeoff]
-
-**5. `file:line` — [question about a claim you could not run]**
-
-[What the finding would mean if true, what you checked, why it could not be run, and the question for the author.]
 
 ### Path costs
 [Omit this section entirely when Performance did not run or listed no path. Performance's table, one
@@ -924,8 +996,8 @@ no standing agent can cover X].]
 - **Found nothing:** [each agent that finished and has no row credited to it]
 - **Did not finish:** [each agent that errored or never ran, and why. An agent run in shares is
   here when any share did not finish, naming that share, and is never under Found nothing then.]
-- **Not checked:** [each file, claim or path an agent's `Not checked:` line names, with the agent's
-  name, and each agent whose report has no such line]
+- **Not checked:** [each file, claim or path an agent's `Not checked:` line names, with the agent's name]
+- **Second grade:** [the rows and causes it agreed on, those it contested, and those with none and why]
 - **Models:** [the model and why, only for an agent you added or one that ran on a model other than
   the one Step 3's list names]
 - **Not applicable:** [each agent in Step 3's list not launched because its **Runs** line does not
@@ -944,8 +1016,9 @@ earns credit, and which concern areas came back clean. An area did not come back
 errored or never ran, and one under **Not checked** is clean only with what was not checked named.]
 
 ### Your call
-[Omit this section entirely unless this session built the change and would weaken a serious finding.]
+[Omit this section entirely unless a finding is contested, or this session built the change and would weaken a serious finding.]
 
+- [a contested row or cause]: [its agent's sentence, then the second grade's severity and sentence, and the question of which holds. On another person's PR, offer a third answer: leave it open and ask the author]
 - [the row, cause or Approach verdict, and its agent]: [what you would do instead, and the run or source
   that shows why, or that you have none]
 
@@ -964,29 +1037,27 @@ agents, there is no Approach verdict, and none of these rules applies.
 - **`better option exists`:** no approach finding; the Approach section carries the winning option
   and what switching to it would cost. Any gaps in the PR's own option are ordinary findings. Step
   5 posts as usual. `review-converge` notes it in its report.
-- **`rethink`:** the approach finding is row 1 whatever its severity. Wherever this review would ask
-  which findings to fix, outside PR scope, on the user's own PR or on a bot's PR the user can push
-  to, it asks the rethink choice instead. Every posted review is the body alone, with no inline
-  comments, and its event follows the approach finding alone, since no other finding is posted:
-  Request Changes when it is a `must` that counts toward the verdict and the PR is not a bot's,
-  otherwise Comment. `review-converge` stops fixing.
-- **Conditional, such as `sound with gaps if A1 holds, rethink if not`:** the assumption's `?`
-  finding is row 1, ahead of the approach finding. Outside PR scope, on the user's own PR and on a
-  bot's PR, the review asks it before anything else, and the verdict is then the branch the answer
-  picks. For any other author the review posts as usual, inline comments included: the approach
-  paragraph asks the assumption's question and describes the redesign the other branch would bring,
-  and What the comments address lists every finding. The author then decides whether to redesign
-  rather than fix the findings, or to fix them when they have reasons to. The event is never Approve
-  while the question is open, and it is Request Changes only when a posted `must` counts toward the
-  verdict. `review-converge` handles a conditional verdict as its own Step B says.
-- **Not judged:** no rule that depends on the verdict applies, the posted body has no approach
-  part, and the verdict is Comment at most, as for any agent that did not finish.
-  `review-converge` escalates it instead of reading it as no rethink.
+- **`rethink`:** the approach finding is row 1 whatever its severity. The closing questions ask the
+  rethink choice instead of which findings to fix. Every posted review is the body alone, with no
+  inline comments, and its event follows the approach finding alone, since no other finding is
+  posted: Request Changes when it holds the merge and the PR is not a bot's, otherwise Comment.
+  `review-converge` stops fixing.
+- **Conditional, such as `sound with gaps if A1 holds, rethink if not`:** the finding that asks
+  about the assumption is row 1, ahead of the approach finding. When the user is the one asked, the
+  verdict is then the branch the answer picks. On another person's PR the review posts as usual,
+  inline comments included: the approach paragraph asks the assumption's question and describes the
+  redesign the other branch would bring, and What the comments address lists every finding. The
+  author then decides whether to redesign rather than fix the findings, or to fix them when they
+  have reasons to. The event is never Approve while the question is open, and it is Request Changes
+  only when a posted finding holds the merge. `review-converge` handles a conditional verdict as its
+  own Step B says.
+- **Not judged:** no rule that depends on the verdict applies, the posted body has no approach part,
+  and the verdict is never Approve, as for any agent that did not finish. `review-converge`
+  escalates it instead of reading it as no rethink.
 
 **What each design call does.** Every rule in Steps 4 and 5 that depends on a design cause's call
-follows this list. The question on which findings to fix is asked wherever this review asks it:
-at the end of this step outside PR scope, on the user's own PR, and on a bot's PR the user can push
-to. A rethink choice asked in its place leaves the calls unasked.
+follows this list. A cause's own row, and its comment, ask for what its Action says. A rethink
+choice asked in its place leaves the calls unasked.
 
 - **Patch:** the question recommends fixing each finding the cause produces, and each finding's
   inline comment asks for the fix at its line.
@@ -1004,10 +1075,11 @@ to. A rethink choice asked in its place leaves the calls unasked.
   them. It is handled as the paragraph after this list says, and nothing is posted.
 - **Redesign in that work:** the question recommends patches and names that work and what it
   changes, and each finding's inline comment names that work instead of offering the redesign.
-- **Redesign as a follow-up:** the question recommends patches and offers to draft the follow-up
-  ticket. Search the tracker first: when an open ticket already owns the area, offer a comment on it
-  instead of a new ticket. Draft with `write-ticket-description`, and post nothing until the user
-  approves the wording.
+- **Redesign as a follow-up:** the question recommends patches and says the redesign will be offered
+  as a ticket, when Tickets for what stays unfixed says. A comment on another person's PR names the
+  redesign and asks nothing. Search the tracker first: when an open ticket already owns the area,
+  offer a comment on it instead of a new ticket. Draft with `write-ticket-description`, and post
+  nothing until the user approves the wording.
 
 **When the user chooses a redesign or a rework, the session that ran the review does it.**
 
@@ -1027,6 +1099,23 @@ to. A rethink choice asked in its place leaves the calls unasked.
 
 The rest of a comment, and the body, stay as they would be without the cause.
 
+**Tickets for what stays unfixed.** Severity assumes that a problem the merge leaves behind is
+logged. This paragraph is the one place that says when to offer a ticket. Offer to draft one for
+each finding above `minor` that stays unfixed and that no open ticket covers. Findings with one
+cause share its ticket. Name each one so the user can decline it, and offer nothing twice. Draft and
+post each as "Redesign as a follow-up" says.
+
+- **On the user's own PR, outside PR scope, or on a bot's PR they can push to:** offer once they
+  have answered the rethink choice or said which findings to fix, whoever would have to fix the
+  rest. A reply that moves on without choosing leaves them all unfixed.
+- **On any other PR:** offer once an Approve is posted, the user has answered "skip", the PR has
+  merged or closed, or, on a bot's PR, any review is posted. Leave out what the user has chosen to
+  fix on a new branch. After a Comment or a Request Changes on another person's open PR, its author
+  still has to act, so offer only what they can't fix there.
+- **At the same moment, whatever its severity,** offer one for what the author can't fix in the PR,
+  meaning what needs another repository, another team's code or a decision they can't make, for
+  anything under Deferred, and for the winning option of a `better option exists` verdict.
+
 **Formatting rules:**
 
 - The table is a scannable index only — one row per finding, action phrased as an imperative.
@@ -1034,39 +1123,33 @@ The rest of a comment, and the body, stay as they would be without the cause.
   standard. Every row appears in exactly one line, and a line carries no evidence or detail, which
   stays in the rows below it.
 - A finding What each Approach verdict does puts in row 1 goes there whatever its severity.
-- An approach finding is graded like any other, by the tier of the claim it breaks. A `rethink`
-  whose failed property no Must or ticket property binds is a `should` or a `?` row, not a `must`.
-  A `better option exists` verdict adds no approach finding: the Approach section carries it.
-- Severity column values: `must`, `should`, `consider`, `?` (open question). Order rows by severity.
-  This is the one place severity is decided: the highest tier an agent gave the finding that
-  survived the checks, which is the tier of the standards claim it breaks. A
-  finding no claim covers, such as a broken project invariant or a defect no standard names, takes
-  the severity of the harm it causes, and its detail says that no claim covers it. When two claims
-  catch the same gap, the higher tier decides, as the standards README says. A finding Step 3.5
-  carried as a `?` row stays `?` whatever its tier, and its detail names the tier it takes once the
-  author answers.
-- Each detail section is 1–3 sentences of integrated prose — no labeled sub-fields. It must answer
+- An approach finding is graded like any other. A `better option exists` verdict adds no approach
+  finding: the Approach section carries it.
+- Severity column values: `blocking`, `depends`, `moderate`, `minor`. Order rows by severity, in
+  that order. Severity in `shared-rules.md` says what each means. What each finding does says what
+  its cell adds, and the heading of the finding's detail repeats the cell.
+- A finding that asks a question starts its Action with **Question:**, whatever its severity.
+- Each detail section is 2–4 sentences of integrated prose — no labeled sub-fields. It must answer
   two questions: (1) why does this matter, and (2) what was run or read to verify it, and by whom.
   These are not optional; a finding with no impact explanation or no verification basis should not
   be reported.
 - Use hedging language within the prose when confidence is less than certain — don't assert facts
-  nobody confirmed. A claim about how the code behaves is stated as run, or asked as a `?` row when
-  it could not be run, never hedged.
+  nobody confirmed. A claim about how the code behaves is stated as run, or asked as a question
+  when it could not be run, never hedged.
 - The Agents section credits each row to every agent that reported it, and every row has at least
   one name. A name is the agent's name in Step 3's list, such as `Correctness`, whatever its call
   was named, and an agent run in shares is one name. An agent you added is `Added: <its topic in two
   or three words>`. A row no agent reported, such as one from a Step 1a this session did itself, or
   your own check, is credited to `This session`. `Design Causes` has found something when it named a
-  cause, so list the causes' letters beside its rows, which are any instance it showed and an
-  approach finding one of its causes led to.
-- Open design questions (`?`) get the (a)/(b) tradeoff format instead of prose. A `?` row for a
-  claim Step 3.5 could not run is prose: what you checked and what you are asking.
+  cause, so list the causes' letters beside its rows, which are each cause's own row, any instance
+  it showed and an approach finding one of its causes led to.
+- Open design questions get the sentence that gives their severity, then the (a)/(b) tradeoff format
+  instead of prose. A question about a claim Step 3.5 could not run is prose: what you checked and
+  what you are asking.
 - A finding located outside the PR's diff carries `(outside the diff)` after its location in the
   table and its detail heading, and one label in its detail: **coupled change missing** (the PR
   should have made it) or **pre-existing gap made relevant** (it was already true; this change is
-  what makes it matter). A pre-existing gap also says whether the author can fix it in this PR. It
-  meets the same severity bar as any other finding: one that would not be reported inside the diff
-  is not reported outside it.
+  what makes it matter). A pre-existing gap also says whether the author can fix it in this PR.
 - Omit "What's Working Well" and "All Clear" sections — consolidate into "Looks Good".
 - If there are no recommended changes, say so in one sentence under the verdict and skip the
   Findings section.
@@ -1077,63 +1160,94 @@ The rest of a comment, and the body, stay as they would be without the cause.
   what the command does by then". Whoever fixes a row may see only that row. Chosen redesigns come
   first, then other behaviour fixes, then tests and documentation.
 
-**Verdict mapping:**
+**What each finding does.** This table is the one place that says so, for every row, a cause's
+included. A severity the user gives replaces every other grade, and the verdict is read again and
+given to them. A fact they give settles a `depends` one at the severity its agent named for that
+fact.
 
-- **Approve** — only `consider` items remain, or none; every agent Step 3 should have launched
-  finished with a report (when one errored or never ran, the verdict is Comment at most)
-- **Request Changes** — one or more `must` items that count toward the verdict
-- **Comment** — no `must` counts toward the verdict, but a `should` or a `?` row remains. A
-  Should is wrong unless a documented exception applies, so the author is asked to meet it or
-  name the exception
+| State                     | Severity cell          | Verdict         | Mark                  |
+| ------------------------- | ---------------------- | --------------- | --------------------- |
+| `blocking`, not contested | `blocking`             | Request Changes | `(blocking)`          |
+| `blocking`, contested     | `blocking (contested)` | Comment         | `(blocking question)` |
+| `depends`                 | `depends`              | Comment         | `(blocking question)` |
+| `moderate` or `minor`     | as graded              | allows Approve  | none                  |
+| Doesn't count             | adds `(pre-existing)`  | no effect       | none                  |
 
-Provenance outranks severity. A `must` finding labelled `[pre-existing]` keeps its severity in the
-table, and its detail says it was already true at the Base ref, but it does not count toward the
-verdict. The exception is a pre-existing defect this change makes newly reachable or newly
-visible, such as one labelled pre-existing gap made relevant or a reference the change newly
-breaks: it counts, and its detail says how the change surfaces it. A finding labelled coupled
-change missing counts, because it is this change's own incompleteness. A `[provenance unknown]`
-`must` counts, because nothing shows it predates the change. A `must` that does not count gives
-the verdict a `should` would.
+A `blocking` finding is **contested** when its second grade differs. One that counts and is not
+contested, a missing second grade included, **holds the merge**. The paragraph on provenance below
+says which findings count, and Step 3.6 says it for a cause's own row.
 
-When the user chooses Approve while findings are labelled `must`, the posted review calls
+The first that matches is the verdict, and the sentence under it names what decided it:
+
+- **Request Changes** — something holds the merge.
+- **Approve** — all of these are true, however many findings there are:
+  - everything that counts is `moderate` or `minor`
+  - the Approach verdict is `sound`, `sound with gaps` or `better option exists`, or Step 1a ran in
+    place of the reviewers
+  - every reviewer that should have run finished with a report, and so did a subagent that judged
+    the dependency update
+  - every check this review calls for was made: each script gave an answer or its checks were made
+    by hand, and each file the list at the top calls for was read in full. A second grade that was
+    never made doesn't count here
+  - `dependency-updates.md` does not rule it out
+- **Comment** — anything else.
+
+Provenance outranks severity. A finding labelled `[pre-existing]` does not count, and its detail
+says it was already true at the Base ref. The exception is a pre-existing defect this change makes
+newly reachable or newly visible, such as one labelled pre-existing gap made relevant or a reference
+the change newly breaks: it counts, and its detail says how the change surfaces it. A finding
+labelled coupled change missing counts, because it is this change's own incompleteness. A
+`[provenance unknown]` finding counts, because nothing shows it predates the change.
+
+When the user chooses Approve while findings are `blocking`, the posted review calls
 none of them required.
 
-Outside PR scope, end the report with the questions Step 5 asks on the user's own PR, in the same
-order: a conditional verdict's assumption first, then what **Your call** lists, then the rethink
-choice when the verdict is handled as `rethink`, worded for the branch or commits as (a) rework them
-along the winning option, (b) keep the approach and fix the findings, or (c) drop them, and
-otherwise which findings to fix, recommending each design cause's call as What each design call does
-says. A skill that runs this review and acts on its report itself, as `review-converge` does, is
-asked none of these. Before making a fix that changes a dependency, read
-`~/.agents/skills/review-code/dependency-updates.md`.
+**The closing questions.** This list says which are asked, and in what order. End the report with
+each one that applies:
+
+1. **A conditional verdict's assumption,** because the answer can change everything after it. On
+   another person's open PR, its author is asked instead, in the review.
+2. **What Your call lists,** in one question that names each.
+3. **What each other finding that asks a question asks,** those that decide the verdict first. On
+   another person's open PR, its author is asked instead.
+4. **The rethink choice,** when the verdict is handled as `rethink`, or **which findings to fix,**
+   recommending each design cause's call. Not on another person's PR, or a bot's PR the user can't
+   push to. Say that a ticket will be offered for each finding above `minor` left unfixed. Ask it
+   with question 1 only when the answer to that can't change it.
+5. **Whether the fixes go on a new branch from the base,** on a merged PR someone else opened, a
+   bot's included.
+6. **The posting question,** on an open PR of another person's or a bot's. Step 5 gives its words.
+   When an earlier answer could change the verdict, ask it only once that answer is in and the
+   verdict has been read again. Until then, end the report by saying that it follows, and which
+   event "yes" would post if nothing changes.
+
+Outside PR scope, the rethink choice is worded for the branch or commits as (a) rework them along
+the winning option, (b) keep the approach and fix the findings, or (c) drop them. A skill that runs
+this review and acts on its report itself, as `review-converge` does, is asked none of these. Before
+making a fix that changes a dependency, read `~/.agents/skills/review-code/dependency-updates.md`.
 
 ## Step 5: Post review (PR scope only)
 
 After presenting findings, if this is a PR and its author is the account `gh api user -q .login`
-returns, ask the user to indicate which changes to make locally or discuss further first and then
-stop and wait for a reply (skip the rest of this skill's instructions). The question recommends each
-design cause's call as What each design call does says. Each time the review resumes on the user's
-reply, such as a request to reassess or an approval to fix, read the PR's `state`, `mergedAt`,
-`mergedBy`, `closedAt` and `headRefOid` again before anything else, and say first if it has merged,
-closed or moved since the last read, as Step 1 says for a PR that is not open. When the Approach
-verdict is conditional on an assumption, ask its `?` question first, because the answer can change
-everything after it. Ask about what **Your call** lists next.
-When reviewing the user's own PR, a gap in how the organization works is asked as a plain question
-about how the process works. The question may ask where it is written down, but a missing record is
-not by itself a finding or a prerequisite: whether the process holds decides the finding and the
-verdict, and the user's answer about the process can settle it. When the Approach verdict is handled
-as `rethink`, as What each Approach verdict does says, ask the **rethink choice** instead of which
-changes to make: one numbered question whose options are (a) rework the PR along the winning option,
-(b) keep the approach and fix the findings, or (c) close the PR, with (a) named as recommended.
-Leave out (a) when the winning option is no change, since it then means the same as (c), and
-recommend (c). Offering a list of fixes first would invite polishing code the review says should be
-reworked. An answer of (b) means the review goes on as if the verdict were `sound with gaps`: the
-findings are offered for fixing, and on a bot's PR posted as usual afterwards. The approach finding
-is dropped, because the user chose to keep the approach. After (a), do the rework as What each
-design call does says. After (c), post nothing and stop, because closing the PR is new work that
-waits for its own approval. Before making a fix that changes a dependency, read
-`~/.agents/skills/review-code/dependency-updates.md`. Fixes the user approves are pushed only after
-the local verification in "Working Through to a Draft PR" in the global `CLAUDE.md`,
+returns, ask the closing questions, then stop and wait for a reply. The rest of this step after this
+paragraph is for a PR someone else opened. Each time the review resumes on the user's reply, such as
+a request to reassess or an approval to fix, read the PR's `state`, `mergedAt`, `mergedBy`,
+`closedAt` and `headRefOid` again before anything else, and say first if it has merged, closed or
+moved since the last read, as Step 1 says for a PR that is not open. When reviewing the user's own
+PR, a gap in how the organization works is asked as a plain question about how the process works.
+The question may ask where it is written down, but a missing record is not by itself a finding or a
+prerequisite: whether the process holds decides the finding and the verdict, and the user's answer
+about the process can settle it. The **rethink choice** is one numbered question whose options are
+(a) rework the PR along the winning option, (b) keep the approach and fix the findings, or (c) close
+the PR, with (a) named as recommended. Leave out (a) when the winning option is no change, since it
+then means the same as (c), and recommend (c). Offering a list of fixes first would invite polishing
+code the review says should be reworked. An answer of (b) means the review goes on as if the verdict
+were `sound with gaps`: the findings are offered for fixing, and on a bot's PR posted as usual
+afterwards. The approach finding is dropped, because the user chose to keep the approach. After (a),
+do the rework as What each design call does says. After (c), post nothing and stop, because closing
+the PR is new work that waits for its own approval. Before making a fix that changes a dependency,
+read `~/.agents/skills/review-code/dependency-updates.md`. Fixes the user approves are pushed only
+after the local verification in "Working Through to a Draft PR" in the global `CLAUDE.md`,
 `wrap-up-codebase` included. They go to the PR's branch only while the PR is open: read its `state`
 again just before the push, and when it has merged or closed since, push nothing and say so. They
 are pushed with `git push origin HEAD:<PR head branch>`, because a review opened in a worktree of
@@ -1143,12 +1257,15 @@ refs/pull/<n>/head`. Run Overlapping PR Merge again on each PR whose head differ
 report names, and put what it finds to the user before pushing. A merge check describes only the
 heads it merged, and an overlapping PR can move while the fixes are made.
 
-**When a bot opened the PR,** first ask what `posting.md` says to ask. The question below comes
-last.
+On an open PR someone else opened, a bot included, the last closing question is the posting
+question. On a bot's PR, `posting.md` says when to ask it. The question names the event "yes" would
+post, and why that differs from the verdict when it does:
 
-When the author is NOT the user, a bot included, ask:
+> "Post this as a GitHub review? Yes posts [event]. (yes / approve / request-changes / comment /
+> skip)"
 
-> "Post this as a GitHub review? (yes / approve / request-changes / comment / skip)"
+Leave out request-changes on a bot's PR, because `post_review.py` refuses it.
+
 
 **Authorization gate:** Only proceed if the user explicitly answers this question with yes, approve,
 request-changes, comment, or skip. Do NOT infer authorization from numbered responses to
@@ -1158,7 +1275,8 @@ separate, unambiguous reply to the posting question before posting anything to G
 The answer sets the GitHub event: yes → use verdict from Step 4, except on a bot's PR, where it
 means what `posting.md` says, and under `rethink`, where the event follows the approach finding
 alone, as What each Approach verdict does says; approve → APPROVE; request-changes →
-REQUEST_CHANGES; comment → COMMENT.
+REQUEST_CHANGES; comment → COMMENT. On skip, post nothing, then offer the tickets Step 4's Tickets
+for what stays unfixed says to.
 
 **Before acting on the user's reply on a PR someone else opened,** read
 `~/.agents/skills/review-code/posting.md` when the list at the top says to, and follow it.

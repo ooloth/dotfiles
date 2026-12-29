@@ -3,9 +3,8 @@
 Question: Which choices does this change make, or build on, that let whole categories of problems
 exist, and what would make each whole category impossible rather than fixing each instance?
 
-**Report every choice you would act on, most severe first. List anything you considered and rejected
-in one line each. If the change makes and builds on no such choice, say so in one sentence and
-why.**
+**Report every such choice, most severe first. List anything you considered and rejected in one line
+each. If the change makes and builds on no such choice, say so in one sentence and why.**
 
 Instructions:
 1. Read `~/.agents/standards/README.md`, then from `~/.agents/standards/type-design.md` only
@@ -45,4 +44,5 @@ Instructions:
 For each choice: a letter | the choice and where it is made | the problems it could produce, with
 any instance you showed by a run or by reading | what would make the category impossible | what that
 would still miss | what you ran and what it showed | the open work that changes the choice, and what
-you searched.
+you searched | its severity and sentence, with making the category impossible as the fix being
+waited for.

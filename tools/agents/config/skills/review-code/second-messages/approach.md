@@ -51,7 +51,7 @@ one to list. Write what you observed about each into its wording rather than lab
 unchecked. Number them `A1`, `A2` and so on. Decide whether one changes the verdict by the rescoring
 above, never by judging whether it is likely to hold: say for each what would win if it is false. An
 assumption that would change the verdict if it is wrong, and that nothing you can read or run
-settles, is a question for the author: report it as a `?` finding that asks it, and write the
+settles, is a question for the author: report it as a finding that asks it, and write the
 verdict as conditional on it, such as `# Approach: sound with gaps if A1 holds, rethink if not`.
 Only when there are some.
 
@@ -83,7 +83,7 @@ cause.
 
 Simplicity check — ask this next:
 What is the minimum code that correctly solves the stated problem? Compare it to what was written.
-If the answer is substantially less, that gap is the most important finding. Look for:
+If the answer is substantially less, report that gap as a finding. Look for:
 - Abstractions for a single call site, or layers that exist for one use case
 - Problems being solved that were never stated — hypothetical future requirements, speculative
   flexibility

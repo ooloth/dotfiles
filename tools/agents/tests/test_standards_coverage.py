@@ -8,7 +8,8 @@ nothing else would notice.
 
 review-code reads `dependency-updates.md` and `posting.md` only when it needs them, so the places in
 SENT_FROM, posting.md and review-converge are checked for the pointers that send a review to them.
-Each Step and bold lead of SKILL.md those two files cite is checked to exist.
+Each Step that dependency-updates.md, posting.md and review-converge cite is checked to exist in
+SKILL.md, and so is each name in CITED that posting.md, review-converge or the factory relies on.
 """
 
 from __future__ import annotations
@@ -215,6 +216,25 @@ class ReviewCodeReviewers(unittest.TestCase):
 
 
 CONVERGE = CONFIG / "skills" / "review-converge" / "SKILL.md"
+POSTING = REVIEW_CODE / "posting.md"
+BUILD = CONFIG / "skills" / "factory-ticket-to-pr" / "build.md"
+# Each name another file relies on, and how SKILL.md writes it.
+CITED = {
+    POSTING: {
+        "What each Approach verdict does": "**What each Approach verdict does.**",
+        "What each design call does": "**What each design call does.**",
+        "What each finding does": "**What each finding does.**",
+        "Tickets for what stays unfixed": "**Tickets for what stays unfixed.**",
+    },
+    CONVERGE: {
+        "What each Approach verdict does": "**What each Approach verdict does.**",
+        "Your call": "### Your call",
+    },
+    BUILD: {
+        "What each Approach verdict does": "**What each Approach verdict does.**",
+        "**Question:**": "starts its Action with **Question:**",
+    },
+}
 # Where a review is sent to each file it reads on demand, or to the shared rules.
 FIRST_SECTION = "Files to read when they are needed"
 SENT_FROM = {
@@ -226,6 +246,7 @@ SENT_FROM = {
     "When this session built the change": ["dependency-updates.md", "shared-rules.md"],
     "Step 1: Determine scope": ["shared-rules.md"],
     "Step 1a: Dependency updates": ["dependency-updates.md"],
+    "Step 3.7: Grade again, blind, whatever would hold the merge": ["shared-rules.md"],
     # Before the report, and again before a fix.
     "Step 4: Present findings": ["dependency-updates.md", "posting.md", "dependency-updates.md"],
     "Step 5: Post review (PR scope only)": ["dependency-updates.md", "posting.md"],
@@ -270,14 +291,11 @@ class ReviewCodeFilesReadWhenNeeded(unittest.TestCase):
             "SKILL.md never sends a review to these files: add them to its first section",
         )
 
-    def test_every_step_the_moved_files_cite_is_in_skill_md(self) -> None:
+    def test_every_step_cited_outside_skill_md_is_in_it(self) -> None:
         headings = set(re.findall(r"^#+ (Step \d\w?(?:\.\d)?):", self.skill(), re.M))
-        for name in ("dependency-updates.md", "posting.md"):
-            cited = set(
-                re.findall(
-                    r"\bStep \d\w?(?:\.\d)?\b", on_one_line((REVIEW_CODE / name).read_text())
-                )
-            )
+        for path in (REVIEW_CODE / "dependency-updates.md", POSTING, CONVERGE):
+            name = f"{path.parent.name}/{path.name}"
+            cited = set(re.findall(r"\bStep \d\w?(?:\.\d)?\b", on_one_line(path.read_text())))
             self.assertTrue(cited, f"{name} cites no Step, so this checked nothing")
             for step in sorted(cited):
                 with self.subTest(file=name, cites=step):
@@ -285,23 +303,24 @@ class ReviewCodeFilesReadWhenNeeded(unittest.TestCase):
                         step in headings, f"{name} cites {step}, which SKILL.md does not have"
                     )
 
-    def test_every_lead_posting_md_cites_is_in_skill_md(self) -> None:
-        posting = on_one_line((REVIEW_CODE / "posting.md").read_text())
+    def test_every_name_another_file_relies_on_is_in_skill_md(self) -> None:
         skill = on_one_line(self.skill())
-        cited = {"What each design call does", "What each Approach verdict does"}
-        misworded = (
-            set(re.findall(r"\bWhat \w+ (?:design call|Approach verdict) \w+", posting)) - cited
-        )
+        for path, names in CITED.items():
+            text = on_one_line(path.read_text())
+            for name, as_written in names.items():
+                with self.subTest(file=f"{path.parent.name}/{path.name}", name=name):
+                    self.assertIn(name, text, "the file no longer cites this name")
+                    self.assertIn(as_written, skill, "SKILL.md no longer has what the file cites")
+
+    def test_posting_md_cites_the_verdict_and_call_rules_by_their_names(self) -> None:
+        posting = on_one_line(POSTING.read_text())
+        cited = set(re.findall(r"\bWhat \w+ (?:design call|Approach verdict) \w+", posting))
         self.assertEqual(
-            misworded, set(), "posting.md cites a rule by a name SKILL.md does not use"
+            cited - set(CITED[POSTING]), set(), "posting.md cites a rule by a name nobody listed"
         )
-        for lead in sorted(cited | {"Redesign as a follow-up"}):
-            with self.subTest(lead=lead):
-                self.assertTrue(lead in posting, f"posting.md no longer cites {lead!r}")
-                self.assertTrue(
-                    re.search(rf"\*\*{re.escape(lead)}[.:]\*\*", skill),
-                    f"posting.md cites {lead!r}, which SKILL.md no longer has",
-                )
+
+    def test_the_severity_section_other_files_point_to_is_in_the_shared_rules(self) -> None:
+        self.assertIn("\n## Severity\n", (REVIEW_CODE / "shared-rules.md").read_text())
 
     def skill(self) -> str:
         return (REVIEW_CODE / "SKILL.md").read_text()

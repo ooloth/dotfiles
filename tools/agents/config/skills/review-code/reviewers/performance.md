@@ -3,9 +3,9 @@
 Question: What is the least each path this change touches could cost, bounded only by the network
 and hardware it runs on, how far from that is it now, and what would close the gap?
 
-**Answer path by path first, then report every finding you would act on, largest saving first, one
-or two lines each. List anything you considered and rejected in one line each. If nothing in
-the change is covered by `performance.md` or by step 2, say so in one sentence and stop.**
+**Answer path by path first, then list the findings, largest saving first, one or two lines each.
+List anything you considered and rejected in one line each. If nothing in the change is covered by
+`performance.md` or by step 2, say so in one sentence and stop.**
 
 1. Read `~/.agents/standards/README.md` and `~/.agents/standards/performance.md`.
 2. Read the diff, then list each path it touches that someone waits on or whose data can grow. For

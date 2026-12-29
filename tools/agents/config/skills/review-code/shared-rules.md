@@ -67,13 +67,52 @@ commits or another PR still cover the whole change.
   folder. Read its `--help` or source instead. Where you can't check a claim, write `not run:` and
   why. The reason: the session checks only what the reports leave open.
 
+## Severity
+
+Grade each finding by comparing two futures: merging the change now, and waiting to merge until this
+problem is fixed. The author knows about the finding. If the change is approved, they may merge it
+without fixing anything, and the problem is then logged and fixed later, in the normal course of
+work, which can take weeks.
+
+Merging now can cost three things:
+
+1. what people suffer between the merge and that later fix, compared with today, not with a perfect
+   change. This includes what goes wrong because they believe the change did something it didn't.
+2. what the later fix could not repair
+3. how much harder the fix becomes because the change merged first
+
+Waiting costs everyone the benefit the change would really deliver, for as long as this one fix
+takes. Weigh each cost by who bears it and how likely it is, then give one severity, with the
+comparison in one sentence:
+
+- `blocking`: merging now costs more than waiting.
+- `depends`: the answer turns on a fact you could not find. Try every way to find it first: read the
+  source and the docs, research it, run a read-only query these rules allow, or build something
+  small that shows it. Name the fact, what you tried and the severity each way. Use this only when a
+  likely value of the fact would make it `blocking`.
+- `moderate`: merging now costs something, but no more than waiting.
+- `minor`: merging now costs nothing anyone would notice.
+
+These hold for every finding:
+
+- Report every finding, whatever its severity. Whatever shape your reviewer file gives a finding,
+  add its severity and sentence.
+- The tier of the standard a finding breaks never decides its severity.
+- A claim that was neither run nor shown by reading the code that does it is never `blocking`,
+  because it is unproved. When it would be if true, it is `depends`, or less when that is unlikely.
+- Grade a `[pre-existing]` finding as if the change had made it. Its label is what keeps it from
+  holding the merge. Grade an older gap that the change exposes only by what the change adds.
+- Grade work already on the default branch as if it were waiting to merge.
+- When reports that grade the same finding differently are merged, the highest severity stands, in
+  the order above, with its sentence.
+
 ## The report
 
 Unless your reviewer file gives its own shape:
 
-- Report every finding you would act on, most severe first, one or two lines each, as: file:line |
-  what is wrong | the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or
-  "no claim" with the harm it causes | what you ran or read that shows it | the fix
+- Report every finding, most severe first, one or two lines each, as: file:line | what is wrong |
+  the claim it breaks (bold lead and file) and its tier (Must/Should/Consider), or "no claim" with
+  the harm it causes | its severity and sentence | what you ran or read that shows it | the fix
 - List what you considered and rejected in one line each.
 - If you found nothing, say so in one sentence.
 
