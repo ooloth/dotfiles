@@ -391,11 +391,13 @@ nothing, or could not run and why.
 **Have the design reviewed before you present it.** In a new folder from `mktemp -d`, write
 `design.md`, the design as you would present it, open decisions included, and `ticket.md`: the
 ticket and its parent with every comment, then the user's answers from this session, in their words.
-When no ticket holds the approved approach, add the approach as the user approved it. In the same
-message as the name check, so the two waits overlap, start two fresh subagents on Opus with the
-Agent tool. Each prompt says only to do what `<skill-base-dir>/../review-design/SKILL.md` says,
-names its question, `Causes` for one and `Cases` for the other, then gives the paths of `ticket.md`,
-the code and `design.md`. They get the design from the start, because the design is what they judge.
+Give the problem as it happened and what is known about it. Where the user picked something you
+recommended, give the reason you gave them beside their answer. When no ticket holds the approved
+approach, add the approach as the user approved it. In the same message as the name check, so the
+two waits overlap, start two fresh subagents on Opus with the Agent tool. Each prompt says only to
+do what `<skill-base-dir>/../review-design/SKILL.md` says, names its question, `Causes` for one and
+`Cases` for the other, then gives the paths of `ticket.md`, the code and `design.md`. They get the
+design from the start, because the design is what they judge.
 
 Then read "Have the approach reviewed before you present it" in
 `<skill-base-dir>/../discuss/SKILL.md` and do the same with both reports: settle each finding, and
@@ -436,10 +438,9 @@ sees how the change fits together to solve the problem:
      property needs everything the option adds, however large that is, and otherwise ❌.
    - **Decided by …:** why the chosen progression beat each of the others. End with a line that
      starts `**Worth it:**`. Against each other option that works, it says what the chosen one
-     prevents or gives that the other would not, how often that has really come up, how anyone would
-     notice it, and what the chosen one costs or saves to keep. Choose by that, whatever the size:
-     the largest option, the smallest and no change are each right when what they prevent and cost
-     says so. Where an option sits in size among the others is never a reason.
+     prevents or gives that the other would not, how often that has really come up, how anyone
+     would notice it, and what the chosen one costs or saves to keep. Choose as the Should on two
+     futures in `~/.agents/standards/decision-making.md` says.
    - **Progression:** the chosen type story as a code block, with a domain-named type at each stage,
      and every field shown as Phase 3 asks, and the transformation between them. Then a list of what
      each step rules out, each ending with the properties it delivers, such as `(P1, P4)`, and what

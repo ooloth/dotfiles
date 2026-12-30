@@ -57,10 +57,19 @@ you are in, the design is the newest one in the ticket's comments by the user, a
    design does not list that must change too; a property that no type, assertion, test or replay
    observes; a test or replay that would pass without the change; a part no property needs; and a
    mistake in the approach that the design makes visible.
+4. Before you report, judge each part the design adds, such as a script, a file, a rule or a check,
+   by comparing two futures, as the Should on two futures in
+   `~/.agents/standards/decision-making.md` says: the design without the part, extended later if
+   that falls short, and the design with it. Where the future without it costs less, the finding is
+   that the part goes or shrinks, and its own faults are listed under that finding as its price, not
+   as fixes to make. Where the future with it costs less, report its faults as findings. A part the
+   user already picked is judged the same way: they picked it for the reason they were given, so say
+   when the evidence no longer supports that reason.
 
-Report every finding that should change the design, most severe first, with no word limit. For each
-finding, say what goes wrong in a concrete case, the property it fails (by number, or the missing
-one in words), the evidence (file and line, or command and output) and the change to the design that
-fixes it. When one choice causes several findings, say so once and give the change that removes them
-all. Report only what should change the design. End with one line that starts `Not checked:` and
-names what you did not check.
+Open the report with each part and which future costs less, in a line or two each. Then report every
+finding that should change the design, most severe first, with no word limit. For each finding, say
+what goes wrong in a concrete case, the property it fails (by number, or the missing one in words),
+the evidence (file and line, or command and output) and the change to the design that fixes it. When
+one choice causes several findings, say so once and give the change that removes them all. Report
+only what should change the design. End with one line that starts `Not checked:` and names what you
+did not check.

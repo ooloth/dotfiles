@@ -249,7 +249,9 @@ out. In a new folder from `mktemp -d`, write:
 
 - `ticket.md`: the ticket and its parent with every comment, as the tracker returned them, or the
   user's request when there is no ticket. Then the user's answers from this session, in their words.
-  Leave out each comment that argues for an approach or a design, and save those to `earlier.md`.
+  Give the problem as it happened and what is known about it. Where the user picked something you
+  recommended, give the reason you gave them beside their answer. Leave out each comment that argues
+  for an approach or a design, and save those to `earlier.md`.
 - `approach.md`: the approach as you would present it, open decisions included.
 
 Then:
@@ -312,9 +314,8 @@ sees what was chosen first and how it was chosen right after:
    standing, including when they all score ✅. End with a line that starts `**Worth it:**`. Against
    each other option that works, it says what the chosen one prevents or gives that the other would
    not, how often that has really come up, how anyone would notice it, and what the chosen one costs
-   or saves to keep. Choose by that, whatever the size: the largest option, the smallest and no
-   change are each right when what they prevent and cost says so. Where an option sits in size among
-   the others is never a reason.
+   or saves to keep. Choose as the Should on two futures in `~/.agents/standards/decision-making.md`
+   says.
 7. `## How it fits 🗺️`: a Mermaid diagram of the chosen approach, only when it shows the approach
    more clearly than the paragraph does. Where the approach changes how components, processes or
    runs interact, it shows that, drawn to the diagram standards in

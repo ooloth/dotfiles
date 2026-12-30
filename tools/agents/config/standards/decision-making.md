@@ -447,6 +447,19 @@ unknown is resolved first, or it is stated as the reason the comparison cannot f
 that carries unknown cells into a recommendation has decided those cells without evidence, in
 whichever direction the recommendation needed.
 
+**Where no option has every property, the choice compares two futures: the simpler option now,
+extended if it falls short, and the fuller one now.**
+The simpler one can cost three things: what people suffer before it is extended, what extending it
+could not repair, and how much harder extending it has become by then. The fuller one costs its
+building, its upkeep and its own faults for as long as it exists, whether or not it was needed. A
+fault that exists only because an option adds a part belongs to that option's price. The record
+gives both futures and the choice follows from them, so an option's size is never a reason by
+itself, and neither is the number of faults found in it. A harm that has neither happened nor been
+shown, by a run in conditions the system really meets, does not decide the choice. The record names
+the fact that would settle it, and that fact is found out first. Where it cannot be found, the harm
+counts only for what could not be repaired afterwards. Other choices have the same shape, such as
+merging a change now or waiting for a fix, or shipping now or reviewing once more.
+
 **A decision names what else it moves before it is recorded.**
 Decide one thing at a time, and look at the whole system while doing it. Two failures pull in
 opposite directions: bundling several decisions into one record so that none of them is argued,
