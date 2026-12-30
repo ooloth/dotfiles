@@ -389,19 +389,22 @@ the design uses it. Tell the user in the session whether the check renamed anyth
 nothing, or could not run and why.
 
 **Have the design reviewed before you present it.** In a new folder from `mktemp -d`, write
-`design.md`, the design as you would present it, open decisions included, and `ticket.md`: the
-ticket and its parent with every comment, then the user's answers from this session, in their words.
-Give the problem as it happened and what is known about it. Where the user picked something you
-recommended, give the reason you gave them beside their answer. When no ticket holds the approved
-approach, add the approach as the user approved it. In the same message as the name check, so the
-two waits overlap, start two fresh subagents on Opus with the Agent tool. Each prompt says only to
-do what `<skill-base-dir>/../review-design/SKILL.md` says, names its question, `Causes` for one and
-`Cases` for the other, then gives the paths of `ticket.md`, the code and `design.md`. They get the
-design from the start, because the design is what they judge.
+`design.md`, the design as you would present it, open decisions included, and `ticket.md`. That file
+holds the ticket and its parent with every comment, then what was observed and where, when the
+ticket doesn't say it, with no cause and no fix. It ends with the user's answers from this session,
+each in their words, with the question it answered and what you recommended and why, or that you
+recommended nothing. When no ticket holds the approved approach, add the approach as the user
+approved it. In the same message as the name check, so the two waits overlap, start two fresh
+subagents on Opus with the Agent tool. Each prompt says only to do what
+`<skill-base-dir>/../review-design/SKILL.md` says, names its question, `Causes` for one and `Cases`
+for the other, then gives the paths of `ticket.md`, the code and `design.md`. They get the design
+from the start, because the design is what they judge.
 
 Then read "Have the approach reviewed before you present it" in
 `<skill-base-dir>/../discuss/SKILL.md` and do the same with both reports: settle each finding, and
-decide whether each review counts, which here takes only the `Not checked:` line.
+decide whether each review counts, which here takes no `mine.md`. When the two reports give one part
+different verdicts, settle it by the evidence and tell the user both, or make it an open decision
+where the evidence doesn't settle it.
 
 **Review the revised design again,** with two fresh subagents given nothing of the earlier round but
 the revised `design.md`, because a fix can be incomplete or add a problem of its own. Stop when a
@@ -437,10 +440,10 @@ sees how the change fits together to solve the problem:
      and tests, such as "✅ a script and its tests, about 300 lines" or "✅ nothing". It is ✅ when a
      property needs everything the option adds, however large that is, and otherwise ❌.
    - **Decided by …:** why the chosen progression beat each of the others. End with a line that
-     starts `**Worth it:**`. Against each other option that works, it says what the chosen one
-     prevents or gives that the other would not, how often that has really come up, how anyone
-     would notice it, and what the chosen one costs or saves to keep. Choose as the Should on two
-     futures in `~/.agents/standards/decision-making.md` says.
+     starts `**Worth it:**`. It gives both futures, against each other option that works and the
+     lightest one that solves the problem, as the Should "A choice between a simpler option and a
+     fuller one compares two futures" in `~/.agents/standards/decision-making.md` says, with how
+     often the harm has really come up and how anyone would notice it. Choose by that.
    - **Progression:** the chosen type story as a code block, with a domain-named type at each stage,
      and every field shown as Phase 3 asks, and the transformation between them. Then a list of what
      each step rules out, each ending with the properties it delivers, such as `(P1, P4)`, and what

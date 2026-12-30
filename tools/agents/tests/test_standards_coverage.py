@@ -126,6 +126,41 @@ def claims_in(standard: str) -> set[str]:
     return {on_one_line(lead).rstrip(".") for lead in leads}
 
 
+# A pointer that quotes another file's words: "<words>" in `file.md`, or `file.md`'s Must "<words>".
+QUOTED = re.compile(
+    r'"(?P<words>[^"]+)" in `(?P<file>[^`\s]+\.md)`'
+    r"|`(?P<owner>[^`\s]+\.md)`'s (?:Must|Should|Consider|claim)s? \"(?P<owned>[^\"]+)\""
+)
+
+
+class QuotedPointers(unittest.TestCase):
+    def test_every_quoted_pointer_finds_its_words_in_the_file_it_names(self) -> None:
+        checked: set[str] = set()
+        for path in sorted([*(CONFIG / "skills").rglob("*.md"), *STANDARDS.glob("*.md")]):
+            for pointer in QUOTED.finditer(on_one_line(path.read_text())):
+                words = pointer["words"] or pointer["owned"]
+                target = pointed_at(path, pointer["file"] or pointer["owner"])
+                if target is None:
+                    continue
+                checked.add(words.rstrip(".,"))
+                with self.subTest(file=str(path.relative_to(CONFIG)), quotes=words):
+                    self.assertIn(words.rstrip(".,"), on_one_line(target.read_text()))
+        self.assertIn(
+            "A choice between a simpler option and a fuller one compares two futures", checked
+        )
+        self.assertIn("Judge each part the design adds", checked)
+
+
+def pointed_at(source: Path, name: str) -> Path | None:
+    """The shared skill or standard a pointer names, or None when it names another kind of file."""
+    shared = name.replace("~/.agents/", f"{CONFIG}/").replace("~/.claude/", f"{CONFIG}/")
+    if "<skill-base-dir>" in shared:
+        skill = CONFIG / "skills" / source.relative_to(CONFIG / "skills").parts[0]
+        shared = shared.replace("<skill-base-dir>", str(skill))
+    path = Path(shared) if "/" in shared else STANDARDS / shared
+    return path if path.is_absolute() and path.is_file() else None
+
+
 class ReviewCodeReviewers(unittest.TestCase):
     def test_every_standard_is_graded_whole_by_exactly_one_reviewer(self) -> None:
         standards = {path.name for path in STANDARDS.glob("*.md")} - GRADED_BY_NO_REVIEWER
