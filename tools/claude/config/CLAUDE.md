@@ -57,6 +57,9 @@ Specifically avoid:
 
 ## Explicitly Confirm You Should Act (Especially After Questions)
 
+**Confirm the goal before proposing anything.** Say what you understand the problem to be, why it
+matters and what the outcome needs to be, and let me correct that first.
+
 When a task is ambiguous or has multiple valid approaches, ask questions rather than planning or
 acting. Only enter plan mode if the user explicitly asks for it.
 
@@ -107,7 +110,7 @@ External/public side effects (posting a comment visible to others) need this sam
 more so, since they cannot be locally reverted. Approval for one kind of side effect does not
 transfer to another: being approved to edit files does not mean you're also approved to post a
 ticket comment about it, even in the same already-approved task — check separately. There are
-five exceptions. One is "Working Through to a Draft PR" below: approving a task's approach and
+six exceptions. One is "Working Through to a Draft PR" below: approving a task's approach and
 design also approves the commits, the push and the draft PR that section describes, the evidence
 uploaded into its description, the one-line comment linking that PR on its ticket, each entry in a
 repo's invariants or standards, as "These stop the loop" below defines them, whose exact wording the
@@ -126,7 +129,7 @@ pushing them to the PR's branch while the PR is open, and nothing beyond that. T
 commit on a feature branch, which step 8 of "Work in Small Steps" approves once the slice's checks
 pass and `prove-it-works` has reported, in any repo, and in a repo that lands work by merge,
 applying and committing the fixes `wrap-up-codebase` returns before the review, with an ask
-answered as the draft-PR flow answers it.
+answered as the draft-PR flow answers it. The sixth is what "Paperwork on My Own Work" below lists.
 
 **A response that asks a question must contain no side-effecting tool calls.** If you write
 "Agree?", "Which would you prefer?", or any other question seeking user input, that response
@@ -385,9 +388,7 @@ records one step:
   writes it.
 - **After `/design`, or agreement on the design:** the design, written as the `design` skill
   writes it.
-- **After any later change:** what changed, and which step of the chain it changes. For a change
-  made while "Working Through to a Draft PR", the comment is drafted in the session and posted once
-  I approve it.
+- **After any later change I agreed to:** what changed, and which step of the chain it changes.
 
 A choice that something else will be built on, or that an open question could reverse, goes
 through the project's decision process, not a comment. Its record is this ticket's work only when
@@ -407,8 +408,9 @@ browser agent". Where the approved artifact lacks something the comment needs, s
 alternative nobody weighed, the gap is raised with the user before drafting and never filled in by
 the drafter.
 
-The comment is a public side effect, so its draft is shown to the user and posted only once they
-approve that wording. When the work is not on a ticket, none of this is written anywhere.
+On my own work, my yes to the approach, the design or the change is also my yes to posting it, as
+"Paperwork on My Own Work" says. On anyone else's ticket, the draft is shown to me and posted only
+once I approve that wording. When the work is not on a ticket, none of this is written anywhere.
 
 **Record found work as a task, and keep its open questions inside it.** When a discussion
 surfaces something to do, such as a bug, a slowdown, a feature or maintenance, recommend a task on
@@ -423,9 +425,9 @@ with no task behind it: a file in `docs/questions/`, which is rare. Recommend on
 `ooloth/puzzles` or when I ask for one.
 
 If later work turns up a finding, option or decision relevant to an existing task or question file,
-propose updating it then, not only while it's the topic of discussion. Posting to a
-tracker still needs approval, except what an invoked `merge-and-verify` posts and the PR link
-`create-pr` posts. The ticket comments above are for work already approved.
+propose updating it then, not only while it's the topic of discussion. Posting to a tracker still
+needs approval, except what an invoked `merge-and-verify` posts, the PR link `create-pr` posts and
+what "Paperwork on My Own Work" lists. The ticket comments above are for work already approved.
 
 1. Choose your next thematic change aiming for a thin vertical slice that can be verified end to
    end (rather than a horizontal layer that can't). A slice here is a commit. How the work divides
@@ -700,11 +702,29 @@ it to a draft PR without stopping for me in between:
   file says holds them. An entry in a repo's invariants or standards whose exact wording the
   approved design shows is approved with the design.
 - Posting anything that notifies other people, such as a comment, a review, a request for reviewers
-  or marking the PR ready. Opening the draft PR, and the one-line comment linking it on its ticket,
-  are the exceptions.
-- Anything that cannot be undone, such as merging, deploying, deleting a branch or data, or a force
-  push
+  or marking the PR ready. Opening the draft PR, the one-line comment linking it on its ticket, and
+  the comments "Paperwork on My Own Work" lists are the exceptions.
+- Anything that cannot be undone, such as merging, deploying, deleting data or an unmerged branch,
+  or a force push
 - Any commit to the default branch
+
+## Paperwork on My Own Work
+
+My own work is a ticket I opened or that is assigned to me, a PR I opened, and a branch one of my
+sessions made, in any repo or tracker. On it, do these without asking, and list them with links in
+your next report:
+
+- **Record what I approved.** Post an approach or a design as the ticket's comment once I approve
+  it, then any later change I agreed to and what the proof showed.
+- **Clean up after a merge.** Delete the branch and its worktree once every commit is on the default
+  branch, nothing in it is uncommitted, and no other session is using it.
+
+**I approve a ticket's title and ideal state before it is written.** Show me those two and nothing
+else. On my yes, write the rest and create it without showing me the draft. A later change to either
+is shown to me first too, because a wrong ideal state is found only after the work is built.
+
+**These still wait for me:** a reply to another person, a review of their work, a change to a
+ticket's description that somebody else wrote, and everything else "These stop the loop" lists.
 
 ## Pull Requests
 

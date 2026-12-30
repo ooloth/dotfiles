@@ -17,8 +17,11 @@ allowed-tools: [Bash, Read, Glob, Grep]
 4. Ask the requester, before drafting, for any bound, exclusion or desired property you would
    otherwise have to invent (see [Ideal state](#ideal-state) and [Out of scope](#out-of-scope)) —
    never for an architectural choice
-5. Draft using the template and voice rules below
-6. Create the ticket using the appropriate platform tool
+5. Show the requester the title and the Ideal state, and nothing else, and wait for their yes. A
+   wrong ideal state is found only after the work is built
+6. Write the rest using the template and voice rules below
+7. Create the ticket using the appropriate platform tool, without showing the draft again. When a
+   fact found while writing changes the title or the Ideal state, show the change first
 
 ---
 

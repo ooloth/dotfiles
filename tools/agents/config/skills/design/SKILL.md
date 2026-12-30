@@ -507,7 +507,7 @@ Nothing appears outside the sections above.
 In the terminal, follow it with `## What the review changed 🔎`, as the `discuss` skill describes it,
 then `## Open decisions ❓`: naming or structural choices the user should
 weigh in on before implementation, including any mechanism Phase 5 found this slice does not own.
-Then ask for explicit approval, offering to post the design above as the ticket comment when the
+Then ask for explicit approval, saying that a yes also posts the design above on the ticket when the
 work is on a ticket.
 
 If the user pushes back, requests changes, or raises questions: incorporate the feedback, revise
@@ -517,10 +517,11 @@ until the user gives explicit approval.
 When the work is on a ticket (GitHub Issue, Linear, Jira, etc.), the comment is the design above
 without the approach's rows of the property table, what the review changed, the open decisions and
 the approval request. An open decision settled during design goes in the section it affects, with
-its reason. Offer to post it, then post it once the user approves. If answers to the open decisions
-change the text, show the changed text and offer to post that instead. When the work is not on a
-ticket, no comment is written, and the Expected effect subsection and the opening paragraph's cost
-estimate and reasons go in the PR's description, or in the commit message where the repo lands work
-by merge. On a ticket or off one, a settled decision that something else will be built on also goes
-through the project's decision process, as the global `CLAUDE.md` says. Then proceed with the first
-slice.
+its reason. Post it once the user approves the design: that yes covers the comment, except on a
+ticket that isn't the user's own work, where they approve its wording first. If answers to the open
+decisions change the text, show the changed text, and post it once they approve that. When the work
+is not on a ticket, no comment is written, and the Expected effect subsection and the opening
+paragraph's cost estimate and reasons go in the PR's description, or in the commit message where the
+repo lands work by merge. On a ticket or off one, a settled decision that something else will be
+built on also goes through the project's decision process, as the global `CLAUDE.md` says. Then
+proceed with the first slice.
