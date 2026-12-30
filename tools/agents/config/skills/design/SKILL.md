@@ -402,9 +402,9 @@ from the start, because the design is what they judge.
 
 Then read "Have the approach reviewed before you present it" in
 `<skill-base-dir>/../discuss/SKILL.md` and do the same with both reports: settle each finding, and
-decide whether each review counts, which here takes no `mine.md`. When the two reports give one part
-different verdicts, settle it by the evidence and tell the user both, or make it an open decision
-where the evidence doesn't settle it.
+decide whether each review counts, which here needs no list of the reviewer's own. When the two
+reports give one part different verdicts, settle it by the evidence and tell the user both, or make
+it an open decision where the evidence doesn't settle it.
 
 **Review the revised design again,** with two fresh subagents given nothing of the earlier round but
 the revised `design.md`, because a fix can be incomplete or add a problem of its own. Stop when a
@@ -443,7 +443,8 @@ sees how the change fits together to solve the problem:
      starts `**Worth it:**`. It gives both futures, against each other option that works and the
      lightest one that solves the problem, as the Should "A choice between a simpler option and a
      fuller one compares two futures" in `~/.agents/standards/decision-making.md` says, with how
-     often the harm has really come up and how anyone would notice it. Choose by that.
+     often the harm has really come up and how anyone would notice it. Choose by that. Where that
+     gives up a property that names a harm, make it an open decision that names the property.
    - **Progression:** the chosen type story as a code block, with a domain-named type at each stage,
      and every field shown as Phase 3 asks, and the transformation between them. Then a list of what
      each step rules out, each ending with the properties it delivers, such as `(P1, P4)`, and what
