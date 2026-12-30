@@ -34,10 +34,10 @@ ticket, the code is the repository you are in, and the ticket is: $ARGUMENTS
    author and first line, for the ticket and its parent. Then read in full only the comments whose
    first line does not announce an approach, a design or a change to one. Write two lists to
    `mine.md` in your folder: the properties a solution needs, derived from what the system does, and
-   the options a competent engineer would weigh, including doing less. Until they are written, read
-   no other ticket or PR, no branch and no commit later than the code you were given, because any of
-   them can say how this work turned out, and an approach you have seen turns your list into a copy
-   of its own.
+   the options a competent engineer would weigh, including doing less, and using a program that
+   already does the job as it comes. Until they are written, read no other ticket or PR, no branch
+   and no commit later than the code you were given, because any of them can say how this work
+   turned out, and an approach you have seen turns your list into a copy of its own.
 2. When another session started you, reply with only the path of `mine.md` and stop. Its next
    message gives the path of the approach. It may also give a file of earlier comments that argued
    for an approach, and of each way of building something that came up with the user, with who
@@ -70,12 +70,18 @@ ticket, the code is the repository you are in, and the ticket is: $ARGUMENTS
 5. Judge each part the chosen option adds, and each property that calls for one, as "Judge each part
    the design adds" in `~/.agents/skills/review-design/SKILL.md` says. Read only that step there,
    and first load the standards that bear on the parts, from the index in
-   `~/.agents/standards/README.md`.
+   `~/.agents/standards/README.md`. Then compare the whole approach the same way with the smallest
+   option on your list that solves the ticket's problem, whether or not the approach lists it. Run
+   that option where it can be run.
 6. Look also for a property that is missing, or that is really one option's mechanism; an option
    nobody listed that does as well with less; a score that does not hold; a case the chosen option
    gets wrong; and a claim about the code that is false.
 
 Open the report with each part and its verdict, in a line or two each, or say that it adds none.
+End that list with a line that starts `Smallest option:`, even when you would keep the approach.
+Name the option, its rough size beside the approach's, what it gives up, and which future costs
+less.
+
 After that list, report only what should change the approach: every such finding, most severe first,
 with no word limit. For each finding, say what goes wrong in a concrete case, the property it fails
 (by number, or the missing one in words), the evidence (file and line, or command and output) and
