@@ -19,7 +19,7 @@ dependencies = []
 [dependency-groups]
 dev = [
     "ruff==0.16.10",
-    "ty==0.0.85",
+    "ty==1.2.0",
     "pytest",
     "pytest-xdist",
     # Imported by the scripts and tests, so the tests run with them and ty resolves them.
