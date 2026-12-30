@@ -69,6 +69,14 @@ a type, is that observer. New code whose only job is to observe a property is ju
 no running check would fail on that property's breach. A property nothing observes is a gap for
 Phase 5 to close or to escalate, never one carried forward on trust.
 
+A harm counts here only when it has a source, as "A property that guards against a harm binds only
+when you can name its source" in `<skill-base-dir>/../discuss/SKILL.md` says. Read that paragraph
+now. It covers every property this phase adds, every check, record and test in Phases 4 to 6, and
+every finding a reviewer reports. A harm with no source adds nothing to the design and is never an
+open decision. It gets one line under **Decided by**, with what would show it is real. A carried
+property is held to the same test, because it was approved on a recommendation: drop or narrow one
+whose harm has no source, and say so in the design's opening paragraph.
+
 When the slice is one of several on a ticket or approach, the list also carries every property that
 governs the whole of that work, not only the ones this slice adds: a "nothing changes for existing
 deployments" requirement, a compatibility promise, a constraint from the approach comment. Read the
@@ -443,8 +451,8 @@ sees how the change fits together to solve the problem:
      starts `**Worth it:**`. It gives both futures, against each other option that works and the
      lightest one that solves the problem, as the Should "A choice between a simpler option and a
      fuller one compares two futures" in `~/.agents/standards/decision-making.md` says, with how
-     often the harm has really come up and how anyone would notice it. Choose by that. Where that
-     gives up a property that names a harm, make it an open decision that names the property.
+     often the harm has really come up and how anyone would notice it. Choose by that, and
+     say what the choice gives up.
    - **Progression:** the chosen type story as a code block, with a domain-named type at each stage,
      and every field shown as Phase 3 asks, and the transformation between them. Then a list of what
      each step rules out, each ending with the properties it delivers, such as `(P1, P4)`, and what
