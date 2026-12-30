@@ -83,9 +83,10 @@ re-review is settling their request, not renewing anyone's approval.
 **Never roll back, revert or change anything in a deployed environment yourself,** in the rollout
 watch or the production watch. Say what you would do and wait for the user.
 
-**Still ask before** watching production and removing branches. Each keeps the approval its section
-describes. A follow-up ticket the user chooses in "The epilogue" is drafted to a file in a new
-`mktemp -d` directory and shown, and created unchanged once the user approves that wording.
+**Still ask before** watching production, and before removing the branches of a PR someone else
+opened. Each keeps the approval its section describes. A follow-up ticket the user chooses in "The
+epilogue" is drafted to a file in a new `mktemp -d` directory and shown, and created unchanged once
+the user approves that wording.
 
 ## What to work out first
 
@@ -442,12 +443,12 @@ the message's text so the user can send it.
 
 ## Cleaning up
 
-Only after a "serving" ending whose epilogue is "Everything proven, and every row met", offer to
-remove the PR's leftover local
-branches and worktrees, in every clone and worktree of the repo on this machine. A branch qualifies
-only when its tip is one of the PR's own commits, as GitHub lists them for the PR, so trunk and
-branches resting on older trunk commits never match. A worktree qualifies when its checked-out
-branch does. Never offer:
+Only after a "serving" ending whose epilogue is "Everything proven, and every row met", remove the
+PR's leftover local branches and worktrees, in every clone and worktree of the repo on this machine.
+A branch qualifies only when its tip is one of the PR's own commits, as GitHub lists them for the
+PR, so trunk and branches resting on older trunk commits never match. A worktree qualifies when its
+checked-out branch does. For a PR someone else opened, offer this and remove only what the user
+confirms. Never remove or offer:
 
 - a worktree with uncommitted or untracked files
 - a worktree a running session, terminal tab or process has open
@@ -455,8 +456,8 @@ branch does. Never offer:
   branch first
 - a branch another open PR is based on
 
-List each candidate with why it qualifies, and each one you left out with why. Remove only what the
-user confirms, with `git worktree remove` and then `git branch -D`, never by deleting folders.
+List what you removed, or are offering, with why it qualifies, and each one you left out with why.
+Remove with `git worktree remove` and then `git branch -D`, never by deleting folders.
 `-D` is needed because a squash merge leaves the branch's commits out of trunk, so `-d` always
 refuses; the check above, that the tip is one of the PR's own commits, is what makes it safe.
 

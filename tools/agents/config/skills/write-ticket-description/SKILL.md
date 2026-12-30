@@ -17,8 +17,11 @@ allowed-tools: [Bash, Read, Glob, Grep]
 4. Ask the requester, before drafting, for any bound, exclusion or desired property you would
    otherwise have to invent (see [Ideal state](#ideal-state) and [Out of scope](#out-of-scope)) —
    never for an architectural choice
-5. Draft using the template and voice rules below
-6. Create the ticket using the appropriate platform tool
+5. Show the requester the title and the Ideal state, and nothing else, and wait for their yes. A
+   wrong ideal state is found only after the work is built
+6. Write the rest using the template and voice rules below
+7. Create the ticket using the appropriate platform tool, without showing the draft again. When a
+   fact found while writing changes the title or the Ideal state, show the change first
 
 ---
 
@@ -80,6 +83,27 @@ Based on what you find, recommend exactly one of the following and explain why:
 | Existing issue covers the same problem but the description lacks context, clarity, or scope | **Stop** — propose specific edits to the existing description and wait for approval |
 | Existing issue is correct and complete, but new context or examples should be captured | **Stop** — propose a comment on the existing issue and wait for approval |
 | No meaningful overlap found | **Continue** — say "No duplicates found" and proceed to the next quick-start step without pausing |
+
+---
+
+## Choosing an Epic's Boundary
+
+An epic is one milestone: something the user can start using on the day it's finished. A topic, a
+screen, a component or a pain point isn't one, because its list of tickets never ends.
+
+- **It has a finish the user can see.** The last Ideal state bullet names it, such as "one real goal
+  has gone from its first ticket to a closed epic this way".
+- **It's better than what they do today.** Find out how they do it now before proposing it. A new
+  way to do something they can already do isn't a milestone.
+- **It's useful without the next one.** Each ticket in it is useful by itself too, wherever that's
+  possible.
+- **It crosses whatever it needs.** One epic can touch several screens, services or trackers.
+  Splitting by those leaves pieces of one milestone in several epics.
+- **The hard part that isn't needed yet becomes a later epic.**
+- **"Which epic should I finish first?" has one epic as its answer,** never a few tickets from each.
+
+A ticket no milestone needs stays an ordinary ticket. When an existing epic is really a topic, say
+so, and propose the milestones inside it before adding to it.
 
 ---
 

@@ -358,8 +358,8 @@ completed, it says so and why. This section stays in the session: no ticket comm
 repeats it, because an account of a review shows nothing about the code that follows.
 
 Then `## Open decisions ❓`, only those that block correct implementation,
-numbered, each with a recommended answer, and then the approval request, offering to post the
-approach above as the ticket comment when the work is on a ticket, and to run `/design` next.
+numbered, each with a recommended answer, and then the approval request, saying that a yes posts the
+approach above as the ticket comment when the work is on a ticket, and runs `/design` next.
 
 Write for someone who opens the ticket with no context and a few seconds to spare: a teammate, or
 the user in three months. They came for the decision: what was chosen, what it had to achieve, and
@@ -374,9 +374,10 @@ saying so, or is left out where its item above says "only when", so the approach
 the size of the change. Nothing appears outside the sections above.
 
 When the work is on a ticket, the comment is the approach above without what the review changed, the
-open decisions and the approval request. Offer to post it, then post it once the user approves.
-If answers to the open decisions change the text, show the changed text and offer to post that
-instead.
+open decisions and the approval request. Post it once the user approves the approach: that yes
+covers the comment, except on a ticket that isn't the user's own work, where they approve its
+wording first. If answers to the open decisions change the text, show the changed text, and post it
+once they approve that.
 
 If the user answers clarifying questions, incorporate the answers, present the updated strategy,
 and stop again. Do not treat answers to questions as approach approval.
