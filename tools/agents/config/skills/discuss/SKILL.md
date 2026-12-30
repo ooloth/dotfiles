@@ -98,6 +98,15 @@ cost.
    previous author's list and it reads as complete because it was written as a summary. State each
    as an observable property, and say which bind and which do not.
 
+   A property that guards against a harm binds only when you can name its source: the user or the
+   ticket asked for it, a Must or a project invariant requires it, the harm has happened here, or a
+   run showed it in conditions this system really meets. Look for a source before deciding, in the
+   data, logs and history already here. "It could happen" is not a source, and neither is a run that
+   first creates the harm by hand. A harm with no source gets no row in the table, adds no part to
+   any option and is never put to the user as a question. Hold a reviewer's finding to the same
+   test. Name each harm left out this way in one line under **Decided by**, with what would show it
+   is real.
+
    Observable means something observes it. For each property that binds, name what does: a type, a
    test, an assertion, a check against recorded state, or a measurement that already exists. A
    check that already runs, such as a lint, a test, a CI step or a type, counts as that observer.
@@ -325,8 +334,7 @@ sees what was chosen first and how it was chosen right after:
    both futures, against each other option that works and the lightest one that solves the problem,
    as the Should "A choice between a simpler option and a fuller one compares two futures" in
    `~/.agents/standards/decision-making.md` says, with how often the harm has really come up and how
-   anyone would notice it. Choose by that. Where that gives up a property that names a harm, make it
-   an open decision that names the property.
+   anyone would notice it. Choose by that, and say what the choice gives up.
 7. `## How it fits 🗺️`: a Mermaid diagram of the chosen approach, only when it shows the approach
    more clearly than the paragraph does. Where the approach changes how components, processes or
    runs interact, it shows that, drawn to the diagram standards in
