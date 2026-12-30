@@ -43,7 +43,8 @@ while the decision still holds. The reasoning that produced the decision follows
 
 **Decision.** <The one choice, in the system's terms.>
 
-**Why.** <What the choice gives the system, each claim sourced: measured, sourced or reasoned.>
+**Why.** <What the choice gives the system, each claim sourced: measured, sourced or reasoned. Where
+the choice was between a simpler option and a fuller one, what living with each would have cost.>
 
 **What this closes.** <What the decision makes impossible or harder, and the concrete work
 reopening each would take. Say which direction is cheap to reverse and which is not.>

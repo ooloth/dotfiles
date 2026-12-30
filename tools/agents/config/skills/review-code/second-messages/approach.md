@@ -70,13 +70,13 @@ followed by what it adds.
 they all score ✅. Say which options the Context records as rejected and whether each reason holds,
 and say which options nobody wrote down. Never say an option was considered: the record shows only
 what someone wrote down, not what they weighed. End with a line that starts `**Worth it:**` and
-always appears. It gives the worst harm the winning option prevents and the lightest workable option
-would allow, with what it takes to notice and put right; then everything the winning option leaves
-for a maintainer to live with, including what a property needs; then whether the first outweighs the
-second. When it does, say so plainly, however large the design. When it does not, name the lighter
-option and the property it gives up, and say the choice is the user's. Never drop the property or
-change the winner yourself. The size of the diff, the time to build it and how quickly it could ship
-are never reasons for or against an option.
+always appears. It gives both futures, of the winning option and of the lightest workable one, as
+the Should "A choice between a simpler option and a fuller one compares two futures" in
+`decision-making.md` says, with what it takes to notice each harm. When the winning option's future
+costs less, say so plainly, however large the design. When it does not, name the lighter option and
+the property it gives up, and say the choice is the user's. Never drop the property or change the
+winner yourself. The size of the diff, the time to build it and how quickly it could ship are never
+reasons for or against an option.
 
 `## Deferred ⏳`: only when a better change lies outside this PR's scope, such as a fix to a deeper
 cause.

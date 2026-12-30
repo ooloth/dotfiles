@@ -248,8 +248,14 @@ Before presenting, review what you are about to claim:
 out. In a new folder from `mktemp -d`, write:
 
 - `ticket.md`: the ticket and its parent with every comment, as the tracker returned them, or the
-  user's request when there is no ticket. Then the user's answers from this session, in their words.
-  Leave out each comment that argues for an approach or a design, and save those to `earlier.md`.
+  user's request when there is no ticket. Leave out each comment that argues for an approach or a
+  design. Add what was observed and where, when the ticket doesn't say it, with no cause and no fix.
+  End with what the user said they need or confirmed as true, in their words, each with the question
+  it answered.
+- `earlier.md`, when there is anything for it: the comments left out of `ticket.md`, and each way of
+  building something that came up in this session, with who suggested it, the question, the reason
+  you gave and whether the user accepted it, changed it, or kept it after hearing the case against
+  it.
 - `approach.md`: the approach as you would present it, open decisions included.
 
 Then:
@@ -266,12 +272,18 @@ Then:
    and of `earlier.md`, when there is one, with `SendMessage`.
 3. **Settle each finding.** Check it by reading or running what it cites. Then change the approach,
    rescoring the options it touches, or decline it with your reason. One that turns on what the user
-   prefers becomes an open decision.
+   prefers, or that says something they picked should go, becomes an open decision. When a part the
+   reviewer said should go is kept, by you or by the user, settle each fault listed under it as a
+   finding of its own. When the reviewer left a part unsettled, work out for yourself what run would
+   show the fact, and never copy a command. Make it once, when it is local and changes nothing, and
+   write what it showed into the next round's files. Where it takes more than a few minutes or
+   doesn't settle it, the part becomes an open decision that names the fact and the run.
 
-A review counts only when its list exists and its report ends with a `Not checked:` line. When one
-does not count, start a fresh reviewer once more. When that one does not count either, present the
-approach and say that no review of it was completed, and why. Settle the findings a cut-off report
-did hold, whichever way it ends.
+A review counts only when its list exists and its report opens with verdicts on the approach's
+parts, or says it adds none, and ends with a `Not checked:` line. When verdicts are missing, ask the
+same reviewer for them once before counting it out. When one does not count, start a fresh reviewer
+once more. When that one does not count either, present the approach and say that no review of it
+was completed, and why. Settle the findings a cut-off report did hold, whichever way it ends.
 
 **Review the changed approach again,** with a fresh subagent started and sent the draft the same
 way, in a new folder, and told nothing of the earlier round, because a fix can be incomplete or add
@@ -309,12 +321,12 @@ sees what was chosen first and how it was chosen right after:
    adds, however large that is, and otherwise ❌. Leave no cell unknown: settle it by running
    something.
 6. `## Decided by 🧭`: one short paragraph reasoning through what separated the options still
-   standing, including when they all score ✅. End with a line that starts `**Worth it:**`. Against
-   each other option that works, it says what the chosen one prevents or gives that the other would
-   not, how often that has really come up, how anyone would notice it, and what the chosen one costs
-   or saves to keep. Choose by that, whatever the size: the largest option, the smallest and no
-   change are each right when what they prevent and cost says so. Where an option sits in size among
-   the others is never a reason.
+   standing, including when they all score ✅. End with a line that starts `**Worth it:**`. It gives
+   both futures, against each other option that works and the lightest one that solves the problem,
+   as the Should "A choice between a simpler option and a fuller one compares two futures" in
+   `~/.agents/standards/decision-making.md` says, with how often the harm has really come up and how
+   anyone would notice it. Choose by that. Where that gives up a property that names a harm, make it
+   an open decision that names the property.
 7. `## How it fits 🗺️`: a Mermaid diagram of the chosen approach, only when it shows the approach
    more clearly than the paragraph does. Where the approach changes how components, processes or
    runs interact, it shows that, drawn to the diagram standards in

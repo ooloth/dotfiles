@@ -10,11 +10,15 @@ review-code reads `dependency-updates.md` and `posting.md` only when it needs th
 SENT_FROM, posting.md and review-converge are checked for the pointers that send a review to them.
 Each Step that dependency-updates.md, posting.md and review-converge cite is checked to exist in
 SKILL.md, and so is each name in CITED that posting.md, review-converge or the factory relies on.
+
+Each pointer in a shared skill or standard that is written in one of the two ways QUOTED matches is
+checked to name a file that exists and to quote words that file still has.
 """
 
 from __future__ import annotations
 
 import re
+import subprocess
 import unittest
 from collections import Counter
 from dataclasses import dataclass
@@ -124,6 +128,59 @@ def claims_in(standard: str) -> set[str]:
     """The bold sentences that open each claim, without the closing full stop."""
     leads = re.findall(r"^\*\*(.+?)\*\*", (STANDARDS / standard).read_text(), re.M | re.S)
     return {on_one_line(lead).rstrip(".") for lead in leads}
+
+
+# A pointer that quotes another file's words: "<words>" in `file.md`, or `file.md`'s Must "<words>".
+QUOTED = re.compile(
+    r'"(?P<words>[^"]+)" in `(?P<file>[^`\s]+\.md)`'
+    r"|`(?P<owner>[^`\s]+\.md)`'s (?:Must|Should|Consider|claim)s? \"(?P<owned>[^\"]+)\""
+)
+
+
+class QuotedPointers(unittest.TestCase):
+    def test_every_quoted_pointer_finds_its_words_in_the_file_it_names(self) -> None:
+        checked: set[str] = set()
+        for path in shared_markdown():
+            for pointer in QUOTED.finditer(on_one_line(path.read_text())):
+                words = (pointer["words"] or pointer["owned"]).rstrip(".,")
+                name = pointer["file"] or pointer["owner"]
+                checked.add(words)
+                with self.subTest(file=str(path.relative_to(CONFIG)), quotes=words):
+                    target = pointed_at(path, name)
+                    self.assertTrue(target.is_file(), f"{name} is not a shared skill or standard")
+                    self.assertTrue(
+                        words in on_one_line(target.read_text()),
+                        f"{name} no longer has these words, so update the pointer",
+                    )
+        for relied_on in (
+            "A choice between a simpler option and a fuller one compares two futures",
+            "Judge each part the design adds",
+        ):
+            self.assertIn(relied_on, checked, "QUOTED no longer matches the pointers to this")
+
+
+def shared_markdown() -> list[Path]:
+    """Every Markdown file git tracks or would track in the shared skills and standards."""
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.md"],
+        cwd=CONFIG,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return sorted(
+        path for name in listed.stdout.split("\0") if name and (path := CONFIG / name).is_file()
+    )
+
+
+def pointed_at(source: Path, name: str) -> Path:
+    """The file a pointer names. A bare name is a file beside the pointer, or else a standard."""
+    shared = name.replace("~/.agents/", f"{CONFIG}/").replace("~/.claude/", f"{CONFIG}/")
+    if "<skill-base-dir>" in shared:
+        skill = CONFIG / "skills" / source.relative_to(CONFIG / "skills").parts[0]
+        shared = shared.replace("<skill-base-dir>", str(skill))
+    beside = source.parent / shared
+    return beside if beside.is_file() else STANDARDS / shared
 
 
 class ReviewCodeReviewers(unittest.TestCase):
