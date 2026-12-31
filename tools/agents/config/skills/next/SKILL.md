@@ -133,3 +133,8 @@ anything ambiguous, such as two started features whose next items tie, rather th
 
 End by offering `scan-ideas` for a ranking of the whole backlog. If nothing is left anywhere, say so
 and offer `scan-gaps`.
+
+When the user chooses a step, offer to open a fresh session on it, named for its ticket, and open it
+only on their yes. Offer one for each step they choose that can start now. The ranking session
+never starts the work itself, and before offering, it says when another session is already on that
+ticket.
