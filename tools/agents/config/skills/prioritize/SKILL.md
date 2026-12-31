@@ -123,3 +123,8 @@ rank, re-rank on the principle they gave. Raise evidence they did not have once,
 move, and do not argue the same rule again. Offer to draft the epic and
 tasks for untracked steps with `write-ticket-description`. Change nothing in any tracker, metadata
 included, until the user approves that exact change.
+
+When the user chooses a step, offer to open a fresh session on it, named for its ticket, and open it
+only on their yes. Offer one for each step they choose that can start now. The ranking session
+never starts the work itself, and before offering, it says when another session is already on that
+ticket.
